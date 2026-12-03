@@ -47,6 +47,15 @@
             android:textSize="13sp"
             android:fontFamily="@string/font_body"
             android:visibility="gone" />
+
+        <!-- tvos_style only: the shine swept across the card on focus. -->
+        <View
+            android:id="@+id/sheen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/tile_sheen"
+            android:visibility="gone"
+            android:importantForAccessibility="no" />
     </FrameLayout>
 
     <TextView

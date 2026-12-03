@@ -61,6 +61,8 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.AnimationUtils;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
 import android.view.animation.LayoutAnimationController;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -72,6 +74,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
+import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -265,6 +268,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean singleRow;
     /** The highlight springs past its target (config.xml, focus_overshoot); false goes straight there. */
     private boolean focusOvershoot;
+    /** config.xml tvos_style: Liquid Glass, lifted focus, Top Shelf and Control Center. */
+    private boolean tvos;
+    /** tvos_style: the blurred, dimmed wallpaper behind the grid, faded in once focus leaves the Top Shelf. */
+    private ImageView gridBackdrop;
+    /** The Top Shelf sliding away or back: slower and softer than the grid's own scroll, done before a key repeat. */
+    private static final int TVOS_SHELF_MS = 380;
+    private static final Interpolator TVOS_SHELF_EASE = new DecelerateInterpolator(2f);
+    private final Runnable gridBackdropUpdate = () -> {
+        if (gridBackdrop != null) gridBackdrop.setImageBitmap(GlassBackdrop.get());
+    };
     /** Festive skin from the theme (see Festival); applied while it is active today. */
     private Festival festival = Festival.NONE;
     private boolean festive;
@@ -483,6 +496,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         dockRow = cfg.dockRow;
         singleRow = cfg.singleRow;
         focusOvershoot = cfg.focusOvershoot;
+        tvos = cfg.tvosStyle;
         festival = cfg.festival;
         festive = festival.active(LocalDate.now());
         liveTvPkg = cfg.liveTvPackage;
@@ -517,6 +531,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
+        // tvos_style: the focused card lifts itself; the glass slab shows only to mark the tile reorder moves.
+        if (tvos) glass.setVisibility(View.GONE);
         if (festive) glass.setAccent(festival.accentColor());
         ambient = findViewById(R.id.ambient);
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
@@ -540,6 +556,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cinematicWhiteFocus = cfg.cinematicWhiteFocus;
         heroArtAlpha = cfg.cinematicArt / 100f;
         if (cinematic) setUpCinematicShelf(cfg.cinematicScrim);
+        if (tvos) setUpTvosShelf(cfg.wallpaperDim);
         // dock_title false: the name above the dock (and the cinematic lines under it) never shows; the glow
         // still follows the dock.
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
@@ -689,7 +706,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         });
         if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll));
+                singleRow, cfg.dockBandAll, tvos));
+        if (tvos) GlassBackdrop.watch(grid);
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -904,6 +922,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             vpnPlainInk = btnVpn.getCompoundDrawableTintList();
             makeIconOnly(btnVpn);
         }
+        if (tvos) setUpTvosTopBar((TextView) btnSettings);
         btnSettings.setOnLongClickListener(v -> {
             showSettingsMenu();
             return true;
@@ -1324,6 +1343,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         RemoteKeys.release(this);
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
+        closeControlCenter(false);
         endReorder();   // Home or another app while reordering keeps the order so far
         wallpaperPlayer.stop();
         stopAmbientAnimation();
@@ -1406,6 +1426,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         unregisterReceiver(packageReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
         wallpaperPlayer.close();
+        GlassBackdrop.removeListener(gridBackdropUpdate);
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.unregisterCallback(inputCallback);
@@ -1424,7 +1445,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean handleSettingsKey(KeyEvent event) {
         for (int code : settingsKeycodes) {
             if (event.getKeyCode() != code) continue;
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && tvos) {
+                if (controlCenterOpen) closeControlCenter(true);
+                else openControlCenter();
+            } else if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 Intent settings = settingsKeyPanel ? new Intent(this, QuickSettingsActivity.class)
                         : systemIntent(Settings.ACTION_SETTINGS);
                 // settings_key_clear_task, as in HomeKeyService: Back from Settings goes Home, not to a vendor page.
@@ -1547,6 +1571,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         reordering = true;
         orderAtStart = adapter.movableKeys();
         glass.setAccent(REORDER_ACCENT);
+        glass.setVisibility(View.VISIBLE);
         btnReorder.setActivated(true);
         return true;
     }
@@ -1693,6 +1718,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         dimOthers();   // drop() ran while reordering was still on; restore full brightness now the mode is off
         adapter.setReordering(false);
         glass.setAccent(festive ? festival.accentColor() : 0);
+        if (tvos) glass.setVisibility(View.GONE);
         btnReorder.setActivated(false);
         List<String> keys = adapter.movableKeys();
         List<String> before = orderAtStart;
@@ -1789,6 +1815,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (controlCenterOpen) {
+            closeControlCenter(true);
+            return;
+        }
         // Home screen: Back goes nowhere, unless back_opens_clock is on.
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
     }
@@ -1899,6 +1929,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             boolean scroll = !singleRow && Math.abs(dy) > (int) (8 * density);
             if (scroll) {
                 if (!animations || reducedMotion) grid.scrollBy(0, dy);
+                else if (tvos) grid.smoothScrollBy(0, dy, TVOS_SHELF_EASE, TVOS_SHELF_MS);
                 else grid.smoothScrollBy(0, dy);
             }
             showHero(position, scroll ? r.top - dy : r.top);
@@ -1906,6 +1937,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // Below the dock (or in a plain grid) the glow follows the tile without the big name; letting it
             // fade out left the grid on plain black.
             showGlowOnly(position);
+            int shelfAway = tvos && dockRow && !singleRow ? tvosShelfScroll(item, (int) pad) : 0;
+            if (shelfAway > 0) {
+                if (!animations || reducedMotion) grid.scrollBy(0, shelfAway);
+                else grid.smoothScrollBy(0, shelfAway, TVOS_SHELF_EASE, TVOS_SHELF_MS);
+                return;
+            }
             // Scroll just enough so the whole glass (not only the tile) is visible.
             revealRect.set(0, -(int) pad * 2, item.getWidth(), item.getHeight() + (int) pad);
             grid.requestChildRectangleOnScreen(item, revealRect, reducedMotion);
@@ -1941,6 +1978,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int color = adapter.ambientColorAt(position);
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
+        if (tvos) fadeGridBackdrop(false);
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
 
         if (!animations || reducedMotion) {
@@ -2010,6 +2048,60 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!cinematic) return;
         updateHeroMeta(position);
         updateHeroDots(position);
+    }
+
+    // ---- tvOS Top Shelf --------------------------------------------------------------------------
+
+    /**
+     * tvos_style: the wallpaper shows undimmed behind the dock, with a light shade at the top for the buttons and a
+     * deeper one at the bottom for the row. Below the dock the grid sits on the blurred copy, dimmed by
+     * wallpaper_dim, and the big name above the dock reads as tvOS's Top Shelf title.
+     */
+    private void setUpTvosShelf(int wallpaperDim) {
+        View scrim = findViewById(R.id.heroScrim);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x4D000000, 0x00000000, 0x00000000, 0x33000000, 0x99000000}));
+        scrim.setVisibility(View.VISIBLE);
+
+        heroName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 56f);
+        heroName.setLetterSpacing(-0.02f);
+        heroName.setShadowLayer(14 * density, 0, 2 * density, 0x73000000);
+        try {
+            heroName.setTypeface(UiFont.get(this, R.string.font_bold));
+        } catch (Exception ignored) {
+            // the layout's font is fine
+        }
+
+        gridBackdrop = new ImageView(this);
+        gridBackdrop.setScaleType(ImageView.ScaleType.FIT_XY);   // the copy maps onto the screen as the wallpaper does
+        gridBackdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // The blurred copy is lifted toward white for the glass, so the grid layer takes that back on top of the dim.
+        int dim = Math.min(90, Math.max(0, wallpaperDim) + 10);
+        gridBackdrop.setForeground(new ColorDrawable((dim * 255 / 100) << 24));
+        gridBackdrop.setAlpha(0f);
+        root.addView(gridBackdrop, root.indexOfChild(hero), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        GlassBackdrop.addListener(gridBackdropUpdate);
+        gridBackdropUpdate.run();
+    }
+
+    /** The grid's blurred backdrop in (focus below the dock) or out (back on the Top Shelf). */
+    private void fadeGridBackdrop(boolean in) {
+        if (gridBackdrop == null) return;
+        float target = in ? 1f : 0f;
+        gridBackdrop.animate().cancel();
+        if (!animations || reducedMotion) gridBackdrop.setAlpha(target);
+        else if (gridBackdrop.getAlpha() != target) gridBackdrop.animate().alpha(target).setDuration(300).start();
+    }
+
+    /** Scroll that brings the dock row to the top of the grid the first time focus goes below it, as tvOS does. */
+    private int tvosShelfScroll(View item, int pad) {
+        RecyclerView.ViewHolder dock = grid.findViewHolderForAdapterPosition(0);
+        if (dock == null) return 0;
+        int toTop = dock.itemView.getTop() - (int) (AppAdapter.TOP_ROOM_DP * density);
+        if (toTop <= (int) (8 * density)) return 0;
+        int toReveal = item.getBottom() + pad - (grid.getHeight() - grid.getPaddingBottom());
+        return Math.max(toTop, toReveal);
     }
 
     // ---- cinematic shelf -------------------------------------------------------------------------
@@ -2217,6 +2309,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * name above the dock does not show (every grid tile has its name underneath).
      */
     private void showGlowOnly(int position) {
+        if (tvos) fadeGridBackdrop(true);
         int color = adapter.ambientColorAt(position);
         stopAmbientAnimation();
         hero.animate().cancel();
@@ -2741,7 +2834,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void updateClockVisibility() {
         boolean valid = System.currentTimeMillis() >= TIME_VALID_AFTER_MS;
-        clockBlock.setVisibility(valid ? View.VISIBLE : View.INVISIBLE);
+        // tvos_style: no greeting or clock on Home; the time is in Control Center. The block keeps its room so the
+        // top bar stays where it was.
+        clockBlock.setVisibility(valid && !tvos ? View.VISIBLE : View.INVISIBLE);
         handler.removeCallbacks(clockCheck);
         if (valid) {
             updateGreeting();
@@ -3073,6 +3168,132 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean libraryFromVpnPill;
 
     /** Turns a labelled top pill into the round TopButtonIcon shape: no text, the icon centred by even padding. */
+    /**
+     * tvos_style's top bar: the Inputs pill for quick switching and the Settings button turned into a round Control
+     * Center button; Wi-Fi, reorder and the library button move into Control Center. Both are Liquid Glass.
+     */
+    private void setUpTvosTopBar(TextView controlCenter) {
+        btnWifi.setVisibility(View.GONE);
+        btnReorder.setVisibility(View.GONE);
+        btnLibraryTop.setVisibility(View.GONE);
+        controlCenter.setText(R.string.control_center);
+        controlCenter.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_control_center, 0, 0, 0);
+        makeIconOnly(controlCenter);
+        controlCenter.setOnClickListener(v -> openControlCenter());
+        for (View pill : new View[]{btnInputs, controlCenter}) {
+            pill.setBackground(new LiquidGlassDrawable(pill, LiquidGlassDrawable.PILL));
+        }
+    }
+
+    // ---- Control Center (tvos_style) -------------------------------------------------------------
+
+    private View controlCenter, controlCenterPanel;
+    private LinearLayout controlCenterRows;
+    private TextView controlCenterWifi;
+    private SpringAnimation controlCenterSlide;
+    private boolean controlCenterOpen;
+
+    private void openControlCenter() {
+        if (controlCenterOpen) return;
+        if (openPopup != null) openPopup.dismiss();
+        if (controlCenter == null) buildControlCenter();
+        controlCenterOpen = true;
+        CharSequence wifi = wifiIconOnly ? btnWifi.getContentDescription() : btnWifi.getText();
+        controlCenterWifi.setText(wifi == null ? "" : wifi.toString().trim());
+        controlCenterWifi.setVisibility(TextUtils.isEmpty(controlCenterWifi.getText()) ? View.GONE : View.VISIBLE);
+        controlCenter.setVisibility(View.VISIBLE);
+        controlCenter.animate().cancel();
+        float away = controlCenterPanel.getWidth() > 0 ? controlCenterPanel.getWidth() + 24 * density : 420 * density;
+        if (!animations || reducedMotion) {
+            controlCenter.setAlpha(1f);
+            controlCenterPanel.setTranslationX(0f);
+        } else {
+            controlCenter.animate().alpha(1f).setDuration(200).start();
+            if (!controlCenterSlide.isRunning()) controlCenterPanel.setTranslationX(away);
+            controlCenterSlide.animateToFinalPosition(0f);
+        }
+        controlCenterRows.getChildAt(0).requestFocus();
+    }
+
+    /** Back, Left or the scrim closes it; animate false snaps it shut (Home going away). */
+    private void closeControlCenter(boolean animate) {
+        if (!controlCenterOpen) return;
+        controlCenterOpen = false;
+        controlCenter.animate().cancel();
+        if (!animate || !animations || reducedMotion) {
+            controlCenterSlide.cancel();
+            controlCenter.setAlpha(0f);
+            controlCenter.setVisibility(View.GONE);
+        } else {
+            controlCenterSlide.animateToFinalPosition(controlCenterPanel.getWidth() + 24 * density);
+            controlCenter.animate().alpha(0f).setDuration(220)
+                    .withEndAction(() -> controlCenter.setVisibility(View.GONE)).start();
+        }
+        View button = findViewById(R.id.btnSettings);
+        if (button.getVisibility() == View.VISIBLE) button.requestFocus();
+    }
+
+    private void buildControlCenter() {
+        controlCenter = getLayoutInflater().inflate(R.layout.control_center, root, false);
+        controlCenterPanel = controlCenter.findViewById(R.id.ccPanel);
+        controlCenterPanel.setBackground(new LiquidGlassDrawable(controlCenterPanel, 30 * density));
+        controlCenterRows = controlCenter.findViewById(R.id.ccRows);
+        controlCenter.setOnClickListener(v -> closeControlCenter(true));
+        controlCenterWifi = addControlRow(R.drawable.ic_wifi, R.string.wifi, this::openNetworkPill);
+        addControlRow(R.drawable.ic_input, R.string.inputs, this::showInputs);
+        addControlRow(R.drawable.ic_picture, R.string.quick_picture, () -> open(SystemSettings.displayIntent(this)));
+        addControlRow(R.drawable.ic_screensaver, R.string.screensaver,
+                () -> startActivity(new Intent(this, ClockActivity.class)));
+        addControlRow(R.drawable.ic_settings, R.string.tv_settings, () -> open(systemIntent(Settings.ACTION_SETTINGS)));
+        addControlRow(R.drawable.ic_home_settings, R.string.launcher_settings, () -> startActivityForResult(
+                new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
+        controlCenterSlide = new SpringAnimation(controlCenterPanel, DynamicAnimation.TRANSLATION_X, 0f);
+        controlCenterSlide.getSpring().setStiffness(240f).setDampingRatio(0.88f);
+        controlCenter.setVisibility(View.GONE);
+        root.addView(controlCenter);
+    }
+
+    /** One glass row; its status text (the Wi-Fi network) is returned. Focus stays in the panel while it is open. */
+    private TextView addControlRow(int icon, int title, Runnable action) {
+        View row = getLayoutInflater().inflate(R.layout.item_input, controlCenterRows, false);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
+        TextView name = row.findViewById(R.id.title);
+        name.setText(title);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        row.findViewById(R.id.dot).setVisibility(View.GONE);
+        TextView status = row.findViewById(R.id.status);
+        status.setText(null);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        status.setVisibility(View.GONE);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) row.getLayoutParams();
+        lp.height = Math.round(54 * density);
+        lp.bottomMargin = Math.round(6 * density);
+        row.setPaddingRelative(Math.round(16 * density), 0, Math.round(16 * density), 0);
+        row.setOnClickListener(v -> {
+            closeControlCenter(false);
+            action.run();
+        });
+        row.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            int index = controlCenterRows.indexOfChild(v);
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    closeControlCenter(true);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    return index == 0;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    return index == controlCenterRows.getChildCount() - 1;
+                default:
+                    return false;
+            }
+        });
+        controlCenterRows.addView(row);
+        return status;
+    }
+
     private void makeIconOnly(TextView pill) {
         pill.setContentDescription(pill.getText());
         pill.setText(null);
@@ -3640,6 +3861,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private PopupWindow glassPopup(View panel, int width) {
+        if (tvos) panel.setBackground(new LiquidGlassDrawable(panel, 22 * density));
         final PopupWindow popup = new PopupWindow(panel, width, ViewGroup.LayoutParams.WRAP_CONTENT, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));   // needed for Back to dismiss
         popup.setOutsideTouchable(true);

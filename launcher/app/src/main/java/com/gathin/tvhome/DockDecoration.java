@@ -34,6 +34,9 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final boolean singleRow;
     /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
     private final boolean bandAll;
+    /** tvos_style: the band as Liquid Glass over the blurred wallpaper; null keeps the flat band. */
+    private final LiquidGlassDrawable.Painter liquid;
+    private final int[] gridOnScreen = new int[2];
 
     /**
      * @param translucent the cinematic shelf's band: the artwork and the glow show through it.
@@ -44,9 +47,11 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
      * @param bandVisible false skips the band and its edge, so the tiles float on the wallpaper (dock_band).
      * @param singleRow   every app sits in the dock's row (single_row); the band covers the dock apps only, unless bandAll.
      * @param bandAll     with singleRow, the band runs behind every app in the row (dock_band_all).
+     * @param liquidGlass the band as Liquid Glass (tvos_style).
      */
     DockDecoration(int dockSize, float density, boolean translucent, boolean names, int opacity, boolean lightGlass,
-                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll) {
+                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll, boolean liquidGlass) {
+        this.liquid = liquidGlass ? new LiquidGlassDrawable.Painter(density) : null;
         this.dockSize = dockSize;
         this.singleRow = singleRow;
         this.bandAll = singleRow && bandAll;
@@ -139,6 +144,11 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             rect.right = Math.min(rect.right, parent.getWidth() - density);
         }
         rect.bottom += namesRoom;
+        if (liquid != null) {
+            parent.getLocationOnScreen(gridOnScreen);
+            liquid.paint(c, rect, radius, gridOnScreen[0], gridOnScreen[1], false, false);
+            return;
+        }
         if (lightGlass && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
             // The pills' glass (pill_bg: white, 18% fading to 8%), a little fainter over this much larger area.
             band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x24FFFFFF, 0x0DFFFFFF,

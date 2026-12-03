@@ -46,6 +46,8 @@ final class WallpaperPlayer {
     private final int height;
     /** wallpaper_dim as an ARGB black, painted into each picture once instead of a full-screen shade view. */
     private final int dimColor;
+    /** tvos_style: each picture also gets its blurred copy for the Liquid Glass surfaces (GlassBackdrop). */
+    private final boolean glass;
     /** The picture on screen, released once the next one has been drawn. */
     private Bitmap current;
     private boolean active;
@@ -71,8 +73,10 @@ final class WallpaperPlayer {
         interval = config.wallpaperRotationMinutes * 60_000L;
         bitmapConfig = config.wallpaperTrueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         // The dim is painted into the picture (decode), so no full-screen shade layer is drawn on every frame.
-        dimColor = config.wallpaperDim > 0 ? (config.wallpaperDim * 255 / 100) << 24 : 0;
+        // tvos_style: the Top Shelf shows the picture undimmed; MainActivity dims only the blurred layer behind the grid.
+        dimColor = config.wallpaperDim > 0 && !config.tvosStyle ? (config.wallpaperDim * 255 / 100) << 24 : 0;
         order = config.wallpaperOrder;
+        glass = config.tvosStyle;
         preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
         moods = config.wallpaperMoods;
         latitude = moods.isEmpty() ? "" : context.getString(R.string.latitude);
@@ -92,7 +96,7 @@ final class WallpaperPlayer {
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         names = config.wallpaperCaptions && config.wallpaperEnabled && !files.isEmpty()
                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
-        caption = names.isEmpty() ? null : makeCaption(context, root);
+        caption = names.isEmpty() ? null : makeCaption(context, root, glass);
         if (config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -111,7 +115,7 @@ final class WallpaperPlayer {
         File first = WallpaperRotation.find(playable, previous);
         if (first == null) first = WallpaperRotation.pick(playable, previous, order, random);
         while (first != null) {
-            Bitmap bitmap = decode(first);
+            Decoded bitmap = decode(first);
             if (bitmap != null) {
                 show(bitmap);
                 // The picture covers the whole screen: the root's plain colour under it is overdraw.
@@ -181,11 +185,11 @@ final class WallpaperPlayer {
         File next = selected;
         loading = true;
         decoder.execute(() -> {
-            Bitmap bitmap = decode(next);
+            Decoded bitmap = decode(next);
             root.post(() -> {
                 loading = false;
                 if (closed || !active) {
-                    if (bitmap != null) bitmap.recycle();
+                    if (bitmap != null) bitmap.image.recycle();
                     return;
                 }
                 if (bitmap == null) {
@@ -210,17 +214,25 @@ final class WallpaperPlayer {
      * below the buttons' row rather than flush against it; the offset is fixed, so a taller top bar (font scale,
      * an extra date line) eats into that gap — and it has to stay clear of the clock block and of the tiles.
      */
-    private static TextView makeCaption(Context context, FrameLayout root) {
+    private static TextView makeCaption(Context context, FrameLayout root, boolean glassChip) {
         float dp = context.getResources().getDisplayMetrics().density;
         TextView text = new TextView(context);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         text.setTextColor(0xD9FFFFFF);
-        text.setShadowLayer(6 * dp, 0, dp, 0xCC000000);
-        // Room for the shadow (6 dp of blur, 1 dp down) inside the view: Home's root, and the layer a fade draws
-        // through, cut everything at the view's edges, which left a hard-edged dark box around the text. The
-        // margins below take the padding back, so the text stays where it was.
         int pad = Math.round(8 * dp);
-        text.setPadding(pad, pad, pad, pad);
+        if (glassChip) {
+            // tvos_style: the name on a small Liquid Glass chip instead of shadowed text.
+            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            text.setTextColor(0xF2FFFFFF);
+            text.setBackground(new LiquidGlassDrawable(text, LiquidGlassDrawable.PILL));
+            text.setPadding(Math.round(16 * dp), Math.round(7 * dp), Math.round(16 * dp), Math.round(7 * dp));
+        } else {
+            text.setShadowLayer(6 * dp, 0, dp, 0xCC000000);
+            // Room for the shadow (6 dp of blur, 1 dp down) inside the view: Home's root, and the layer a fade draws
+            // through, cut everything at the view's edges, which left a hard-edged dark box around the text. The
+            // margins below take the padding back, so the text stays where it was.
+            text.setPadding(pad, pad, pad, pad);
+        }
         text.setSingleLine(true);
         text.setEllipsize(TextUtils.TruncateAt.END);
         text.setMaxWidth(Math.round(520 * dp) + 2 * pad);
@@ -283,17 +295,30 @@ final class WallpaperPlayer {
         return key.toString();
     }
 
+    /** A decoded picture and, with tvos_style, its blurred copy for the glass. */
+    private static final class Decoded {
+        final Bitmap image;
+        final Bitmap blur;
+
+        Decoded(Bitmap image, Bitmap blur) {
+            this.image = image;
+            this.blur = blur;
+        }
+    }
+
     /** Puts a picture on screen and releases the previous one after a frame has drawn the new one. */
-    private void show(Bitmap bitmap) {
+    private void show(Decoded decoded) {
+        Bitmap bitmap = decoded.image;
         Bitmap old = current;
         current = bitmap;
         // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
         image.setImageBitmap(bitmap);
         if (old != null && old != bitmap) image.postDelayed(old::recycle, 500);
+        if (decoded.blur != null) GlassBackdrop.set(decoded.blur, width, height);
     }
 
-    private Bitmap decode(File file) {
+    private Decoded decode(File file) {
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
@@ -318,13 +343,15 @@ final class WallpaperPlayer {
             options.inMutable = dimColor != 0;
             Bitmap decoded = BitmapFactory.decodeFile(file.getPath(), options);
             if (decoded == null) return null;
+            // Blurred before the dim: the glass shows the picture's own light.
+            Bitmap blur = glass ? GlassBackdrop.make(decoded, this.width, this.height) : null;
             if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
             Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);
-            if (gpu == null) return decoded;
+            if (gpu == null) return new Decoded(decoded, blur);
             decoded.recycle();
-            return gpu;
+            return new Decoded(gpu, blur);
         } catch (Exception | OutOfMemoryError failure) {
             return null;
         }

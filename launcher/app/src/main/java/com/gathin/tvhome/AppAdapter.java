@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -14,9 +15,11 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
@@ -32,6 +35,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -210,6 +216,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final boolean reducedMotion;
     /** The focus zoom may overshoot (config.xml, focus_overshoot). */
     private final boolean focusOvershoot;
+    /** tvos_style with animations: the focused card lifts on a spring with a shadow, tilts and shines. */
+    private final boolean tvos;
+    /** tvos_style: tvOS's rounder card corners, for every tile and for the glass and dock band that follow them. */
+    private static boolean tvosCorners;
     /** Package to the action its tile sends instead of the start screen (config.xml, launch_actions). */
     private final Map<String, String> launchActions;
     /** Hold OK opens the activity's tile menu (config.xml, tile_menu); false opens App info, as before. */
@@ -236,6 +246,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.showLibrary = LibraryApps.showPill(cfg.appLibrary, cfg.libraryButton, cfg.showLibraryPill);
         this.reducedMotion = cfg.reducedMotion;
         this.focusOvershoot = cfg.focusOvershoot;
+        this.tvos = cfg.tvosStyle && cfg.animations && !cfg.reducedMotion;
+        tvosCorners = cfg.tvosStyle;
         this.rowsBelowDock = cfg.rowsBelowDock;
         this.dockTitle = cfg.dockTitle;
         this.dockRow = cfg.dockRow;
@@ -452,7 +464,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             View label = v.findViewById(R.id.label);
             label.setPadding(label.getPaddingLeft(), label.getPaddingTop(), label.getPaddingRight(), Math.round(4f * density));
         }
-        return new Holder(v, listener, animations, advancedEffects, reducedMotion, restNameAlpha, focusOvershoot);
+        return new Holder(v, listener, animations, advancedEffects, reducedMotion, restNameAlpha, focusOvershoot, tvos);
     }
 
     @Override
@@ -484,8 +496,12 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.name.setAlpha(focused ? 1f : restNameAlpha);
         h.card.setScaleX(focused && animations ? focusScale() : 1f);
         h.card.setScaleY(focused && animations ? focusScale() : 1f);
-        h.card.setTranslationY(focused && advancedEffects && !dockKind ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
-        h.card.setTranslationZ(focused && advancedEffects ? 8f * ctx.getResources().getDisplayMetrics().density : 0f);
+        if (tvos) {
+            h.restTvos(focused);
+        } else {
+            h.card.setTranslationY(focused && advancedEffects && !dockKind ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
+            h.card.setTranslationZ(focused && advancedEffects ? 8f * ctx.getResources().getDisplayMetrics().density : 0f);
+        }
         h.banner.setScaleX(focused && advancedEffects ? 1.035f : 1f);
         h.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
         // A fully opaque banner covers the whole card (centerCrop), so the card's own fill under it is drawn for
@@ -677,7 +693,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     float focusScale() {
-        return !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
+        return !animations ? 1f : tvos ? Holder.TVOS_SCALE : advancedEffects ? 1.12f : 1.10f;
     }
 
     /** A vivid colour sampled from the app's banner (or icon), cached per entry; a card's accent when it set one. */
@@ -897,6 +913,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /** Corner radius for a tile of this width: 16dp at the design width, proportionally less when smaller. */
     static float cornerRadius(int tileWidthPx, float density) {
+        if (tvosCorners) return 0.12f * tileWidthPx;
         return 16f * density * Math.min(1f, tileWidthPx / (DESIGN_W_DP * density));
     }
 
@@ -917,9 +934,24 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         /** A dock tile: it grows in place without advanced_effects' lift, which reads as off-centre in the band (#2135). */
         boolean inDock;
 
+        static final float TVOS_SCALE = 1.15f;
+        private static final float TVOS_TILT_VELOCITY = 100f;   // deg/s: peaks near 3.5 degrees on the tilt spring
+        private static final int TVOS_REST_DIM = 0x29;
+        /** The last D-pad key on a tile and when: the card it lands on tilts that way. Shared by every holder. */
+        private static int lastDpadKey;
+        private static long lastDpadAt;
+
+        final boolean tvos;
+        private final float density;
+        private SpringAnimation liftX, liftY, tiltX, tiltY;
+        private ColorDrawable dim;
+        private View sheen;
+
         Holder(View v, TileListener listener, boolean animations, boolean advancedEffects,
-               boolean reducedMotion, float restNameAlpha, boolean overshoot) {
+               boolean reducedMotion, float restNameAlpha, boolean overshoot, boolean tvos) {
             super(v);
+            this.tvos = tvos;
+            this.density = v.getResources().getDisplayMetrics().density;
             card = v.findViewById(R.id.card);
             cardBackground = card.getBackground();
             banner = v.findViewById(R.id.banner);
@@ -931,8 +963,17 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             this.reducedMotion = reducedMotion;
             this.restNameAlpha = restNameAlpha;
             this.overshoot = overshoot;
+            if (tvos) {
+                liftX = spring(DynamicAnimation.SCALE_X, 300f, 0.85f, DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE);
+                liftY = spring(DynamicAnimation.SCALE_Y, 300f, 0.85f, DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE);
+                tiltX = spring(DynamicAnimation.ROTATION_X, 200f, 0.6f, DynamicAnimation.MIN_VISIBLE_CHANGE_ROTATION_DEGREES);
+                tiltY = spring(DynamicAnimation.ROTATION_Y, 200f, 0.6f, DynamicAnimation.MIN_VISIBLE_CHANGE_ROTATION_DEGREES);
+                dim = new ColorDrawable(Color.BLACK);
+                dim.setAlpha(TVOS_REST_DIM);
+                card.setForeground(dim);
+                sheen = v.findViewById(R.id.sheen);
+            }
 
-            final float density = v.getResources().getDisplayMetrics().density;
             card.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
@@ -946,6 +987,14 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
                 if (keyCode != KeyEvent.KEYCODE_DPAD_UP && keyCode != KeyEvent.KEYCODE_DPAD_DOWN
                         && keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                if (tvos) {
+                    lastDpadKey = keyCode;
+                    lastDpadAt = SystemClock.uptimeMillis();
+                    // At an edge the focus stays here: the card leans that way and springs back, like tvOS.
+                    view.post(() -> {
+                        if (view.isFocused()) tilt(keyCode);
+                    });
+                }
                 int pos = getBindingAdapterPosition();
                 return listener != null && pos != RecyclerView.NO_POSITION && listener.onTileVerticalKey(pos, keyCode);
             });
@@ -965,6 +1014,27 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     banner.setScaleY(1f);
                     name.setAlpha(focused ? 1f : restNameAlpha);
                     name.setTranslationY(0f);
+                } else if (tvos) {
+                    liftX.animateToFinalPosition(s);
+                    liftY.animateToFinalPosition(s);
+                    view.animate().translationY(0f).translationZ(focused ? 18f * density : 0f)
+                            .setDuration(focused ? 260 : 200).setInterpolator(new DecelerateInterpolator(1.5f)).start();
+                    ObjectAnimator.ofInt(dim, "alpha", dim.getAlpha(), focused ? 0 : TVOS_REST_DIM)
+                            .setDuration(220).start();
+                    if (advancedEffects) {
+                        banner.animate().scaleX(focused ? 1.035f : 1f).scaleY(focused ? 1.035f : 1f)
+                                .setDuration(280).start();
+                    }
+                    name.animate().alpha(focused ? 1f : restNameAlpha)
+                            .translationY(focused ? density * 8f : -density * 6f)
+                            .setDuration(220).start();
+                    if (focused) {
+                        if (SystemClock.uptimeMillis() - lastDpadAt < 400) tilt(lastDpadKey);
+                        shine();
+                    } else {
+                        sheen.animate().cancel();
+                        sheen.setVisibility(View.GONE);
+                    }
                 } else if (reducedMotion) {
                     // A short zoom with no hardware layer: building a layer for so short an animation costs more
                     // frames than it saves. The name just appears instead of fading.
@@ -1000,6 +1070,57 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     listener.onTileFocused(pos, view);
                 }
             });
+        }
+
+        private SpringAnimation spring(DynamicAnimation.ViewProperty property, float stiffness, float damping,
+                                       float minChange) {
+            SpringAnimation a = new SpringAnimation(card, property);
+            a.setSpring(new SpringForce().setStiffness(stiffness).setDampingRatio(damping));
+            a.setMinimumVisibleChange(minChange);
+            return a;
+        }
+
+        /** A push in the D-pad's direction that springs back flat: a few degrees, about the card's centre. */
+        private void tilt(int keyCode) {
+            SpringAnimation a;
+            float velocity;
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_DPAD_RIGHT: a = tiltY; velocity = TVOS_TILT_VELOCITY; break;
+                case KeyEvent.KEYCODE_DPAD_LEFT: a = tiltY; velocity = -TVOS_TILT_VELOCITY; break;
+                case KeyEvent.KEYCODE_DPAD_UP: a = tiltX; velocity = TVOS_TILT_VELOCITY; break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: a = tiltX; velocity = -TVOS_TILT_VELOCITY; break;
+                default: return;
+            }
+            a.cancel();
+            a.setStartVelocity(velocity);
+            a.animateToFinalPosition(0f);
+        }
+
+        /** One light sweep across the card as it takes focus. */
+        private void shine() {
+            int w = card.getWidth();
+            if (w == 0) return;
+            sheen.animate().cancel();
+            sheen.setTranslationX(-w);
+            sheen.setVisibility(View.VISIBLE);
+            sheen.animate().translationX(w).setStartDelay(80).setDuration(650)
+                    .setInterpolator(new DecelerateInterpolator(1.2f))
+                    .withEndAction(() -> sheen.setVisibility(View.GONE)).start();
+        }
+
+        /** A rebind: the card's resting tvOS state, with no animation running on it. */
+        void restTvos(boolean focused) {
+            liftX.cancel();
+            liftY.cancel();
+            tiltX.cancel();
+            tiltY.cancel();
+            card.setRotationX(0f);
+            card.setRotationY(0f);
+            card.setTranslationY(0f);
+            card.setTranslationZ(focused ? 18f * density : 0f);
+            dim.setAlpha(focused ? 0 : TVOS_REST_DIM);
+            sheen.animate().cancel();
+            sheen.setVisibility(View.GONE);
         }
     }
 }
