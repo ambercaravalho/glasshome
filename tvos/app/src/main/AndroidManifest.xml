@@ -57,8 +57,7 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.COMMON_HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <!-- ColorOS TV: boot only promotes a HOME that declares this category.
-                     docs/devices/oppo-k9-55-oppocnm632.md. -->
+                <!-- ColorOS TV (seen on an OPPO K9): boot only promotes a HOME that declares this category. -->
                 <category android:name="com.heytap.tv.launcher.category.MODERN_HOME" />
             </intent-filter>
             <intent-filter>

@@ -24,7 +24,7 @@ judged before TV_HOST is read, so a typo names the usage instead of the TV's add
 Batch input must be UTF-8 without NUL bytes; the whole list is checked before connecting.
 
 Set TV_ADB_BINARY to the Google adb executable to use an already connected, paired transport
-(including encrypted Wireless debugging). See tools/native-adb.md.
+(including encrypted Wireless debugging).
 """
 import errno
 import io
@@ -122,14 +122,14 @@ def check_flags(args):
 
 
 if __name__ == "__main__":
-    # Only tv.py's own command line: recovery.py, privacy.py, bench.py and the tests import this file,
+    # Only tv.py's own command line: theme_restart.py and b64push.py import this file,
     # and the words their commands take are not this script's flags.
     check_flags(sys.argv[1:])
 
 # The docs type `tools/tv.py ...`, which starts the first python3 on PATH, and that one seldom has
 # adb_shell: the README installs it into tools/venv only. Run that way, tv.py starts again under the
 # venv's Python, or says how to make the venv, instead of ending in a ModuleNotFoundError traceback.
-# Only when run as a script: recovery.py, privacy.py, bench.py and the tests import this file and
+# Only when run as a script: theme_restart.py and b64push.py import this file and
 # handle a missing client themselves.
 try:
     from adb_shell.adb_device import AdbDeviceTcp
@@ -156,7 +156,7 @@ except ImportError as e:
     sys.exit(f"tools/tv.py needs the packages in tools/requirements.txt ({e}).\nrun: {_make}")
 
 # Windows consoles often use an old code page (cp1251, cp1252 and others) that cannot print every character
-# in dumpsys output. Python then stops with an error in the middle. disable.ps1 reads this output to see if
+# in dumpsys output. Python then stops with an error in the middle. A caller may read this output to see if
 # setupwraith owns the Wi-Fi network, so print a replacement character instead of stopping.
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -204,8 +204,7 @@ if not _raw_host:
              "(find it under Settings → Network, or look for the TV in `arp -a`)")
 _problem = address_problem(_raw_host)
 if _problem:
-    # 2, like the flag refusals below: nothing reached the TV, and manage.py answers 2 for a run that asked
-    # it nothing - a URL read as TV_HOST there would otherwise look like a command the TV refused (1).
+    # 2, like the flag refusals below: nothing reached the TV - a URL read as TV_HOST there would otherwise look like a command the TV refused (1).
     sys.stderr.write(f"TV_HOST={_raw_host!r}: {_problem}. Pass the address alone, e.g.  "
                      f"TV_HOST=192.168.1.50 tools/tv.py --probe\n")
     sys.exit(2)
@@ -362,43 +361,39 @@ def connect_error(e):
     """What to print when connect() raised `e`, or None for an error this has nothing to add to.
 
     A refused port and a Wireless debugging port used to end tv.py with a traceback, which says nothing
-    about the port to use instead (#1578). connect() itself still raises: check.py (through
-    recovery.connect()) and privacy.py catch its errors with wording and exit codes of their own, and
-    recovery.py --save asks this same function through recovery.reach()."""
+    about the port to use instead (#1578). connect() itself still raises for callers that word it themselves."""
     if isinstance(e, NativeAdbError):
         return str(e)
     # Imported here rather than with the client above, so the stub adb_shell in the tests (adb_device
     # and auth only) still loads this file.
     from adb_shell.exceptions import AdbTimeoutError, InvalidCommandError, TcpTimeoutException
     target = f"{HOST}:{PORT}"
-    # The way to port 5555 on a TV whose only network ADB is Wireless debugging (docs/TROUBLESHOOTING.md).
+    # The way to port 5555 on a TV whose only network ADB is Wireless debugging.
     pair = ("pair the TV once with the stock adb (`adb pair`, then `adb connect` to the port its Wireless "
             "debugging screen shows) and run `adb tcpip 5555`")
     reboot = ("Port 5555 usually closes at the next reboot; `adb connect` and `adb tcpip 5555` open it "
               "again, with no new pairing.")
-    see = "See docs/TROUBLESHOOTING.md#connecting."
     if isinstance(e, InvalidCommandError) and "STLS" in str(e):
         # Android 11+ answers the handshake on its Wireless debugging port with STLS, a request for TLS.
         # adb_shell 0.4.4 (tools/requirements.txt) has no TLS, so no TV_HOST or TV_PORT gets past it - but
-        # Google's own adb does, which is what TV_ADB_BINARY and tools/native-adb.md are for. Sending the
+        # Google's own adb does, which is what TV_ADB_BINARY is for. Sending the
         # reader to `adb tcpip 5555` alone answered a question the repo already has a better answer to:
         # that opens the plaintext port the security section asks them to close.
         return (f"{target} is a Wireless debugging port: it asks for TLS, which tv.py cannot use.\n"
                 f"Google's adb can use it: pair and connect with it once, then set TV_ADB_BINARY to that "
                 f"adb and keep TV_HOST as it is (the Wireless debugging port) - this same tool then goes "
-                f"through that paired connection, with nothing opened on 5555 "
-                f"(tools/native-adb.md).\n"
+                f"through that paired connection, with nothing opened on 5555.\n"
                 f"To use port 5555 instead, {pair}, then set TV_HOST to the TV's IP alone and leave TV_PORT "
-                f"unset. {reboot} {see}")
+                f"unset. {reboot}")
     if isinstance(e, ConnectionRefusedError):
         return (f"{target} refused the connection: nothing listens for ADB there, so network ADB is off "
                 f"or on another port.\nIf the TV has Wireless debugging, {pair}. {reboot} A firmware that "
                 f"runs adbd on a port of its own takes TV_HOST=<tv ip>:<port>.\nNot an Android TV (Samsung, LG, "
-                f"Roku)? There's no ADB to connect to; see https://cleanyour.tv/not-android. {see}")
+                f"Roku)? There's no ADB to connect to; see https://cleanyour.tv/not-android.")
     if isinstance(e, (TcpTimeoutException, AdbTimeoutError)):
         return (f"{target} took the connection, but ADB did not finish the handshake "
                 f"({type(e).__name__}: {e}).\nIf the TV shows \"Allow USB debugging?\", accept it and run "
-                f"this again; otherwise check that TV_HOST is the TV's address. {see}")
+                f"this again; otherwise check that TV_HOST is the TV's address.")
     # Only a socket error means the TV was not reached. get_signer() runs inside connect() too, before any
     # socket opens, and its errors (adbkey.pub missing, a key or folder a `sudo` run left owned by root)
     # carry the file's name, which no socket error does: they keep the traceback, which names the file. A
@@ -417,8 +412,8 @@ def connect_error(e):
                     f"tv.py (Terminal, iTerm2, VS Code) under System Settings > Privacy & Security > Local "
                     f"Network, then quit and reopen it; granting it to python or adb does nothing. To tell "
                     f"the two apart, try the default gateway: if it answers while every other address on "
-                    f"the subnet gives this error, it is the permission and not the TV. {see}")
-        return f"could not reach {target} ({e}). Is the TV on and on this network? {see}"
+                    f"the subnet gives this error, it is the permission and not the TV.")
+        return f"could not reach {target} ({e}). Is the TV on and on this network?"
     return None
 
 
@@ -426,7 +421,7 @@ def lost_connection(e, command, position=None):
     """What to print when a shell command failed because the TV dropped the connection, or None.
 
     A TV that resets the TCP connection between two commands of a batch ended tv.py with adb_shell's
-    ConnectionResetError traceback (#2663). Under `set -euo pipefail` tools/disable.sh stopped there, and
+    ConnectionResetError traceback (#2663). Under `set -euo pipefail` a calling script stopped there, and
     the traceback named neither the command that was running nor whether the TV had run it: on the
     SHIELD in that report it had, and only its answer was lost. So the drop is answered in words, with
     the command and, in a batch, its place among the commands sent - comments and blank lines are not
@@ -449,12 +444,12 @@ def lost_connection(e, command, position=None):
     return (f'the connection to the TV dropped while running "{command}"{where}: '
             f"{type(e).__name__}: {e}\n"
             f"The TV may or may not have run it, {rest} (`tv.py \"pm list packages -d\"` names the "
-            f"packages a debloat batch disabled). See docs/TROUBLESHOOTING.md#connecting.")
+            f"packages a batch disabled).")
 
 
 # screencap writes the PNG on the TV and we pull the file afterwards: adb_shell's shell() decodes
 # what comes back as text, which corrupts an image, and `exec-out screencap -p` returns a broken
-# PNG on some MediaTek sets (docs/TROUBLESHOOTING.md). /data/local/tmp is writable from shell.
+# PNG on some MediaTek sets. /data/local/tmp is writable from shell.
 SHOT_REMOTE = "/data/local/tmp/cleanyourtv-shot.png"
 PNG = b"\x89PNG\r\n\x1a\n"
 # The last 8 bytes of every PNG: the IEND chunk's type and CRC. `screencap -p` writes one, so a file
@@ -537,7 +532,7 @@ def transfer_args(args):
 def screenshot_target(local):
     """Judge the file --screenshot saves to, and make the folder it needs, before the TV is opened.
 
-    Every page here hands out `--screenshot shots/01.png` - PROMPT.md, AGENTS.md, CONTRIBUTING.md - and
+    Agents pass `--screenshot shots/01.png`, and
     the folder that does not exist yet was fixed for them in #364. Two other shapes a destination takes
     were judged nowhere: a folder of that name (`mkdir shots` and then `--screenshot shots`, or a name
     typed with its trailing separator) reached adb_shell's pull, which writes to the name it is given,
@@ -681,7 +676,7 @@ def screenshot(dev, local, keys=(), wait=0.0):
     # The pull is the other half of a capture, and it fails the way --pull's does: adb_shell opens the
     # local path before it asks the TV, so a dropped connection emptied the picture that was already
     # there - the one the reader was about to compare against - and ended in a traceback out of a
-    # command PROMPT.md, AGENTS.md and CONTRIBUTING.md all hand out. pull() answers that, and answers
+    # command agents use most. pull() answers that, and answers
     # it before this run says anything about a picture it did not get.
     if pull(dev, SHOT_REMOTE, local, announce=False) != 0:
         # What usually failed is the transport, so the capture nobody will read is worth one attempt
@@ -695,10 +690,9 @@ def screenshot(dev, local, keys=(), wait=0.0):
     size = os.path.getsize(local) if os.path.exists(local) else 0
     if size == 0:
         # 0 bytes means the input, not the connection: Live TV and HDMI captures come back empty on
-        # most sets, and PROMPT.md tells the agent to look at the screen rather than the ADB link.
+        # most sets, so look at the screen rather than the ADB link.
         print(f"captured 0 bytes into {local}: Live TV and HDMI inputs come back empty on most TVs, as do "
-              "some streaming apps (Netflix), so check what is on screen before the ADB connection "
-              "(see docs/TROUBLESHOOTING.md)", file=sys.stderr)
+              "some streaming apps (Netflix), so check what is on screen before the ADB connection", file=sys.stderr)
         return 1
     with open(local, "rb") as f:
         if f.read(len(PNG)) != PNG:

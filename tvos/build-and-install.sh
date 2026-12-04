@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 TOOLS="$(cd ../tools && (pwd -W 2>/dev/null || pwd))"   # absolute (Windows form on Git Bash, for Windows Python), so the venv's Python doesn't warn about "../" in its prefix
 PY=$TOOLS/venv/bin/python
 [ -x "$PY" ] || PY=$TOOLS/venv/Scripts/python.exe
-# No venv yet: say how to make one (as tools/disable.sh does) instead of failing on the Windows path (#1142).
+# No venv yet: say how to make one instead of failing on the Windows path (#1142).
 [ -x "$PY" ] || { echo "run: python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt" >&2; exit 1; }
 export MSYS_NO_PATHCONV=1
 # Below minSdk, `pm install` refuses the APK with INSTALL_FAILED_OLDER_SDK - and only after gradle has
@@ -18,11 +18,10 @@ TV_SDK=$("$PY" -I "$TOOLS/tv.py" 'getprop ro.build.version.sdk' 2>/dev/null | tr
 if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ] && [ "$TV_SDK" -lt "$MIN_SDK" ]; then
   echo "ERROR: this TV runs SDK $TV_SDK and the launcher is built with minSdk $MIN_SDK (app/build.gradle)," >&2
   echo "so pm install would answer INSTALL_FAILED_OLDER_SDK. Nothing was built, pushed or disabled." >&2
-  echo "The debloat half of the repo still applies to that set, from its own home screen; the launcher" >&2
-  echo "half would need your own build with a lower minSdk (docs/TROUBLESHOOTING.md)." >&2
+  echo "This launcher needs Android 8.0 (SDK 26) or newer." >&2
   exit 1
 fi
-# SKIP_BUILD=1 installs the APK already built (tools/docker-build.sh builds it in Docker, with no JDK here).
+# SKIP_BUILD=1 installs the APK already built, without running Gradle.
 if [ "${SKIP_BUILD:-}" != 1 ]; then
 # macOS: java_home or Homebrew; Linux: the java on PATH.
 # `/usr/libexec/java_home -v 17` means "17 or newer", so on a Mac whose only JDK is newer it prints
@@ -53,12 +52,11 @@ export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetool
 export PATH="$JAVA_HOME/bin:$PATH"
 # local.properties is a Java properties file, where a backslash is an escape. Git Bash on Windows hands us
 # C:\Users\...\Sdk, which Gradle then reads as a broken path ("The filename, directory name, or volume label
-# syntax is incorrect"), and since the file is only written when missing, build-and-install.ps1 kept failing
-# on it too. Forward slashes work everywhere.
+# syntax is incorrect"), and the file is only written when missing. Forward slashes work everywhere.
 [ -f local.properties ] || echo "sdk.dir=$(printf '%s' "$ANDROID_HOME" | tr '\\' '/')" > local.properties
 ./gradlew assembleRelease -q --console=plain
 elif [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
-  echo "ERROR: SKIP_BUILD=1 but there is no app/build/outputs/apk/release/app-release.apk; build it first (tools/docker-build.sh)." >&2
+  echo "ERROR: SKIP_BUILD=1 but there is no app/build/outputs/apk/release/app-release.apk; build it first (run without SKIP_BUILD)." >&2
   exit 1
 fi
 # Which app owns Home differs by build (com.google.android.tvlauncher on Android TV,
@@ -68,7 +66,6 @@ fi
 # Pass STOCK_LAUNCHER=<package> to name it yourself, or STOCK_LAUNCHER=none to disable nothing.
 # ColorOS TV's com.heytap.tv.launcher stays out of the list below: recognising it would disable
 # the stock home, and the default applicationId is refused as Home on that firmware.
-# docs/devices/oppo-k9-55-oppocnm632.md.
 KNOWN_STOCK_LAUNCHERS="com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.mitv.tvhome com.droidlogic.mboxlauncher"
 # A STOCK_LAUNCHER=none passed in keeps the stock launcher as Home on purpose (stock_home_redirect), so the Home
 # check after the install accepts it (#4070). The none picked below when Home is already ours does not.
@@ -85,7 +82,7 @@ if [ -z "${STOCK_LAUNCHER:-}" ]; then
         STOCK_LAUNCHER=none; echo "Home already belongs to this launcher; nothing will be disabled."
       elif [ "$HOME_PKG" = android ]; then
         # Android's chooser: two or more launchers tie and no default is set, which is where a TV lands
-        # after tools/restore.sh followed by a re-applied list. Take the one known stock launcher among
+        # after a disabled stock launcher is enabled again. Take the one known stock launcher among
         # the HOME claimants, if there is exactly one.
         CLAIMANTS=$("$PY" -I ../tools/tv.py 'cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME' \
           | tr -d '\r' | grep -o '[A-Za-z0-9_.]*/' | tr -d / | sort -u)
@@ -107,7 +104,7 @@ if [ -z "${STOCK_LAUNCHER:-}" ]; then
           | tr -d '\r' | grep -o '[A-Za-z0-9_.]*/' | tr -d / | sort -u 2>/dev/null) || CLAIMANTS=""
         echo "ERROR: Home currently resolves to '${HOME_PKG:-nothing}', which is not a stock launcher this script knows." >&2
         echo "  android                                  = Android's launcher chooser (two launchers tie); pick a default on the TV first" >&2
-        echo "  com.google.android.tungsten.setupwraith  = Google TV's setup wizard; see README, Troubleshooting" >&2
+        echo "  com.google.android.tungsten.setupwraith  = Google TV's setup wizard, which can also claim Home" >&2
         echo "  anything else                            = another launcher is the default" >&2
         if [ -n "$CLAIMANTS" ]; then
           echo "HOME candidates on this TV: $(printf '%s' "$CLAIMANTS" | tr '\n' ' ')" >&2
@@ -132,7 +129,7 @@ case "$OUT" in
     # The pre-flight above missed it (a TV whose getprop did not answer, or an APK built elsewhere):
     # name the real cause instead of leaving the raw Failure line to be read as an ADB problem.
     echo "ERROR: pm install refused the APK as too new for this set (INSTALL_FAILED_OLDER_SDK): the TV runs an older SDK than the launcher's minSdk ${MIN_SDK:-in app/build.gradle}." >&2
-    echo "The stock launcher was left untouched. Read both numbers and see docs/TROUBLESHOOTING.md." >&2
+    echo "The stock launcher was left untouched. Read both numbers." >&2
     exit 1 ;;
   *) echo "ERROR: pm install failed; the stock launcher was left untouched." >&2; exit 1 ;;
 esac
@@ -215,7 +212,7 @@ rollback_home() {
 # Order matters: the new launcher is started before the stock one is disabled, and the home
 # preference is set after. Android drops the preference whenever the set of HOME apps changes, and
 # on Google TV 14 the next candidate is the setup wizard's RecoveryActivity, which crash-loops
-# system_server (see examples/xiaomi-tv-a-pro-2026). So check where Home ended up, and put the
+# system_server (seen on a Xiaomi TV A Pro 2026). So check where Home ended up, and put the
 # stock launcher back if it is not ours.
 HOME_NOW=$(query_home)
 # A second launcher (e.g. Projectivy at HOME priority 0) can keep claiming Home, so with no user
@@ -247,15 +244,12 @@ case "$HOME_NOW" in
       fi
       rollback_home || true
       if [ -n "$HOME_NOW" ]; then
-        echo "On Google TV this usually means com.google.android.tungsten.setupwraith also claims Home: add it to" >&2
-        echo "your debloat list (see README, Troubleshooting), apply the list, then run this script again." >&2
+        echo "On Google TV this usually means com.google.android.tungsten.setupwraith also claims Home. Disable it only" >&2
+        echo "once tools/tv.py \"dumpsys wifi | grep -o 'cname=[^ ]*'\" shows it does not own the saved Wi-Fi (if it" >&2
+        echo "does, the TV drops off Wi-Fi and ADB), then run this script again." >&2
       fi
       exit 1
     fi ;;
 esac
 
-# The original launcher's key helpers; this one has none, so an example note's command still runs and says so.
-if [ "${INPUT_KEY_SERVICE:-0}" = 1 ] || [ "${HOME_KEY_SERVICE:-0}" = 1 ] || [ "${RESTORE_KEY_SERVICES:-0}" = 1 ]; then
-  echo "This launcher has no key helpers: INPUT_KEY_SERVICE, HOME_KEY_SERVICE and RESTORE_KEY_SERVICES did nothing." >&2
-fi
 echo "Installed. Press Home on the remote to see it."

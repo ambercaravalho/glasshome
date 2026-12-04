@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Restart Home after a theme push and verify its previously enabled key helpers (#994).
 
-Used by theme.sh and theme.ps1, and it takes no arguments: --help prints this text (no tools/venv, no
+Used by theme.sh, and it takes no arguments: --help prints this text (no tools/venv, no
 TV_HOST and no TV needed for it), and a word it does not take is refused before the TV is asked anything.
 
 Exit status: 0 Home is up and the key helpers it had are bound again, or --help printed this text; 1 the TV
 ran the restart and it failed (a command it refused, or a helper that did not stay bound); 2 nothing was
 asked of the TV - a word it does not take, tools/venv is missing, TV_HOST is unset, or the TV did not
 answer. The three shapes at the end are the ones tv.py words, so they name the port, the pair-once step and
-the "not an Android TV" way out, as bench.py, trace.py and manage.py do.
+the "not an Android TV" way out.
 """
 import os
 import re
@@ -184,8 +184,7 @@ def main(argv=None):
         # without tools/venv (no adb_shell), a shell with no TV_HOST (tv.py exits at import), and a TV that
         # does not answer. Each used to end in "Theme restart failed: ..." with exit 1 - the status this
         # script keeps for a restart it sent and that failed - so a set that was merely asleep read as a
-        # theme that was pushed and would not restart. bench.py (#2559), trace.py (#2683) and manage.py
-        # (#2692) answer the same shapes with 2 and say what they did not do.
+        # theme that was pushed and would not restart.
         try:
             import tv as tv_client
             connect, connect_error = tv_client.connect, tv_client.connect_error

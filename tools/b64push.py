@@ -60,13 +60,11 @@ def main():
     except (AttributeError, ValueError):
         pass
     args = sys.argv[1:]
-    # -h/--help is a reader asking for this note, not an argument the run cannot use: tv.py, check.py,
-    # theme_restart.py, blocky_wallpapers.py and scenes_wallpapers.py answer it at 0 with the note on
-    # stdout. This one answered it with the two-line usage on stderr and 2, the status its own
+    # -h/--help is a reader asking for this note, not an argument the run cannot use: tv.py and
+    # theme_restart.py answer it at 0 with the note on stdout. This one answered it with the two-line usage on stderr and 2, the status its own
     # docstring gives to "the arguments were refused", so `tools/b64push.py --help | less` showed
     # nothing and the md5sum and rename fallback the note explains were never printed by the command
-    # that asks for the note. (adb-closed.py answers 2 as well; tests/test_adb_closed_address_words.py
-    # pins that, since its help is read before the address is judged.)
+    # that asks for the note.
     if args[:1] in (["-h"], ["--help"]):
         print((__doc__ or "").strip())
         return 0
@@ -93,12 +91,10 @@ def main():
     # Imported only now: tv.py exits at import time when TV_HOST is unset, which would hide the
     # usage message above.
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    # The client needs adb_shell, which the README installs into tools/venv only. This is the fourth
-    # place that client is imported and the only one that answered a plain `python3 tools/b64push.py`
-    # with a ModuleNotFoundError traceback and exit 1 - the code this file keeps for a transfer that
-    # failed - for a run that never reached the TV. privacy.py's and recovery.py's connect() stop with
-    # the line that builds the venv, and bench.py and trace.py start again under it, so a reader who
-    # has just cloned the repository gets the same answer here. The handler is entered only when the
+    # The client needs adb_shell, which the README installs into tools/venv only. A plain
+    # `python3 tools/b64push.py` used to answer with a ModuleNotFoundError traceback and exit 1 - the
+    # code this file keeps for a transfer that failed - for a run that never reached the TV, so a
+    # reader who has just cloned the repository gets the line that builds the venv instead. The handler is entered only when the
     # import fails, so a working client - the real one, or the stand-in the tests put beside a copy of
     # this file - is used as before.
     try:

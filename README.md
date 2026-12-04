@@ -1,222 +1,11 @@
-# CleanYourTV, tvOS 27 fork
+# tvOS 27-style launcher for Android TV
 
-A personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv): the same debloat lists and tools for
-Android TV and Google TV, with the original launcher, themes and add-ons replaced by one launcher made to look like
-the Apple tvOS 27 home screen.
+A home screen for Android TV and Google TV made to look like the Apple tvOS 27 home screen. It started as a fork of
+[CleanYourTV](https://github.com/Gathin23/cleanyourtv); this copy keeps only the launcher and the few tools that
+install it and push its settings. For debloat lists, restoring a TV and the rest, use the upstream project.
 
-[How it works](#how-it-works) · [Quick start](#quick-start) · [Supported TVs](#supported-tvs) ·
-[Doing it by hand](#doing-it-by-hand) · [The launcher](#the-launcher) · [Restoring](#restoring-your-tv) ·
-[Firmware updates](#after-a-firmware-update)
-
-## How it works
-
-Android TVs have the same debug bridge as Android phones. Switch on USB debugging in the TV's
-developer options, allow your computer once, and the rest is standard Android tooling:
-
-| Step | What happens |
-|---|---|
-| **Back&nbsp;up** | The list of installed packages and settings. |
-| **Disable** | The manufacturer's telemetry, ad services, content rows and preloaded junk, with `pm disable-user`. Nothing is uninstalled, so a restore script can undo every step. |
-| **Install** | The tvOS 27-style launcher in `tvos/`, made the default home screen. |
-
-**No root, no cable, nothing uninstalled, and a one-line restore if you change your mind.**
-
-The bloat differs by brand, so the prompt has your coding assistant discover it on your TV and ask
-before touching anything you might use.
-
-## Quick start
-
-| You have | Do this |
-|---|---|
-| **A computer** | Use the prompt with a coding assistant: the three steps below. |
-| **A computer, no coding assistant** | Run the three steps yourself: the commands are in [Doing it by hand](#doing-it-by-hand). |
-| **A phone or laptop, no coding assistant** | Pick one of the [community apps](https://cleanyour.tv/app): free, open-source apps built on these TV lists by independent developers. |
-
-The three steps below are written for a coding assistant: the computer needs to be on the same Wi-Fi as
-the TV, with a shell on it, plus Python 3, a JDK from 17 through 22, and Android SDK platform 34
-with build-tools 34 (the assistant builds the launcher there).
-Without an assistant, [Doing it by hand](#doing-it-by-hand)
-is the same job, run by you, and it has the install commands.
-
-Any of these work: Claude Code (on [0G Private Computer](https://pc.0g.ai/?utm_source=cleanyourtv&utm_medium=github&utm_campaign=readme) or an [Anthropic plan](https://claude.com/pricing)), [Codex](https://github.com/openai/codex), [Gemini CLI](https://github.com/google-gemini/gemini-cli), [Antigravity CLI](https://antigravity.google/product/antigravity-cli) or [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
-
-| Where | What to do |
-|---|---|
-| **1. On the TV** | Settings → Device Preferences → About → press OK on **Build** seven times → back → Developer options → **USB debugging** on. If you see a Network or ADB debugging toggle, turn that on too. Keep the TV on. |
-| **2. On your computer** | Clone the repo and open that folder in your assistant (`git clone https://github.com/Gathin23/cleanyourtv`), then paste [`PROMPT.md`](PROMPT.md) and fill in your TV model. |
-| **3. Follow along** | Accept "Allow USB debugging?" on the TV, then answer the checklist: which apps you use, the app order, whether to keep the voice assistant, Chromecast and updates. |
-
-Cloning matters: the assistant reuses this repo's `tools/disable.sh` and `tvos/build-and-install.sh`
-instead of writing its own, and that is where the backup, the Home guard and the restore record live.
-
-The assistant backs up, debloats, builds and installs the launcher, and checks each step with
-screenshots pulled from the TV. With this repo as context it takes about fifteen minutes.
-
-## Supported TVs
-
-Anything running **Android TV** or **Google TV**.
-
-| Platform | What works |
-|---|---|
-| **Android TV, Google TV** | The debloat and the launcher. |
-| **Fire TV** | The debloat half only, since Fire OS will not hand Home to a third-party launcher. And on the 2015 Fire TV Box (Fire OS 5) even that half fails: every `pm` route is refused. |
-| **A few China-market TCL sets** | They refuse to install any launcher at all; their lists say so in the header. |
-| **Samsung (Tizen), LG (webOS), Roku, Vizio, Hisense VIDAA** | Not supported (no ADB). Turn off the tracking instead: [cleanyour.tv/not-android](https://cleanyour.tv/not-android). See [docs/devices/samsung-tizen.md](docs/devices/samsung-tizen.md) for what a 2021 Samsung set answers over Wi-Fi (no ADB, so no `pm disable-user`) if you are weighing a Tizen port. For an LG webOS 26 set, [docs/devices/lg-webos.md](docs/devices/lg-webos.md) covers the settings and DNS filtering with a firewall rule against other resolvers. |
-
-Tested lists from contributors, one folder per model in [`examples/`](examples/). The brands with the
-most lists, each linked to its models on the website:
-
-<!-- tv-brands:start: generated by tools/gen_tables.py from examples/*/tv.json; edit those, not this -->
-
-| | | | | | |
-|---|---|---|---|---|---|
-| [TCL](https://cleanyour.tv/tvs?q=TCL) · 90 | [Sony](https://cleanyour.tv/tvs?q=Sony) · 53 | [Xiaomi](https://cleanyour.tv/tvs?q=Xiaomi) · 46 | [Philips](https://cleanyour.tv/tvs?q=Philips) · 25 | [Hisense](https://cleanyour.tv/tvs?q=Hisense) · 18 | [Skyworth](https://cleanyour.tv/tvs?q=Skyworth) · 18 |
-| [SHARP](https://cleanyour.tv/tvs?q=SHARP) · 12 | [Amazon Fire TV](https://cleanyour.tv/tvs?q=Amazon%20Fire%20TV) · 9 | [Haier](https://cleanyour.tv/tvs?q=Haier) · 8 | [Panasonic](https://cleanyour.tv/tvs?q=Panasonic) · 8 | [BenQ](https://cleanyour.tv/tvs?q=BenQ) · 6 | [JVC](https://cleanyour.tv/tvs?q=JVC) · 6 |
-| [Toshiba](https://cleanyour.tv/tvs?q=Toshiba) · 6 | [Thomson](https://cleanyour.tv/tvs?q=Thomson) · 5 | [Acer](https://cleanyour.tv/tvs?q=Acer) · 4 | [CHiQ](https://cleanyour.tv/tvs?q=CHiQ) · 4 | [Formovie](https://cleanyour.tv/tvs?q=Formovie) · 4 | [Nokia](https://cleanyour.tv/tvs?q=Nokia) · 4 |
-| [OnePlus](https://cleanyour.tv/tvs?q=OnePlus) · 4 | [Artel](https://cleanyour.tv/tvs?q=Artel) · 3 | [FFalcon](https://cleanyour.tv/tvs?q=FFalcon) · 3 | [Google](https://cleanyour.tv/tvs?q=Google) · 3 | [Grundig](https://cleanyour.tv/tvs?q=Grundig) · 3 | [Master-G](https://cleanyour.tv/tvs?q=Master-G) · 3 |
-| [Motorola](https://cleanyour.tv/tvs?q=Motorola) · 3 | [Noblex](https://cleanyour.tv/tvs?q=Noblex) · 3 | [NVIDIA Shield](https://cleanyour.tv/tvs?q=NVIDIA%20Shield) · 3 | [onn](https://cleanyour.tv/tvs?q=onn) · 3 | [RCA](https://cleanyour.tv/tvs?q=RCA) · 3 | [Redmi](https://cleanyour.tv/tvs?q=Redmi) · 3 |
-
-<details>
-<summary>+93 more brands and 16 projector brands</summary>
-
-**RockTek** 3 · **Vidda** 3 · **Vu** 3 · **BTV** 2 · **Challenger** 2 · **DEXP** 2 · **EKO** 2 · **Hitachi** 2 ·
-**Insignia Fire TV** 2 · **Kalley** 2 · **Kogan** 2 · **Lumio** 2 · **Next** 2 · **PRISM+** 2 · **Sankey** 2 ·
-**Sber** 2 · **Síragon** 2 · **TIM** 2 ·
-AiPro2K · AiPro4K · AIWA · AQUA · ASUS · Beko · Bell Canada · BGH · Caxium · Cecotec · Compac · Continental Edison ·
-Daewoo · Dcolor · Dialog · Durabrand · DYON · Element · ENGY · Essentiel b · Freebox · Glofiish · HAAM · Hikeen ·
-Home+ · Impex · INCLO · Indurama · Jio · Karbonn · Kodak · Koryo · KTC · KUNFT · Liberton · LYNCAST · Magyar Telekom ·
-MarQ · MECOOL · MediaTek · Metz · MTC · OK. · OPPO · Panavox · PEAQ · Philco · Polytron · PPTV · Prosonic · realme ·
-Rockchip · Salora · SAMPO · SANYO · Seleco · Smarttech · STRONG · SunWind · Super General · TD Systems · Tele System ·
-Tesla · TiVo · Tornado · Turbo-X · Turkcell · Tuvio · Verizon · VISIO · Vision · Vityas · Vivensis · VSTV · X.Vision ·
-Alwtniet, Anker Nebula, Aurzen, BYINTEK, Chihi, Epson, Gadnic, HOTACK, HY320, JMGO, Magcubic, Nonete, Portronics, Stellamore, Wanbo and XGIMI projectors
-
-</details>
-
-<!-- tv-brands:end -->
-
-**Find your TV:** search [cleanyour.tv/tvs](https://cleanyour.tv/tvs) or the full table in
-[examples/README.md](examples/README.md).
-
-Your TV not here? The prompt discovers the bloat itself. Add your list afterwards and the next
-person with your model skips that step: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Doing it by hand
-
-Everything the assistant does, you can run yourself. Two things have to be on the computer first:
-
-| You need | For |
-|---|---|
-| **Python 3** (any 3.x) | The tools. The venv command below installs what they import. |
-| **JDK 17 through 22** (a full JDK, including `jlink`) and **Android SDK platform 34** with **build-tools 34.0.0 or any newer 34.x** | Building the launcher. JDK 23 and newer stops Gradle 8.9. Platform 34 is the one the build reads; a newer platform does not replace it. On macOS, when none of these is installed: `brew install openjdk@17 android-commandlinetools`, then `sdkmanager "platforms;android-34" "build-tools;34.0.0"`. On Linux the install script looks in `~/Android/Sdk` and for `java` on your PATH. |
-
-`tools/tv.py` talks to network ADB on port 5555. If that port stays closed and the TV offers
-Wireless debugging with a pairing code (the Chromecast with Google TV and the Google TV Streamer
-do), pair it once with the stock `adb`. Then either run `adb tcpip 5555` to open the port, which
-usually lasts only until the TV reboots, or keep it closed: point `TV_ADB_BINARY` at that same
-`adb` and `TV_HOST` at the port the Wireless debugging screen shows, and the tools reach the TV
-through the paired connection with nothing listening on 5555
-([tools/native-adb.md](tools/native-adb.md)). [Troubleshooting](docs/TROUBLESHOOTING.md#connecting)
-has both, with the pairing steps.
-
-```bash
-python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt
-export TV_HOST=192.168.1.50                                   # your TV's IP address
-
-tools/venv/bin/python -I tools/tv.py --probe                 # model, Android version, firmware
-tools/venv/bin/python -I tools/tv.py 'pm list packages'      # one shell command on the TV
-tools/disable.sh examples/xiaomi-mi-tv-4a/debloat.txt        # apply a debloat list
-tools/restore.sh examples/xiaomi-mi-tv-4a/debloat.txt        # undo it, stock launcher back
-tools/venv/bin/python -I tools/check.py examples/xiaomi-mi-tv-4a/debloat.txt   # what a firmware update undid
-tvos/build-and-install.sh                                # build the launcher and make it Home (needs the TV_HOST export above)
-tools/theme.sh mytheme                                       # push config.json and pictures; --reset removes them
-tools/venv/bin/python -I tools/wallpaper_prep.py ~/Pictures/trip mytheme/wallpapers   # your photos, sized for the TV
-```
-
-| Tool | What it does |
-|---|---|
-| [`tools/tv.py`](tools/tv.py) | Pure-Python ADB client: shell, batch, push, pull, reboot, and screenshots, optionally pressing remote keys first. Works where the stock `adb` binary is blocked. Optional [paired Google ADB backend](tools/native-adb.md) for encrypted Wireless debugging. |
-| [`tools/docker-build.sh`](tools/docker-build.sh) | Builds the launcher in Docker (JDK 17, Android SDK 34), so this computer needs nothing but Docker. Install the result with `SKIP_BUILD=1`. [Guide](tools/docker-build.md). |
-| [`tools/b64push.py`](tools/b64push.py) | Uploads large files such as APKs in base64 chunks and verifies the checksum. |
-| [`tools/relay.py`](tools/relay.py) | Forwards a local port to the TV's ADB port, for assistants whose sandbox can't reach your network. Listens on this computer only. [Guide](tools/relay.md). |
-| [`tools/disable.sh`](tools/disable.sh), [`restore.sh`](tools/restore.sh) | Apply or undo a debloat list, the undo from the state recorded before the change. |
-| [`tools/recovery.py`](tools/recovery.py) | Writes the record `disable.sh` needs to undo itself, and prints the restore batch. |
-| [`tools/check.py`](tools/check.py) | Compares the TV with the list that was applied, for what a firmware update undid; `--fix` puts it back. |
-| [`tools/match.py`](tools/match.py) | Reads a saved `pm list packages` and prints, for each package, how many lists in `examples/` disable it, how many keep it commented out, and their most common note; Android's core packages show as `never`. Offline, changes nothing (`tools/venv/bin/python -I tools/match.py packages.txt`). |
-| [`tools/adb-closed.py`](tools/adb-closed.py) | Checks that the TV's network ADB port is closed once debugging is off: exits 0 when the TV refuses the connection, 1 while it is still open, 2 when nothing answered or the check itself could not run. No `nc` needed. |
-| [`tools/philips-api.py`](tools/philips-api.py) | Philips only: checks that the JointSpace control API Home Assistant uses still answers, before and after a debloat (`tools/venv/bin/python -I tools/philips-api.py <tv ip>`). Port 1926 over HTTPS first, then 1925; reads only what answers without pairing. |
-| [`tools/privacy.py`](tools/privacy.py) | Audits the TV for voice, ACR and telemetry candidates and prints the evidence for each; `--write` turns the findings into a list `disable.sh` and `restore.sh` already understand. |
-| [`tools/theme.sh`](tools/theme.sh), [`theme_restart.py`](tools/theme_restart.py) | Push a folder with `config.json` and `wallpapers/` to the launcher and restart Home ([The launcher](#the-launcher)). |
-| [`tools/wallpaper_prep.py`](tools/wallpaper_prep.py) | Turns a folder of your own photos (JPEG, PNG, WebP, HEIC) into darkened 1280×720 JPEGs under 300 KB for the `wallpapers/` folder. Needs Pillow, plus pillow-heif for HEIC (`tools/requirements-photos.txt`). Never touches the originals. Pass `--brightness 1` to keep them undarkened for the Top Shelf. |
-| [`tools/bench.py`](tools/bench.py) | Measures the launcher that answers HOME: key latency, how far the focus moved, janky frames, cold start, return to Home, and the idle CPU and PSS it costs. Changes nothing on the TV and writes the raw per-key numbers to JSON; no extra install. |
-| [`tools/trace.py`](tools/trace.py), [`trace_report.py`](tools/trace_report.py) | Records Perfetto traces of the launcher (return to Home, cold start, D-pad) and reports where its time goes, per run and before against after. Optional: needs [`requirements-perf.txt`](tools/requirements-perf.txt). [Guide](tools/trace.md). |
-| [`tools/flamechart.py`](tools/flamechart.py) | Draws a before/after flame chart from those traces, for a pull request: one lane per thread on a shared time scale, the work a change targets in magenta with its total. Optional, like the trace tools. [Guide](tools/flamechart.md). |
-| [`tools/screendiff.py`](tools/screendiff.py) | Compares a before and an after screenshot pixel by pixel, leaving out the clock or anything you mask, and writes the pair with your Wi-Fi name blurred. Optional, like the trace tools. [Guide](tools/screendiff.md). |
-| [`tvos/build-and-install.sh`](tvos/build-and-install.sh) | Builds the release, installs it, switches Home, and rolls back if Home does not land on it. |
-
-The scripts never leave the TV without a Home app: they only disable a stock launcher they recognise,
-and skip the Home app in a list until another launcher answers HOME. Your own lists can live outside
-the repository: list paths are relative to the directory you run from, and absolute paths work too.
-
-<details>
-<summary><b>Windows (PowerShell)</b></summary>
-
-Every tool script has a PowerShell twin next to it; the launcher's install script is bash only, so run it from Git
-Bash or WSL. Install Python 3 and a JDK from 17 through 22, and
-in the SDK Manager add platform 34 and build-tools 34 (34.0.0 or any newer 34.x). The script uses
-`JAVA_HOME` when it points at a JDK in that range, and otherwise Android Studio's bundled JDK when
-that JDK is in the same range:
-
-```powershell
-python -m venv tools\venv; tools\venv\Scripts\python.exe -m pip install -r tools\requirements.txt
-powershell -ExecutionPolicy Bypass -File tools\disable.ps1 -TvHost 192.168.1.50 examples\xiaomi-mi-tv-4a\debloat.txt
-powershell -ExecutionPolicy Bypass -File tools\restore.ps1 -TvHost 192.168.1.50 examples\xiaomi-mi-tv-4a\debloat.txt
-powershell -ExecutionPolicy Bypass -File tools\theme.ps1 -TvHost 192.168.1.50 mytheme
-```
-
-The last two are the undo and a theme push, the `tools/restore.sh` and `tools/theme.sh` lines the
-sections above give in bash. On Google TV the undo takes the stock launcher as well:
-`-Stock com.google.android.apps.tv.launcherx`.
-
-</details>
-
-<details>
-<summary><b>How the scripts protect Home</b></summary>
-
-The install scripts ask the TV which launcher owns Home and only disable one they recognise, the five
-in `KNOWN_STOCK_LAUNCHERS`: `com.google.android.tvlauncher`, `com.google.android.apps.tv.launcherx`,
-`com.google.android.leanbacklauncher`, Xiaomi's `com.mitv.tvhome` (PatchWall) and Amlogic's
-`com.droidlogic.mboxlauncher` (the MECOOL-built Next NEK7 and the other Droidlogic boxes). Pass
-`STOCK_LAUNCHER=<package>` (`-StockLauncher`) to override, or `none` to leave it alone.
-
-`tools/disable.sh` (`disable.ps1`) applies the same rule before it disables anything:
-
-- If the list contains the app that owns Home and no other app on the TV answers HOME, it skips that
-  entry, says why, and disables the rest of the list. So a list applied before the launcher handover
-  cannot leave the TV with nothing to start.
-- The setup wizard, the settings apps, a vendor `FallbackHome` and factory-test apps (Xiaomi's
-  `com.duokan.factorytest`) answer HOME too and don't count.
-- On Google TV it also keeps the owner while setupwraith answers HOME and stays enabled (not listed, or
-  kept for the Wi-Fi network): setupwraith answers ahead of an installed launcher that is not Home yet,
-  so it would take Home.
-
-Run the same list again once `tvos/build-and-install.sh` has made the new launcher Home and the
-entry is applied; `FORCE_HOME=1` (`$env:FORCE_HOME`) disables it anyway.
-
-</details>
-
-## The microphone, and what can be said about it
-
-"Which of these packages is listening?" has no honest one-line answer: a permission scan shows fifty
-system packages with `RECORD_AUDIO` that record nothing, and ACR clients see the screen with no audio
-permission at all. [`tools/privacy.py`](tools/privacy.py) reports what the TV actually says, with the
-evidence for each voice, ACR and telemetry candidate:
-`TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/privacy.py`, and `--write` turns them into a normal
-debloat list. What the audit cannot do is prove intent: [docs/privacy.md](docs/privacy.md) explains why.
-
-## The launcher
-
-A home screen pinned to the tvOS 27 home screen, in [`tvos/`](tvos/): plain Java, package `com.gathin.tvhome`,
-`minSdk` 26 (Android 8.0), no network permission, RecyclerView and DynamicAnimation only, the Inter typeface.
+The launcher is in [`tvos/`](tvos/): plain Java, package `com.gathin.tvhome`, `minSdk` 26 (Android 8.0), no network
+permission, AndroidX RecyclerView and DynamicAnimation only, and the Inter typeface.
 
 | Part | What it does |
 |---|---|
@@ -228,7 +17,37 @@ A home screen pinned to the tvOS 27 home screen, in [`tvos/`](tvos/): plain Java
 | **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, App Info. |
 | **Screensaver** | The landscape photos with a slow pan and zoom and a long cross-fade, the place name and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
 
-### Settings and pictures
+## Setup
+
+You need Python 3, JDK 17, and the Android SDK with platform 34 and build-tools 34.0.0. The tools talk to the TV
+over network ADB, so turn on Network debugging (or USB debugging plus `adb tcpip 5555`) on the TV first.
+
+```sh
+python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt
+```
+
+## Build and install
+
+```sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
+```
+
+The script builds the APK, installs it, makes it Home, and then disables the stock launcher. It disables the stock
+launcher only after it has confirmed the new launcher is Home, and rolls back if that fails. Variables:
+
+| Variable | What it does |
+|---|---|
+| `SKIP_BUILD=1` | Install the APK already built, without running Gradle. |
+| `STOCK_LAUNCHER=<package>` | Name the stock launcher yourself, when the script does not recognise it. |
+| `STOCK_LAUNCHER=none` | Disable nothing: install the launcher and leave the stock one as it is. |
+
+To build and run the checks without a TV, run this in `tvos/`:
+
+```sh
+./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+```
+
+## Settings and pictures
 
 `tools/theme.sh <folder>` pushes a folder's `config.json` and `wallpapers/` to the TV and restarts Home. Every key
 is optional:
@@ -244,203 +63,25 @@ is optional:
 | `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 
-In `wallpapers/`, `shelf-<package>.jpg` is that app's Top Shelf image (1920x1080, no text or logo: the launcher draws
-the name). Every other picture is a landscape for the fallback and the screensaver, named in `captions.txt` as
-`file<TAB>Place - credit`.
+`config.json` must be a JSON object of 64 KB or less. In `wallpapers/`, `shelf-<package>.jpg` is that app's Top
+Shelf image (1920x1080, no text or logo: the launcher draws the name). Every other picture is a landscape for the
+fallback and the screensaver, named in `captions.txt` as `file<TAB>Place - credit`.
 
-Build and install: `TV_HOST=<tv ip> tvos/build-and-install.sh` (JDK 17 to 22, Android SDK platform 34). In
-`tvos/`, `./gradlew testReleaseUnitTest lintRelease assembleRelease` runs the unit tests, lint and the release
-build.
-
-## Restoring your TV
-
-Keep the list you applied. One line puts the TV back the way it was:
-
-```bash
-TV_HOST=192.168.1.50 tools/restore.sh examples/<your tv>/debloat.txt                                    # Android TV
-TV_HOST=192.168.1.50 tools/restore.sh examples/<your tv>/debloat.txt com.google.android.apps.tv.launcherx  # Google TV
+```sh
+TV_HOST=<tv ip> tools/theme.sh work/mytheme     # push a theme folder
+TV_HOST=<tv ip> tools/theme.sh --reset          # back to the built-in defaults
 ```
 
-| What | How |
+`work/` is ignored by git, so your theme and its pictures stay local.
+
+## Tools
+
+| File | What it is |
 |---|---|
-| **A record comes first** | Before `tools/disable.sh` changes anything it writes down what the TV looked like, in `~/.cleanyourtv/`. |
-| **Restore replays it** | A package you had disabled yourself stays disabled, and Home goes back to the component that owned it. |
-| **The launcher stays installed** | Remove it from the TV's Settings → Apps if you want it gone. |
-| **No computer?** | If the TV is unreachable, its own Settings → Apps page can re-enable packages too. |
-
-**More:** [docs/restore.md](docs/restore.md) has what the record holds, when the stock launcher argument
-counts, and what happens without a record.
-
-## After a firmware update
-
-An update installs over the cleaned-up system: the listed packages come back, Home goes to the
-stock launcher, and new preloads appear that no list mentions. Open ADB again as in
-[Quick start](#quick-start) step 1, then compare the TV with the list you applied; `--fix` puts it back:
-
-```bash
-TV_HOST=192.168.1.50 tools/venv/bin/python -I tools/check.py examples/<your tv>/debloat.txt
-```
-
-**More:** [docs/firmware-updates.md](docs/firmware-updates.md) has the exit codes, a weekly check, what
-`--fix` changes, TVs that keep the stock launcher as Home, and lists that disable the updater.
-
-## When something goes wrong
-
-The full list of things that bit us is in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). The
-three that matter most:
-
-- 🍎 **macOS reports "No route to host" although the port is open**: Local Network privacy keeps the terminal app off the local subnet, and the permission belongs to that app rather than to the client, so the stock `adb` and `tools/tv.py` fail the same way (seen on macOS 26). Allow Terminal, iTerm2 or VS Code under System Settings → Privacy & Security → Local Network, then quit and reopen it ([Troubleshooting](docs/TROUBLESHOOTING.md#connecting)).
-- ⚠️ **Disable the stock launcher only after the new one is installed and running**, or Home lands on a factory test app. The install script orders this for you.
-- 🔁 **On Google TV the setup wizard** (`com.google.android.tungsten.setupwraith`) can take Home and crash-loop the system after the stock launcher is disabled. Disable it too, and list it in your `debloat.txt` so restore brings it back.
-  - But check `dumpsys wifi | grep -o 'cname=[^ ]*'` first: if the Wi-Fi network was saved during setup it belongs to setupwraith, and disabling it deletes the network (re-join it in Settings first; `tools/disable.sh` skips setupwraith until you do).
-  - On Google's own Chromecast and on the Google TV Streamer it also costs phone casting, see [Troubleshooting](docs/TROUBLESHOOTING.md).
-  - Stuck already? `tools/tv.py 'pm enable --user 0 com.google.android.apps.tv.launcherx'`. On some sets (seen on a TCL Smart TV Pro, Android 14) this is one-way: getting back to this launcher then needs ADB, or keep launcherx as Home (`STOCK_LAUNCHER=none`) and open this launcher from its app row, see [Troubleshooting](docs/TROUBLESHOOTING.md#working-on-the-tv).
-
-**More:** [docs/faq.md](docs/faq.md) has the long answers to the questions people ask,
-[CONTRIBUTING.md](CONTRIBUTING.md) the format for a TV's debloat list, [AGENTS.md](AGENTS.md) the same rules for a
-coding agent, and [docs/PRESS.md](docs/PRESS.md) what was written about the original project.
-
-## Questions people ask
-
-<details>
-<summary><b>I don't code and don't have a laptop. Can I still do this?</b></summary>
-
-Yes. Independent developers have built free, open-source apps on CleanYourTV's TV lists that do the cleanup
-over Wi-Fi, with no coding agent. Each shows a plan first, only switches apps off, and can put everything back:
-
-| App | For | By |
-|---|---|---|
-| [Clean Your TV app](https://github.com/udhaykumarbala/cleanyourtv-app) | Android phone | [@udhaykumarbala](https://github.com/udhaykumarbala) |
-| [Tellyscope](https://github.com/man15h/tellyscope) | Android phone | [@man15h](https://github.com/man15h) |
-| [TidyTV](https://github.com/jolan94/tidytv) | Android phone, Google Play | [@jolan94](https://github.com/jolan94) |
-| [CleanMyTV](https://github.com/wingedpanther/cleanmytv) | Mac and Windows | [@wingedpanther](https://github.com/wingedpanther) |
-
-These apps are independent projects, not affiliated with or endorsed by CleanYourTV or its maintainer, and each
-is provided as is under its own license. Report app problems in that app's repo. More at
-[cleanyour.tv/app](https://cleanyour.tv/app).
-
-</details>
-
-<details>
-<summary><b>Is this safe? Can it brick the TV?</b></summary>
-
-Nothing is flashed, rooted or deleted; packages are disabled
-in the user profile. The risk is disabling something the TV leans on, which is why lists are
-applied in small batches with a restore script ready. The TV's own Settings → Apps page can
-re-enable packages even without the tools. If the TV no longer starts far enough for that, a factory
-reset from its recovery menu is usually the way back.
-
-More: [docs/faq.md](docs/faq.md#is-this-safe-can-it-brick-the-tv)
-
-</details>
-
-<details>
-<summary><b>What about firmware updates?</b></summary>
-
-The updater is left on in most lists, so firmware updates arrive as usual. Some lists disable the
-TV's own updater, and on those a firmware update arrives only when you re-enable it. When one does
-land it installs over the cleaned-up system, so a package comes back and you re-run the script: see
-[After a firmware update](#after-a-firmware-update).
-
-</details>
-
-<details>
-<summary><b>Won't the apps break?</b></summary>
-
-Streaming apps still update through the Play Store, which is left alone.
-The launcher just lists what is installed and launches it with intents that have been stable for a decade.
-
-</details>
-
-<details>
-<summary><b>How do I rearrange my apps?</b></summary>
-
-Hold OK (or press Menu) on an app and choose **Move**: it jiggles, the arrows move it, and OK or Back
-drops it. In **Edit Home Screen** (Control Center, OK on the time at the top right) OK on any app offers Move and Hide.
-The order is kept on the TV; `apps_order` in a theme's `config.json` sets the starting order.
-
-</details>
-
-<details>
-<summary><b>Can I do this for someone in another home?</b></summary>
-
-Yes, over a private [Tailscale](https://tailscale.com)
-link instead of the same Wi-Fi: either Tailscale on their TV, shared with you, or a computer or Apple
-TV at their home routing to it. Never by opening the ADB port on their router. Step by step in
-[docs/REMOTE.md](docs/REMOTE.md).
-
-</details>
-
-<details>
-<summary><b>Isn't ADB access a security hole?</b></summary>
-
-It is one explicit "allow this computer" tap on the TV, the
-same as developing an Android app. Network ADB is plaintext on port 5555, and on some firmware any
-device on the LAN gets a shell, so close it when you are done:
-
-1. On the TV: Developer options → turn **USB debugging**, **Network/ADB debugging** and
-   **Wireless debugging** off, whichever the TV has, and revoke the USB debugging authorisations.
-2. Reboot the TV, then confirm the port is gone from your computer:
-   `python3 tools/adb-closed.py <tv ip>` must say the port is closed.
-
-The launcher keeps working without debugging. More, including checking Wireless debugging's own port:
-[docs/faq.md](docs/faq.md#isnt-adb-access-a-security-hole)
-
-</details>
-
-<details>
-<summary><b>Can it block ads inside apps too?</b></summary>
-
-Partly, with Android's Private DNS (Android 9 and newer). Point
-it at an ad-blocking resolver such as [AdGuard DNS](https://adguard-dns.io) and every app's ad and
-tracker domains stop resolving, system-wide, surviving reboots. The trade-off: that resolver then
-sees every DNS query the TV makes, and it does not remove YouTube ads.
-
-More, with the two commands and how to switch back: [docs/faq.md](docs/faq.md#can-it-block-ads-inside-apps-too)
-
-</details>
-
-<details>
-<summary><b>Are there switches in the TV's own Settings worth flipping too?</b></summary>
-
-A few, and they need no ADB: the advertising ID, Location, Usage & diagnostics and Scanning always
-available, plus Apps only mode where the stock launcher stays. Flip Usage & diagnostics before the
-debloat; on some TVs its page goes with it.
-
-More, with the paths for Google TV, Android TV and Fire OS:
-[docs/faq.md](docs/faq.md#are-there-switches-in-the-tvs-own-settings-worth-flipping-too)
-
-</details>
-
-<details>
-<summary><b>AirPlay?</b></summary>
-
-Not from this repo. Chromecast built-in stays for Android phones. For iPhones,
-[jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server) works; an install
-script for it is in [PR #84](https://github.com/Gathin23/cleanyourtv/pull/84).
-
-</details>
-
-<details>
-<summary><b>Can I just download the APK?</b></summary>
-
-Build it with the one-line script in [Doing it by hand](#doing-it-by-hand); it takes a minute and you
-control what goes on your TV. That needs the JDK and Android SDK named there. No prebuilt binaries.
-
-</details>
-
-## Legal
-
-- CleanYourTV is an independent open-source project. It is not affiliated with, endorsed by or sponsored
-  by any TV maker or platform. Brand and model names are used only to say which TV a list was tested on,
-  and remain the trademarks of their owners.
-- It works only through settings the TV itself offers to its owner: Developer options, ADB debugging and
-  Android's own `pm disable-user`, the same switch as Settings > Apps > Disable. It does not root the TV,
-  flash firmware, or bypass any lock, DRM or copy protection, and the repo contains no manufacturer
-  software, firmware or APKs.
-- Nothing is uninstalled, and `tools/restore.sh` puts everything back. You run it on a TV you own, at your
-  own risk, and changing a TV's software may affect its warranty or support.
-- Everything here is provided as is, without warranty of any kind, under the MIT licence below.
+| `tools/tv.py` | The ADB client the scripts use. `TV_HOST=<tv ip> tools/venv/bin/python tools/tv.py "<shell command>"` runs one command; `--help` lists the rest. |
+| `tools/b64push.py` | Copies a file to the TV over the ADB shell. |
+| `tools/theme.sh` | Pushes a theme (above). |
+| `tools/theme_restart.py` | Restarts Home after a theme push. |
 
 ## Licence
 

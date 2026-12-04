@@ -3,8 +3,8 @@
 # launcher on the TV and restart Home so it picks it up. The launcher reads the files from its external files
 # directory and overlays config.json on its built-in defaults; see README.md, "Settings and pictures" for the keys.
 #
-# Usage: TV_HOST=192.168.1.50 tools/theme.sh themes/aurora
-#        TV_HOST=192.168.1.50 tools/theme.sh --reset        # remove the overlay, back to config.xml
+# Usage: TV_HOST=192.168.1.50 tools/theme.sh work/mytheme
+#        TV_HOST=192.168.1.50 tools/theme.sh --reset        # remove the overlay, back to the built-in defaults
 #
 # One argument, and --reset takes none: a second word is refused rather than dropped (see below). Exit status:
 # 0 the theme is on the TV, or the reset ran; 1 the run reached the TV and the theme could not be pushed, or
@@ -18,19 +18,17 @@
 # anything is not one: it answers 2 with the sentence every one of those refusals ends with.
 set -euo pipefail
 # The wallpaper-name check further down matches with an ASCII range, `^[A-Za-z0-9_.-]+$`, and in a Turkish
-# locale bash leaves i and I out of [A-Za-z] (glibc's collation, the same reason disable.sh pinned it in #3414
-# and restore.sh in #3690). A shipped picture with an i in its name was refused - themes/aerial's
-# 01-northern-europe-sunrise.jpg answered "unsupported wallpaper filename ... b64push.py takes letters, digits,
+# locale bash leaves i and I out of [A-Za-z] (glibc's collation). A picture with an i in its
+# name was refused - 01-northern-europe-sunrise.jpg answered "unsupported wallpaper filename ... b64push.py takes letters, digits,
 # '.', '_' and '-'", which names a rule the name does not break - so the theme never reached the TV, whatever
-# the reader typed. Match names by bytes. theme.ps1 compares with PowerShell's own regex, whose ranges are code
-# points, and needs nothing.
+# the reader typed. Match names by bytes.
 export LC_ALL=C
 THEME_ARG="${1:-}"
 # A theme folder or --reset, and nothing else. The first word alone decided everything the script did, so
-# `theme.sh --reset themes/aurora` matched the reset branch on that word and threw the folder away: the theme
+# `theme.sh --reset work/mytheme` matched the reset branch on that word and threw the folder away: the theme
 # the reader named was removed from the TV instead of pushed, and the run answered "reset" with exit 0 (the
 # undo hint this script prints is what people copy, so appending the folder to it is an easy line to type).
-# The same line the other way round, `theme.sh themes/aurora --reset`, pushed the theme and ignored the
+# The same line the other way round, `theme.sh work/mytheme --reset`, pushed the theme and ignored the
 # --reset the reader asked for. Both are answered here, before TV_HOST is required and before anything is
 # sent: a command line this script cannot read should not reach a TV.
 if [ -z "$THEME_ARG" ]; then
@@ -59,7 +57,7 @@ case "$THEME_ARG" in
       fi ;;
 esac
 # Resolve the theme folder against the caller's directory before moving into tools/.
-# Git Bash's pwd says /c/Users/..., which the Windows Python cannot open; pwd -W gives C:/Users/... (as in disable.sh).
+# Git Bash's pwd says /c/Users/..., which the Windows Python cannot open; pwd -W gives C:/Users/....
 # An absolute argument needs the same: /c/Users/... passed through as typed reached the JSON check below, which
 # could not open it and called the file "not valid JSON". A folder that does not exist keeps the path as typed,
 # so the "no config.json" message names what the caller gave.
@@ -75,7 +73,7 @@ cd "$(dirname "$0")"
 # the client is chosen, in this script's own words and with the status the header gives a run that stopped
 # before the theme was up. An empty TV_HOST is the same mistake as an unset one.
 if [ -z "${TV_HOST:-}" ]; then
-  echo "set TV_HOST to the TV IP address, e.g. TV_HOST=192.168.1.50 $0 themes/aurora." \
+  echo "set TV_HOST to the TV IP address, e.g. TV_HOST=192.168.1.50 $0 work/mytheme." \
     "Nothing was sent to the TV." >&2
   exit 2
 fi
@@ -131,8 +129,7 @@ CLEAR_WALLPAPERS="rm -f $DIR/wallpapers/*.[jJ][pP][gG] $DIR/wallpapers/*.[jJ][pP
 # own 2 ("the TV did not answer, so nothing was asked of it") describes the restart alone: on this side of the
 # push it arrives after the config.json is on the set, or after the reset removed it, and `set -e` passed that
 # status straight out of this script - as 2, the status its header gives a run that sent nothing, which sends an
-# owner back to a theme they think never reached the TV. theme.ps1 throws for the same failure, and an uncaught
-# throw leaves that script with 1. Everything after the push is a run that reached the TV, so this answers 1 and
+# owner back to a theme they think never reached the TV. Everything after the push is a run that reached the TV, so this answers 1 and
 # says where the theme stands; the word in $1 is the only thing the two paths say differently.
 restart_home() {
   local status=0
@@ -171,11 +168,11 @@ THEME="${THEME_ARG:?usage: theme.sh <theme folder> | --reset}"
 # A folder that is not a theme, a file the launcher would drop, a wallpaper name the push refuses: each is a
 # run that stops before anything is sent, which the header gives 2, not 1 - the status of a push that ran and
 # failed. The three answered 1 while their own last sentence said "Nothing was sent to the TV.", so an owner
-# (or an assistant following PROMPT.md) read a command line it could fix as the TV refusing the theme.
+# (or an assistant) read a command line it could fix as the TV refusing the theme.
 [ -f "$THEME/config.json" ] || { echo "no config.json in $THEME. Nothing was sent to the TV." >&2; exit 2; }
 # What the launcher makes of the file: Config.read() answers "no overlay" for anything that is not a JSON
 # object, so an array, a number or a string is a theme the TV drops - and it replaces the theme the set had,
-# which puts the built-in config.xml back. Reading the shape here, before anything is pushed, keeps a run
+# which puts the built-in defaults back. Reading the shape here, before anything is pushed, keeps a run
 # that ends "is on the TV" from meaning the opposite.
 theme_json_kind() {
   "$PY" -I -c '
@@ -199,9 +196,7 @@ case "$(theme_json_kind "$THEME/config.json")" in
 esac
 # The launcher's other limit on the same file: Config.read() answers "no overlay" for a config.json over 64 KB
 # (`file.length() > 64 * 1024`), so a larger one replaces the theme the set had with the built-in config, the
-# same way an array does - and the push would still end "is on the TV". tools/manage.py set and
-# tools/race_calendar.py refuse to write one that would cross it; this is the one of the three that pushes a
-# file somebody wrote by hand. `wc -c` with LC_ALL=C is the byte count that check takes.
+# same way an array does - and the push would still end "is on the TV". `wc -c` with LC_ALL=C is the byte count that check takes.
 CONFIG_BYTES=$(wc -c < "$THEME/config.json" | tr -d '[:space:]')
 if [ "$CONFIG_BYTES" -gt 65536 ]; then
   echo "$THEME/config.json is $CONFIG_BYTES bytes, and the launcher ignores a config.json larger than 64 KB" \
