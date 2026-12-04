@@ -4,11 +4,11 @@ globs:
 alwaysApply: true
 ---
 
-# tvOS 27-style launcher for Android TV
+# glasshome
 
-This repo is a launcher-only fork of CleanYourTV. Its one product is the home screen in `tvos/` (package
-`com.gathin.tvhome`), made to look as close as possible to the Apple tvOS 27 home screen. It also keeps the few tools
-that install the launcher and push its settings. Debloat lists, restore tooling and the docs are gone; send people
+This repo is glasshome, a launcher-only fork of CleanYourTV. Its one product is the home screen in `tvos/`
+(package `io.github.ambercaravalho.glasshome`), made to look as close as possible to the Apple tvOS 27 home screen.
+It also keeps the few tools that install the launcher and push its settings. Debloat lists, restore tooling and the docs are gone; send people
 to the upstream project (https://github.com/Gathin23/cleanyourtv) for those.
 
 ## Map
@@ -16,7 +16,7 @@ to the upstream project (https://github.com/Gathin23/cleanyourtv) for those.
 | Path | What it is |
 |---|---|
 | `tvos/build-and-install.sh` | Builds, installs and makes the launcher Home, with the Home guard and rollback. |
-| `tvos/app/src/main/java/com/gathin/tvhome/` | The launcher, described below. |
+| `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `OrderTest`, `ThemeFilesTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
 | `tools/b64push.py` | Copies a file to the TV over the ADB shell. |
@@ -43,14 +43,15 @@ These are the launcher classes:
   `bash -n` on the shell scripts and `tools/venv/bin/python -I tools/tv.py --help`.
 - On the TV, only when the user asks for it: `TV_HOST=<tv ip> tvos/build-and-install.sh`. Then
   `tools/venv/bin/python tools/tv.py "dumpsys activity activities | grep mFocusedApp"` must name
-  `com.gathin.tvhome/.MainActivity`. The user checks the screen; do not take screenshots to verify.
+  `io.github.ambercaravalho.glasshome/.MainActivity`. The user checks the screen; do not take screenshots to verify.
 
 ## Hard rules
 
 - No network in the launcher: no `INTERNET` permission, no analytics, no background services or polling.
 - Keep `minSdk` 26 and the launcher's permissions as they are.
-- No prebuilt APKs or binaries in the repo. The launcher is built from source.
+- No prebuilt APKs or binaries in the repo. The launcher is built from source; built APKs go only on GitHub releases.
 - No secrets or identifiers in commits: no IP addresses, Wi-Fi names, account emails, serial numbers, Android IDs,
   MAC addresses or ADB keys. Use `<tv ip>` or `192.168.1.50` in files.
 - Never commit `backup/`, `shots/`, `work/` or `tools/adbkey/`; they are in `.gitignore`.
-- Never push to upstream `Gathin23/cleanyourtv`. `origin` is the user's fork.
+- Never push to upstream `Gathin23/cleanyourtv`. `origin` is the user's fork, `ambercaravalho/glasshome`.
+- The launcher was `com.gathin.tvhome` before the rename; the user removes that package from the TV by hand.

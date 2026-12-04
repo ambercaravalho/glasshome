@@ -1,4 +1,4 @@
-package com.gathin.tvhome;
+package io.github.ambercaravalho.glasshome;
 
 import java.util.List;
 import java.util.regex.Pattern;

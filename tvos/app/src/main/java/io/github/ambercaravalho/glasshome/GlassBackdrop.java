@@ -1,4 +1,4 @@
-package com.gathin.tvhome;
+package io.github.ambercaravalho.glasshome;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;

@@ -1,11 +1,12 @@
-# tvOS 27-style launcher for Android TV
+# glasshome
 
-A home screen for Android TV and Google TV made to look like the Apple tvOS 27 home screen. It started as a fork of
-[CleanYourTV](https://github.com/Gathin23/cleanyourtv); this copy keeps only the launcher and the few tools that
-install it and push its settings. For debloat lists, restoring a TV and the rest, use the upstream project.
+A home screen for Android TV and Google TV made to look like the Apple tvOS 27 home screen: Liquid Glass, a
+full-screen Top Shelf, and Control Center. It started as a fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv);
+this copy keeps only the launcher and the few tools that install it and push its settings. For debloat lists,
+restoring a TV and the rest, use the upstream project. glasshome is not affiliated with Apple.
 
-The launcher is in [`tvos/`](tvos/): plain Java, package `com.gathin.tvhome`, `minSdk` 26 (Android 8.0), no network
-permission, AndroidX RecyclerView and DynamicAnimation only, and the Inter typeface.
+The launcher is in [`tvos/`](tvos/): plain Java, package `io.github.ambercaravalho.glasshome`, `minSdk` 26
+(Android 8.0), no network permission, AndroidX RecyclerView and DynamicAnimation only, and the Inter typeface.
 
 | Part | What it does |
 |---|---|
@@ -40,6 +41,13 @@ launcher only after it has confirmed the new launcher is Home, and rolls back if
 | `SKIP_BUILD=1` | Install the APK already built, without running Gradle. |
 | `STOCK_LAUNCHER=<package>` | Name the stock launcher yourself, when the script does not recognise it. |
 | `STOCK_LAUNCHER=none` | Disable nothing: install the launcher and leave the stock one as it is. |
+
+If the TV still has the launcher from before the rename (`com.gathin.tvhome`) as Home, the script installs this one
+beside it and disables nothing. Once glasshome is Home, uninstall `com.gathin.tvhome` from the TV's app settings
+and push your theme again, since it lived in the old package's folder.
+
+Each [release](https://github.com/ambercaravalho/glasshome/releases) also has a built APK. It is signed with a debug
+key, so a TV that has an APK built on another machine needs that one uninstalled first.
 
 To build and run the checks without a TV, run this in `tvos/`:
 

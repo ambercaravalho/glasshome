@@ -1,4 +1,4 @@
-package com.gathin.tvhome;
+package io.github.ambercaravalho.glasshome;
 
 import android.content.Context;
 import android.util.Log;
@@ -19,7 +19,7 @@ import java.util.Map;
 
 /**
  * Home's settings: the defaults below, overlaid by {@code config.json} in the app's external files folder
- * ({@code /sdcard/Android/data/com.gathin.tvhome/files/}), which {@code tools/theme.sh} pushes along with the
+ * ({@code /sdcard/Android/data/io.github.ambercaravalho.glasshome/files/}), which {@code tools/theme.sh} pushes along with the
  * wallpapers. Every key is optional; a missing or badly typed one keeps its default.
  */
 final class Config {

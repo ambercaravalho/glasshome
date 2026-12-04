@@ -157,7 +157,7 @@
         android:textColor="#E6FFFFFF"
         android:textSize="12sp" />
 
-    <com.gathin.tvhome.FocusTrap
+    <io.github.ambercaravalho.glasshome.FocusTrap
         android:id="@+id/overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

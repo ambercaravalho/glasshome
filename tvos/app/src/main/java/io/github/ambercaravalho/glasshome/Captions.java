@@ -1,4 +1,4 @@
-package com.gathin.tvhome;
+package io.github.ambercaravalho.glasshome;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;

@@ -3,16 +3,15 @@ plugins {
 }
 
 android {
-    namespace 'com.gathin.tvhome'
+    namespace 'io.github.ambercaravalho.glasshome'
     compileSdk 34
 
     defaultConfig {
-        // Same package as the cleanyourtv launcher, so it installs over it and keeps Home.
-        applicationId 'com.gathin.tvhome'
+        applicationId 'io.github.ambercaravalho.glasshome'
         minSdk 26
         targetSdk 34
-        versionCode 100
-        versionName '27.0'
+        versionCode 1
+        versionName '1.0.0'
     }
 
     buildTypes {
@@ -20,7 +19,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Sideloaded over ADB, never published.
+            // Signed with the build machine's debug key, so an APK built elsewhere cannot update it.
             signingConfig signingConfigs.debug
         }
     }
