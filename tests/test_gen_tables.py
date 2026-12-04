@@ -26,7 +26,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_tables  # noqa: E402  (needs tools/ on the path first)
-from test_card_font_argument import shadow_dir  # noqa: E402  (a PIL that cannot be imported)
+
+
+def shadow_dir(tmp):
+    """A PIL package that cannot be imported, so a script behaves as on a venv without Pillow."""
+    pkg = Path(tmp) / "PIL"
+    pkg.mkdir(exist_ok=True)
+    (pkg / "__init__.py").write_text('raise ImportError("No module named \'PIL\'")\n', encoding="utf-8")
+    return str(tmp)
 
 START = "<!-- {}:start: generated -->"
 END = "<!-- {}:end -->"
@@ -84,8 +91,8 @@ def tree(tmp, lists):
     (root / "examples" / "README.md").write_text(EXAMPLES, encoding="utf-8")
     (root / "tools" / "readme_stats.py").write_text(STATS, encoding="utf-8")
     for lang in ("de", "fr"):
-        (root / f"launcher/app/src/main/res/values-{lang}").mkdir(parents=True)
-        (root / f"launcher/app/src/main/res/values-{lang}/strings.xml").write_text("<resources/>\n")
+        (root / f"tvos/app/src/main/res/values-{lang}").mkdir(parents=True)
+        (root / f"tvos/app/src/main/res/values-{lang}/strings.xml").write_text("<resources/>\n")
     for name, data in lists:
         add(root, name, data)
     return root
@@ -160,7 +167,6 @@ class ThisRepositoryTest(unittest.TestCase):
         projector_lists = sum(1 for _, d in entries if d["brand"] in names)
         self.assertEqual(sum(n for _, _, n in top) + sum(bold) + len(plain) + projector_lists, len(entries))
         brands = len(top) + len(bold) + len(plain) + len(names)
-        self.assertIn(f"{len(entries)} TV models · {brands} brands · ", readme)
         self.assertEqual(summary, f"<summary>+{len(bold) + len(plain)} more brands and "
                                   f"{len(names)} projector brands</summary>")
 
@@ -179,23 +185,19 @@ class ThisRepositoryTest(unittest.TestCase):
         for brand, query, _ in top:
             self.assertEqual(query, gen_tables.quote(brand, safe=""))
 
-    def test_the_readme_has_no_table_and_the_translation_keeps_its_block(self):
+    def test_the_readme_has_no_table(self):
         texts = gen_tables.render(ROOT)
         self.assertFalse(gen_tables.has_markers(texts["README.md"], "tv-table"))
-        self.assertIn("README.nl.md", texts)
-        self.assertEqual(section(texts["README.nl.md"], "tv-brands"), section(texts["README.md"], "tv-brands"))
 
-    def test_both_tables_are_in_the_same_alphabetical_order(self):
+    def test_the_table_is_in_alphabetical_order(self):
         texts = gen_tables.render(ROOT)
-        readme = [r.split(" | ")[0][2:] for r in section(texts["README.nl.md"], "tv-table")[2:]]
         examples = [r.split(" | ")[1] for r in section(texts["examples/README.md"], "tv-table")[2:]]
-        self.assertEqual(readme, examples)
-        self.assertEqual(readme, sorted(readme, key=str.casefold))
+        self.assertEqual(examples, sorted(examples, key=str.casefold))
 
     @unittest.skipUnless(os.environ.get("CLEANYOURTV_STRICT"), "tables are generated on merge; strict on main only")
     def test_the_committed_tables_are_sorted(self):
         # What main shows a reader, not only what the script would write.
-        for path, header, cell in (("README.nl.md", "| TV | OS |", 1), ("examples/README.md", "| Folder |", 2)):
+        for path, header, cell in (("examples/README.md", "| Folder |", 2),):
             with self.subTest(path=path):
                 lines = (ROOT / path).read_text(encoding="utf-8").split("\n")
                 start = next(i for i, l in enumerate(lines) if l.startswith(header))
@@ -207,12 +209,11 @@ class ThisRepositoryTest(unittest.TestCase):
                 self.assertGreaterEqual(len(rows), 200)
                 self.assertEqual(rows, sorted(rows, key=str.casefold), f"{path}: rows out of order")
 
-    def test_every_folder_has_a_row_in_both_tables(self):
+    def test_every_folder_has_a_row_in_the_table(self):
         texts = gen_tables.render(ROOT)
         names = sorted(p.name for p in (ROOT / "examples").iterdir() if p.is_dir())
         rows = section(texts["examples/README.md"], "tv-table")[2:]
         self.assertEqual(sorted(re.match(r"\| `([^`]+)/`", r).group(1) for r in rows), names)
-        self.assertEqual(len(section(texts["README.nl.md"], "tv-table")) - 2, len(names))
 
 
 class GeneratorTest(unittest.TestCase):

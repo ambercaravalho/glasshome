@@ -44,7 +44,7 @@ off. The buttons then go through launcherx as they did before the cleanup, and t
 1. Apply the list without its last line (launcherx), or re-enable launcherx afterwards:
    `TV_HOST=<tv-ip> tools/tv.py 'pm enable --user 0 com.google.android.apps.tv.launcherx'`.
 2. Install the launcher without disabling the stock one:
-   `TV_HOST=<tv-ip> STOCK_LAUNCHER=none RESTORE_KEY_SERVICES=1 launcher/build-and-install.sh`.
+   `TV_HOST=<tv-ip> STOCK_LAUNCHER=none RESTORE_KEY_SERVICES=1 tvos/build-and-install.sh`.
    Its Home check then reports launcherx and exits 1, which is expected with launcherx kept.
 3. Before step 2, set these in `launcher/app/src/main/res/values/config.xml`: `stock_home_redirect` to
    `com.google.android.apps.tv.launcherx`, `key_filter` to false and `restore_key_services` to true.

@@ -21,7 +21,7 @@
 # belonged to android.uid.system:1000 and stayed connected after setupwraith was disabled. Re-joining Wi-Fi
 # switched network ADB off; it had to be turned on again in Developer options.
 #
-# Home: setupwraith was disabled first (with launcherx still Home), then launcher/build-and-install.ps1 handed
+# Home: setupwraith was disabled first (with launcherx still Home), then tvos/build-and-install.ps1 handed
 # Home over and disabled launcherx in one pass; no rollback was needed.
 #
 # Remote (Bluetooth remote, vendor 0381 product e004): only the Settings (gear) button stopped working once

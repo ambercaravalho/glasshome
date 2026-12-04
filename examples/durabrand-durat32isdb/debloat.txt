@@ -5,7 +5,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/durabrand-durat32isdb/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher; launcher/build-and-install.sh disables it once the new
+# Stock launcher: com.google.android.tvlauncher; tvos/build-and-install.sh disables it once the new
 # launcher owns Home. On this firmware the Home button kept opening it until it was disabled.
 # Live TV and the Input panel: com.mediatek.wwtv.tvcenter (keep it).
 # Already disabled before this debloat: com.google.android.marvin.talkback, not in this list.

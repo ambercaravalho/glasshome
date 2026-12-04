@@ -47,7 +47,7 @@ drops it on every boot). A live HDMI source was used and worked.
 6. **Voice and OTA** are commented out of the default list. The author's unit disables them by
    choice (uncomment to match).
 7. **`cmd package compile -m speed -f com.gathin.tvhome`** fails on this firmware during
-   `launcher/build-and-install.sh`. The install and Home handover still succeed; the failure is
+   `tvos/build-and-install.sh`. The install and Home handover still succeed; the failure is
    harmless.
 
 ## Apply
@@ -68,7 +68,7 @@ Install the launcher after the list. The stock home is disabled by the install s
 `SKIP_BUILD=1` can be added when the APK is already built.
 
 ```sh
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.xgimi.home launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.xgimi.home tvos/build-and-install.sh
 ```
 
 Then push this folder's config:

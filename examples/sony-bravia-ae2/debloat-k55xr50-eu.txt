@@ -16,7 +16,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/sony-bravia-ae2/debloat-k55xr50-eu.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (launcher/build-and-install.sh disables it after Home
+# Stock launcher: com.google.android.apps.tv.launcherx (tvos/build-and-install.sh disables it after Home
 # has moved). No separate Live TV app: HDMI inputs come from TvInputManager.
 #
 # Quirks on this unit, all seen on the TV:
@@ -83,4 +83,4 @@ com.sonyericsson.dlna
 
 # Home: disable before the launcher install, or Home can land on its RecoveryActivity
 com.google.android.tungsten.setupwraith
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

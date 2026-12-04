@@ -4,7 +4,7 @@ Windows PowerShell 5.1 drops every double quote from a native program's argument
 asks the TV which listed packages drive the HDMI/AV inputs is full of them, so passing it as one
 argument left the TV's shell with a command it could not parse, tv.py still exited 0, and the guard
 passed in silence: an input driver on the list was disabled with no warning (#321). The loop now goes
-to `tv.py --batch` on stdin, as launcher/build-and-install.ps1 does (#263), and ends with a marker the
+to `tv.py --batch` on stdin, as tvos/build-and-install.ps1 does (#263), and ends with a marker the
 script only accepts as a line of its own, so a check that did not run is reported with the existing
 "Could not check" warning instead of passing in silence. As in disable.sh, that warning does not stop the
 run: the listed packages are still disabled, and the person is told to check every input afterwards.

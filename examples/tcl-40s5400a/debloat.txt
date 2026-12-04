@@ -179,7 +179,7 @@ com.google.android.syncadapters.calendar
 com.google.android.tungsten.setupwraith # first-run wizard, setup already done; check it does not own the Wi-Fi first (header)
 
 # Stock home and its recommendation rows, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 com.google.android.tvrecommendations
 
 # Off by choice on this unit: comment out what you use

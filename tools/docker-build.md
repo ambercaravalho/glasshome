@@ -1,6 +1,6 @@
 # Building in Docker
 
-`tools/docker-build.sh` (and its twin `tools/docker-build.ps1`) builds the launcher or an add-on inside a container
+`tools/docker-build.sh` (and its twin `tools/docker-build.ps1`) builds the launcher in `tvos/` inside a container
 that has JDK 17, Android SDK 34 and build-tools 34.0.0. This computer needs Docker and nothing else: no JDK, no
 Android Studio, no `ANDROID_HOME`. The APK is built from this checkout, on this computer, and lands where a native
 build puts it.
@@ -9,14 +9,12 @@ build puts it.
 
 ```bash
 tools/docker-build.sh                                          # the launcher (assembleRelease)
-tools/docker-build.sh addons/weather                     # an add-on
-tools/docker-build.sh launcher testReleaseUnitTest lintRelease assembleRelease   # what CI runs
+tools/docker-build.sh tvos testReleaseUnitTest lintRelease assembleRelease   # what CI runs
 ```
 
 ```powershell
 tools\docker-build.ps1
-tools\docker-build.ps1 -Project addons\weather
-tools\docker-build.ps1 -Project launcher -Tasks testReleaseUnitTest,lintRelease,assembleRelease
+tools\docker-build.ps1 -Project tvos -Tasks testReleaseUnitTest,lintRelease,assembleRelease
 ```
 
 The first run builds the image from `tools/docker/Dockerfile` (a few minutes, about 1.5 GB) and Gradle downloads its
@@ -54,15 +52,14 @@ The launcher's install script builds with the JDK on this computer unless told n
 Docker:
 
 ```bash
-SKIP_BUILD=1 TV_HOST=<tv ip> launcher/build-and-install.sh
+SKIP_BUILD=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 ```powershell
-$env:SKIP_BUILD = '1'; launcher\build-and-install.ps1 -TvHost <tv ip>
+$env:SKIP_BUILD = '1'; tvos\build-and-install.ps1 -TvHost <tv ip>
 ```
 
-Everything else the script does (the SDK check, the Home guard, the stock launcher) is unchanged. An add-on's APK
-is pushed and installed as [`addons/README.md`](../addons/README.md) shows, without its build step.
+Everything else the script does (the SDK check, the Home guard, the stock launcher) is unchanged.
 
 ## The signing key
 

@@ -1,7 +1,7 @@
 """`tools/tv.py ...` runs as the docs type it, with no interpreter in front.
 
 README.md ("Stuck already?"), docs/TROUBLESHOOTING.md, tv.py's own TV_HOST hint and the rescue file that
-launcher/build-and-install.sh writes when the Home handover fails all give the bare form. It failed twice
+tvos/build-and-install.sh writes when the Home handover fails all give the bare form. It failed twice
 over. git had the file as 100644, so the shell refused it ("permission denied", exit 126). And once it is
 executable, its `#!/usr/bin/env python3` starts the first python3 on PATH, which seldom has adb_shell (the
 README installs it into tools/venv only), so the run ended in a ModuleNotFoundError traceback.

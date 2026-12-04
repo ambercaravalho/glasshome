@@ -44,7 +44,7 @@ with eye protection on, and the image dimmed as it should.
 
 ```bash
 TV_HOST=<projector-ip> tools/disable.sh examples/xgimi-mogo-4-laser/debloat.txt
-TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<projector-ip> tools/theme.sh examples/xgimi-mogo-4-laser
 ```
 

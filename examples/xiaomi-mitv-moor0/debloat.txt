@@ -5,7 +5,7 @@
 #   stock launcher   com.google.android.apps.tv.launcherx   (NOT com.google.android.tvlauncher)
 #   Live TV app      com.mitv.livetv                        (NOT com.mediatek.wwtv.tvcenter), so set
 #                                                           live_tv_package in config.xml or config.json
-# Both are arguments: launcher/build-and-install.sh takes STOCK_LAUNCHER, tools/restore.sh takes the
+# Both are arguments: tvos/build-and-install.sh takes STOCK_LAUNCHER, tools/restore.sh takes the
 # stock launcher as its second argument.
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/xiaomi-mitv-moor0/debloat.txt

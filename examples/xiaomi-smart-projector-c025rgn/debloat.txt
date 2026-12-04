@@ -59,7 +59,7 @@
 # launcherx therefore both stay enabled, and the reference launcher gets Home through the Home-key
 # redirect: HOME_KEY_SERVICE=1 plus "stock_home_redirect": "com.google.android.apps.tv.launcherx"
 # (config.json in this folder).
-# Because of that, launcher/build-and-install.sh (and .ps1) stops with "Home resolves to
+# Because of that, tvos/build-and-install.sh (and .ps1) stops with "Home resolves to
 # ...launcherx/.home.HomeActivity, not to the new launcher" and exits before it enables the Home-key
 # service. The APK is installed and working at that point; only the accessibility service still has to be
 # switched on. Trade-off, the same one the L1 Pro reports: with the helper on, holding Volume Up gives

@@ -13,7 +13,7 @@
 # Connecting: Developer options -> "Network debugging" opens ADB on port 5555. The tube has no USB
 # ports at all, so there is no cable route and nothing loses power while debugging is on.
 #
-# Launcher: run launcher/build-and-install.sh before this list; it installs the launcher and hands
+# Launcher: run tvos/build-and-install.sh before this list; it installs the launcher and hands
 # Home over by disabling com.google.android.tvlauncher, which is the last line here. As on the Pro,
 # the stock launcher's Home filter has priority 2 and this repo's has 0, so `cmd package
 # set-home-activity` does nothing while the stock launcher is still enabled. setupwraith is not a

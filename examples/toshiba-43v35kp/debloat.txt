@@ -12,7 +12,7 @@
 # Everything is DISABLED with pm disable-user, never uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher:   com.google.android.tvlauncher (classic Android TV). Disabled by
-#                   launcher/build-and-install.sh after Home handover, not by this list.
+#                   tvos/build-and-install.sh after Home handover, not by this list.
 # Live TV / HDMI:   com.mediatek.wwtv.tvcenter. NEVER disable this or any com.mediatek.* package.
 # Keep enabled:     com.mediatek.tvinput, com.mediatek.tv.service, com.mediatek.wwtv.tvcenter,
 #                   com.airoha.android.btd (Bluetooth remote pairing), com.cvte.autobacklight (keep),
@@ -100,5 +100,5 @@ com.jio.media.stb.ondemand                  # JioTV / JioHotstar India streaming
 # com.google.android.marvin.talkback        # TalkBack (factory-disabled; not in this list)
 # com.his.tv.user.rus_apk                    # Russian regional APK (factory-disabled; not in this list)
 
-# --- Stock launcher: disabled by launcher/build-and-install.sh, not by this list ---
+# --- Stock launcher: disabled by tvos/build-and-install.sh, not by this list ---
 # com.google.android.tvlauncher

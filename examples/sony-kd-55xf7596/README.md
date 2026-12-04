@@ -15,7 +15,7 @@ leftovers [`sony-kd-55xe8596/`](../sony-kd-55xe8596/debloat.txt) disables, with 
   screenshot, Netflix, HDMI 1 and the DVB-T input, and the crash log. No crashes.
 - Rebooted afterwards: all 38 still disabled, nothing re-enabled by the firmware. Free RAM after boot
   went from about 200 MB to about 500 MB.
-- Launcher built from `launcher/` and installed with `launcher/build-and-install.sh`. Home confirmed
+- Launcher built from `launcher/` and installed with `tvos/build-and-install.sh`. Home confirmed
   with `dumpsys window | grep mFocusedApp` before and after a reboot. Netflix, YouTube, Input, Settings
   and Home work on the real remote without the accessibility services. Inputs pill switches HDMI 1.
 - No antenna was connected: for DVB-T only the tuner service answering was checked, not reception.
@@ -50,7 +50,7 @@ on its built-in Ethernet. Nothing was disabled before the run and `com.google.an
 - Rebooted twice: everything stayed disabled, nothing came back. MemAvailable after boot went from about 230 MB
   to about 770 MB.
 - A user-installed Projectivy Launcher (`com.spocky.projengmenu`) also answers HOME. It was disabled before
-  `launcher/build-and-install.sh` ran, so only the stock launcher and Sony's FallbackHome were left to hand over from.
+  `tvos/build-and-install.sh` ran, so only the stock launcher and Sony's FallbackHome were left to hand over from.
 - Launcher built with `tools/docker-build.sh` (no local JDK) and installed with `SKIP_BUILD=1`. `mFocusedApp` was
   `com.gathin.tvhome` before and after a reboot. At power-on the TV goes from FallbackHome straight to the
   launcher (on Android 9 the events log tag is `am_set_resumed_activity`, not `wm_set_resumed_activity`), so

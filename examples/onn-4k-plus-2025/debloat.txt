@@ -23,7 +23,7 @@
 #     nothing once it is disabled. Netflix = KEYCODE_BUTTON_4; the Disney+ and Paramount+ buttons send
 #     BUTTON_9 / BUTTON_10. Those three go to com.droidlogic's GlobalKeyReceiver ("oneTouchPlay"), which opens
 #     the app, and for a disabled or missing app logs "Cannot find intent" or opens its Play Store page.
-#   InputKeyService (INPUT_KEY_SERVICE=1 launcher/build-and-install.sh) with app_keys remaps them, checked
+#   InputKeyService (INPUT_KEY_SERVICE=1 tvos/build-and-install.sh) with app_keys remaps them, checked
 #   with the physical remote, e.g. in a theme's config.json:
 #     "app_keys": ["KEYCODE_BUTTON_3:org.smarttube.stable", "KEYCODE_BUTTON_4:com.stremio.one",
 #                  "KEYCODE_FEATURED_APP_1:com.amarullz.androidtv.animetvjmto"]
@@ -64,7 +64,7 @@ com.netflix.ninja
 com.netflix.tokenmanager                        # Netflix partner token service, only serves Netflix
 com.google.android.apps.mediashell              # Chromecast built-in
 
-# Stock home. launcher/build-and-install.sh disables launcherx itself once the new launcher is installed
+# Stock home. tvos/build-and-install.sh disables launcherx itself once the new launcher is installed
 # and verified, and restore.sh re-enables it; setupwraith has to go too (its RecoveryActivity takes Home),
 # so it stays in the list for restore.sh to bring back.
 # com.google.android.apps.tv.launcherx

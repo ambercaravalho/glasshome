@@ -6,7 +6,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher is cn.zeasn.launcher.vstoresubclient.toptech (Zeasn). It is not in this list: disable it only
-# once a replacement Home is installed (launcher/build-and-install.sh with STOCK_LAUNCHER=<that package>).
+# once a replacement Home is installed (tvos/build-and-install.sh with STOCK_LAUNCHER=<that package>).
 # com.android.tv.settings has a FallbackHome as the last resort. There is no Live TV app with a leanback entry.
 #
 # Notes from this TV:

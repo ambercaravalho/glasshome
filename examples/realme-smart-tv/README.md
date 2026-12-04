@@ -52,10 +52,10 @@ and calendar sync adapters. Everything is disabled via `pm disable-user --user 0
 Clean TV Home installs cleanly with `build-and-install.sh`:
 
 ```bash
-launcher/build-and-install.sh
+tvos/build-and-install.sh
 ```
 
-(Windows: `launcher\build-and-install.ps1 -TvHost <tv ip>`.)
+(Windows: `tvos\build-and-install.ps1 -TvHost <tv ip>`.)
 
 The script sets `com.gathin.tvhome` as the default Home activity via `cmd package set-home-activity`,
 confirms focus, and safely disables `com.google.android.tvlauncher`.

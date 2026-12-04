@@ -36,7 +36,7 @@ projector's ports 30000-50000 for the one that accepts `adb connect` finds it.
 
 ```bash
 TV_HOST=<projector-ip> tools/disable.sh examples/benq-gv32/debloat.txt
-TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<projector-ip> tools/theme.sh examples/benq-gv32
 ```
 
@@ -80,7 +80,7 @@ keys. Add these keys to `config.json` and leave out `app_keys` (they need key fi
 ```
 
 ```bash
-TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<projector-ip> tools/theme.sh examples/benq-gv32
 TV_HOST=<projector-ip> tools/tv.py 'pm enable com.google.android.apps.tv.launcherx'
 ```

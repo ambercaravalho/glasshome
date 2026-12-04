@@ -6,7 +6,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher is com.google.android.tvlauncher. It is not in this list: disable it only once a
-# replacement Home is installed (launcher/build-and-install.sh does that in the right order).
+# replacement Home is installed (tvos/build-and-install.sh does that in the right order).
 # Live TV app: com.apps.livetv. Same SCBC platform as examples/compac-atv-r2 and examples/sanyo-atv-r2 (Android 9).
 #
 # Notes from this TV (tried for one evening, with the new launcher as Home and a reboot afterwards):

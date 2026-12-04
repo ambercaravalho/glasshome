@@ -52,7 +52,7 @@
 # remote unaffected; left enabled here for the Android TV Remote phone app).
 #
 # Applied 31 Oct 2026 in nine batches with a screenshot and Home check after each; the reference launcher took
-# Home through launcher/build-and-install.sh with no key helper. Reboot-checked once: Home came back on the
+# Home through tvos/build-and-install.sh with no key helper. Reboot-checked once: Home came back on the
 # launcher, every listed package stayed disabled, no crashes. Not yet lived with for weeks; if something breaks,
 # re-enable it with `pm enable <package>` and please report it.
 

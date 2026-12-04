@@ -8,7 +8,7 @@
 #   Live TV app      com.mitv.livetv                        (NOT com.mediatek.wwtv.tvcenter), so set
 #                                                           live_tv_package in the launcher's
 #                                                           res/values/config.xml to it
-# Both are arguments: launcher/build-and-install.sh takes STOCK_LAUNCHER, tools/restore.sh takes the
+# Both are arguments: tvos/build-and-install.sh takes STOCK_LAUNCHER, tools/restore.sh takes the
 # stock launcher as its second argument.
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/xiaomi-mitv-moor2/debloat.txt
@@ -93,7 +93,7 @@
 #              GlobalKeyReceiver starts launcherx's .dashboard.DashboardActivity. With launcherx off that
 #              throws ActivityNotFoundException; after a few presses Android marks the process "bad" and
 #              drops every key it handles (176, 178 TV_INPUT, 192) until a reboot.
-#              Fix: HOME_KEY_SERVICE=1 launcher/build-and-install.sh - it takes the Settings key first and
+#              Fix: HOME_KEY_SERVICE=1 tvos/build-and-install.sh - it takes the Settings key first and
 #              opens Settings, so the receiver never runs.
 #   YouTube    KEYCODE_BUTTON_3 (190) is routed to launcherx only, so it does nothing. Fix: add
 #              190:com.google.android.youtube.tv to app_keys in config.xml and install with

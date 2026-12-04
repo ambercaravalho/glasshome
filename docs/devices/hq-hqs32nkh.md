@@ -40,7 +40,7 @@ choices, not a ready-to-apply list.
 | `com.zeasn.deviceportal.asdprovider.toptech` | Zeasn ad/portal provider: boot receiver, `INSTALL_PACKAGES`. It also answers `com.zeasn.deviceportal.action.OTA_PULL_CHECK`, so with it off the TV no longer announces firmware updates by itself; the owner kept it off and checks for updates by hand |
 | `com.zeasn.services.general` | Zeasn search and "weekly" service: boot receiver, `READ_LOGS`, `INSTALL_PACKAGES` |
 | `com.hisilicon.dlna.dmr` | DLNA renderer (advertises itself as `SmartTV_DMR`), unused by the owner |
-| `com.zeasn.ru_toptech` | Stock Home (`M043_BRAZIL_TitanOS1_Launcher`), disabled by `launcher/build-and-install.sh` with `STOCK_LAUNCHER=com.zeasn.ru_toptech` |
+| `com.zeasn.ru_toptech` | Stock Home (`M043_BRAZIL_TitanOS1_Launcher`), disabled by `tvos/build-and-install.sh` with `STOCK_LAUNCHER=com.zeasn.ru_toptech` |
 
 Kept by the owner's choice: Miracast (`com.hisilicon.miracast`), the Google voice assistant
 (`com.google.android.katniss`), the Zeasn store (`cn.zeasn.overseas.tv.toptech.rtk2851.ru`) and the firmware
@@ -51,7 +51,7 @@ not launched) and every other `com.hisilicon.*` package.
 ## Home handover
 
 The HOME claimants were the Zeasn launcher and Settings' `FallbackHome`; there is no `setupwraith`. The saved
-Wi-Fi network belongs to `android.uid.system`, so nothing in the handover touched it. `launcher/build-and-install.sh`
+Wi-Fi network belongs to `android.uid.system`, so nothing in the handover touched it. `tvos/build-and-install.sh`
 started the reference launcher, disabled the Zeasn home and set Home; HOME resolved to
 `com.gathin.tvhome/.MainActivity` before and after the first restart, and the owner confirmed the physical Home key.
 The `minSdk` 26 launcher installed with `pm install` without a verification failure.

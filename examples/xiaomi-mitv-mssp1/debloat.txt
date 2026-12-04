@@ -5,7 +5,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.tvlauncher. It is not listed here;
-# launcher/build-and-install.sh handles its cutover after the replacement Home is installed.
+# tvos/build-and-install.sh handles its cutover after the replacement Home is installed.
 # Live TV: com.mediatek.wwtv.tvcenter; HDMI/tuner service: com.mediatek.tvinput. Both kept enabled.
 # Also kept enabled: com.xiaomi.mitv.updateservice (firmware updates), Google Assistant,
 # Chromecast, com.xiaomi.mitv.mediaexplorer (USB media), Play Store and Play Services.

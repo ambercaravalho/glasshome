@@ -55,7 +55,7 @@ and the port is closed. Plan the work in one sitting, or expect to walk to the p
 
 ```bash
 TV_HOST=<projector-ip> FORCE_SETUPWRAITH=1 tools/disable.sh examples/xgimi-mogo-4/debloat.txt
-TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<projector-ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<projector-ip> tools/theme.sh examples/xgimi-mogo-4
 ```
 

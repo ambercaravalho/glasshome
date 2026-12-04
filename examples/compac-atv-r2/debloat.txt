@@ -6,7 +6,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher is com.google.android.tvlauncher. It is not in this list: disable it only once a
-# replacement Home is installed (launcher/build-and-install.sh does that in the right order).
+# replacement Home is installed (tvos/build-and-install.sh does that in the right order).
 #
 # Notes from this TV:
 # - Kept in use: Google Assistant (katniss), FastCast Miracast (com.creative.fastscreen.tv),

@@ -50,7 +50,7 @@
 # - cmd package set-home-activity prints Success and changes nothing here, also after a reboot. Disabling
 #   launcherx on its own sends Home to setupwraith/.RecoveryActivity. Disable setupwraith, then launcherx:
 #   Home then opens com.gathin.tvhome. The launcher package is commented out below so disable.sh does not remove
-#   Home first; launcher/build-and-install.sh disables it after the new home is installed.
+#   Home first; tvos/build-and-install.sh disables it after the new home is installed.
 # - The stock screensaver is com.google.android.apps.tv.dreamx/.service.Backdrop. It was switched off with
 #   settings put secure screensaver_enabled 0 (and screensaver_activate_on_sleep, screensaver_activate_on_dock),
 #   rather than by disabling dreamx.
@@ -76,7 +76,7 @@ com.tcl.browser                             # already disabled on the test set
 # Disabling setupwraith gives Home back but can break casting (Chromecast built-in) on Google TV; keep it if you cast.
 com.google.android.tungsten.setupwraith
 
-# Stock launcher, replaced by launcher/. Left to launcher/build-and-install.sh,
+# Stock launcher, replaced by launcher/. Left to tvos/build-and-install.sh,
 # which disables it only after the new home is installed and set as default.
 # The Undo command above passes the package so restore.sh brings it back.
 # com.google.android.apps.tv.launcherx

@@ -13,7 +13,7 @@ USB debugging, then accept the prompt on the box. Port 5555 opens with that alon
 
 ```powershell
 tools\disable.ps1 -TvHost <box ip> examples\homeplus-stb-6252c\debloat.txt
-launcher\build-and-install.ps1 -TvHost <box ip> -StockLauncher com.inspur.isoc.launcher
+tvos\build-and-install.ps1 -TvHost <box ip> -StockLauncher com.inspur.isoc.launcher
 ```
 
 `-StockLauncher` is required: the operator launcher is not one the script recognises.

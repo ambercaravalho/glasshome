@@ -227,8 +227,8 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   setup instructions; the owner should configure the profile and parental controls on the TV.
   If the owner wants the obsolete Home shortcut hidden, remove `com.google.android.youtube.tvkids`
   from `dock_apps` and add it to `hidden_apps` in
-  [config.xml](../launcher/app/src/main/res/values/config.xml), then rebuild and reinstall with the
-  existing launcher installer. An active [theme](../themes/README.md) can override those same keys.
+  config.xml, then rebuild and reinstall with the
+  existing launcher installer. An active theme can override those same keys.
   This hides Home tiles without disabling the package or clearing app data; it is not a parental-control
   restriction. Undo by removing it from `hidden_apps` and restoring its dock entry, then rebuilding
   (or restoring the theme's keys). Seen on Xiaomi MiTV-AXSO0 (`dangal`, Android TV 9, `PI.6036`),
@@ -564,7 +564,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   ```powershell
   subst X: 'C:\Users\<user>\OneDrive\桌面\sideproject'
   Set-Location X:\cleanyourtv
-  powershell -ExecutionPolicy Bypass -File launcher\build-and-install.ps1 -TvHost <tv ip>
+  powershell -ExecutionPolicy Bypass -File tvos\build-and-install.ps1 -TvHost <tv ip>
   Set-Location C:\
   subst X: /D  # after the build is finished
   ```
@@ -576,7 +576,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   build at all ([#576](https://github.com/Gathin23/cleanyourtv/issues/576)). Read both numbers before
   changing anything: `tools/tv.py 'getprop ro.build.version.sdk'` and
   `grep minSdk launcher/app/build.gradle` (26, i.e. Android 8.0, at the time of writing).
-  `launcher/build-and-install.sh` now asks the TV first and stops with both numbers, so nothing is
+  `tvos/build-and-install.sh` now asks the TV first and stops with both numbers, so nothing is
   built or pushed for a set that will refuse it; `build-and-install.ps1` only reports it after
   `pm install`, which fails safely with the stock launcher untouched. Lowering `minSdk` is a source
   change, not a setting, and it means maintaining your own copy: the launcher uses AndroidX and
@@ -643,7 +643,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   package named `*factorytest*`, `*factory_test*` or `*factorymode*`.
 - **The install stops at `Home currently resolves to '<package>', which is not a stock launcher this
   script knows`**, seen on an Allwinner-based "Z1 4K" (Android 11,
-  [#3471](https://github.com/Gathin23/cleanyourtv/issues/3471)). `launcher/build-and-install.sh` asks
+  [#3471](https://github.com/Gathin23/cleanyourtv/issues/3471)). `tvos/build-and-install.sh` asks
   the TV which app owns Home and turns off only one of the four it recognises (README, "How the
   scripts protect Home"), because the answer can also be Android's chooser, a setup wizard, or
   another launcher, and none of those should be disabled by accident. Two answers turn up in
@@ -653,7 +653,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   the stub stops answering HOME, list the candidates with
   `tools/tv.py 'cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME'`,
   then run the installer again naming the package it should turn off:
-  `STOCK_LAUNCHER=com.google.android.tvlauncher launcher/build-and-install.sh` (`-StockLauncher` with
+  `STOCK_LAUNCHER=com.google.android.tvlauncher tvos/build-and-install.sh` (`-StockLauncher` with
   the `.ps1`), or `STOCK_LAUNCHER=none` to leave every launcher on, which keeps the stock launcher as
   Home (`stock_home_redirect`). A wrong guess is recoverable: after the install the script reads where
   Home ended up and enables the package it was told to disable when the new launcher is not Home,
@@ -761,7 +761,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   `-PlauncherApplicationId=com.oneplus.tv.launcher2`, and `MainActivity`'s HOME filter also declares
   `com.heytap.tv.launcher.category.MODERN_HOME` (without that category, ColorOS boot waits on the
   brand animation). Leave `com.heytap.tv.launcher` installed and enabled: it is the stock home, and
-  building over that package name replaces it. `launcher/build-and-install.sh` installs
+  building over that package name replaces it. `tvos/build-and-install.sh` installs
   `com.gathin.tvhome` and would disable a stock launcher it was told to, so do not name
   `com.heytap.tv.launcher` as `STOCK_LAUNCHER`. The other allowlisted ids are
   `com.heytap.tv.launcher` (stock, do not overwrite) and `com.oppo.tv.launcher2`. The list is at
@@ -1090,7 +1090,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   shell is not in the group that may write `Android/data`. `theme.sh` stages the files in
   `/data/local/tmp` and writes them through the launcher's `ThemeProvider`, which creates them as the
   launcher; `cp` is only the fallback for a launcher installed before that provider existed: run
-  `launcher/build-and-install.sh` once, then push the theme again.
+  `tvos/build-and-install.sh` once, then push the theme again.
 - **A theme push prints "is on the TV" and nothing changes**, seen on Android 14: the shell *can* write
   `Android/data` there, so `cp` succeeded - but the file it created belonged to the shell (`ls -ln` shows
   `2000 1078` instead of the launcher's uid) and the launcher logged `W TvHome.Config: ignoring
@@ -1098,7 +1098,7 @@ Things that bit us or contributors, so they don't bite you. Commands use `tools/
   keeps its owner, so this only bit files that did not exist yet: it looked fine on a set that had been
   themed before and did nothing on a fresh install or right after a reinstall. `theme.sh` now removes the
   shell's copy and writes through the `ThemeProvider` first (the provider cannot truncate a file the shell
-  owns); on an older checkout, pushing the theme again after `launcher/build-and-install.sh` has written
+  owns); on an older checkout, pushing the theme again after `tvos/build-and-install.sh` has written
   the files once also fixes the ownership. The `wallpapers/` folder went the same way, seen on a Vestel
   BODRUM (Android 14, `UKNV.260428.001`): `theme.sh` made it with `mkdir`, so it belonged to the shell
   (`drwxrws--- shell ext_data_rw`) and the provider got EACCES writing the pictures into it, while the
@@ -1757,7 +1757,7 @@ input service on a verified, signed partition.
 Fix: `inputs_cec_state_only` true in `config.xml` and rebuild, or `"inputs_cec_state_only": true` in a theme's
 `config.json`. Bare HDMI ports then show no state and only CEC device rows show theirs ("Steam Deck · HDMI 2",
 Connected). The trade: a device without CEC, such as a laptop, shows no state either. The switch and its
-screenshot: [docs/switches.md](switches.md).
+screenshot: docs/switches.md.
 
 ## Every clock stops after the power button, until a reboot (TCL UnionTV)
 
@@ -1992,7 +1992,7 @@ dialog instead, is a different fault: [a TCL 43BP615 whose stock launcher switch
 A press on the remote's power button does nothing, and a long press brings up Android's shutdown
 confirmation instead of turning the set off, where the stock launcher switched it off on one press.
 Checked on a TCL 43BP615 (BeyondTV, Android 11, SDK 30, #1608) after an ordinary
-`launcher/build-and-install.sh` with no key helper flags, and again with `HomeKeyService` bound through
+`tvos/build-and-install.sh` with no key helper flags, and again with `HomeKeyService` bound through
 `settings put secure enabled_accessibility_services`: the dialog came up both times, so the helper is not
 what changes the key. The owner's reading is that the platform takes `KEYCODE_POWER` itself, in the
 window policy, before an application or an accessibility service is handed it, and the launcher maps no
@@ -2031,7 +2031,7 @@ VH2 and do nothing from an app: Android's system-audio setting, volume nudges, a
 service. What does work is an app that keeps Network debugging on and connects to the TV's own ADB on
 `127.0.0.1:5555` with its own key, which the TV asks to allow once, and runs only that one command when
 an app opens or media starts while no `TYPE_HDMI_ARC`/`TYPE_HDMI_EARC` output is listed. The
-[Sony BRAVIA Launcher](https://github.com/udeshvirk/sony-bravia-launcher) in [`SHOWCASE.md`](../SHOWCASE.md)
+[Sony BRAVIA Launcher](https://github.com/udeshvirk/sony-bravia-launcher) in `SHOWCASE.md`
 does this (`SoundbarWaker.java`). It is a trade-off: Network debugging stays on and the port is open on
 the home network, which the PROMPT's last step closes on purpose; on a set with `ro.adb.secure=0` an open port is a shell for anyone on the network, so only consider it where the TV asks to allow each new key. On Sony, an app can instead open the
 Home Theatre Control panel (`com.sony.dtv.HomeTheatreControl`) for about half a second, which also

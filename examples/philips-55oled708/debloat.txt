@@ -102,7 +102,7 @@ com.google.android.play.games             # Play Games
 # Networks it still owns are forgotten when it is disabled. Re-enable it before a factory reset.
 com.google.android.tungsten.setupwraith
 
-# Stock launcher and the content it alone used. Disable the launcher FIRST (launcher/build-and-install.sh
+# Stock launcher and the content it alone used. Disable the launcher FIRST (tvos/build-and-install.sh
 # does it after Home has moved): pulling a provider out from under a live launcher kills it.
 # com.google.android.apps.tv.launcherx    # build-and-install.sh disables it; 182 MB across two processes at idle
 org.droidtv.oemtabprovider                # "Philips" tab of the Google TV home screen (promos), INTERNET

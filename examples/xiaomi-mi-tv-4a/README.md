@@ -37,7 +37,7 @@ com.xiaomi.wfdsinkhelperservice
 ```
 
 Alexa, Prime Video and Netflix were already disabled before this work. `com.google.android.tvlauncher` was
-disabled by `launcher/build-and-install.sh` after `com.gathin.tvhome` was confirmed as Home.
+disabled by `tvos/build-and-install.sh` after `com.gathin.tvhome` was confirmed as Home.
 
 ## Differences from the Android 10 list
 

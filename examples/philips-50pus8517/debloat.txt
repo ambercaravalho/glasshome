@@ -283,7 +283,7 @@ tv.wuaki.apptv                            # Rakuten TV
 # tvrecommendations is also the only resolver for the system notification panel
 # (OPEN_NOTIFICATIONS_PANEL and friends), so that panel is gone device-wide, not just from the
 # stock home screen. That is a conscious trade, not a side effect.
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved # 190 MB resident, the single heaviest process on this TV
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved # 190 MB resident, the single heaviest process on this TV
 com.google.android.tvrecommendations      # "Android TV Core Services" despite the name: recommendation rows, channels, notification panel
 
 # Stock YouTube, replaced by SmartTube (ads and sponsor segments). 119 MB resident vs ~35 MB.

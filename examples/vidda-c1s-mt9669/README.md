@@ -18,7 +18,7 @@ same JuUI launcher, disabling it left boot hanging with no way back without root
 Install the launcher with the stock one left alone and the key helper on:
 
 ```bash
-TV_HOST=<projector ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<projector ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 ```
 
 What happened:

@@ -1,6 +1,6 @@
 """The README names every stock launcher the install scripts will disable.
 
-`launcher/build-and-install.sh` and its PowerShell twin only disable a stock launcher they recognise:
+`tvos/build-and-install.sh` and its PowerShell twin only disable a stock launcher they recognise:
 `KNOWN_STOCK_LAUNCHERS` holds five packages (Android TV's `tvlauncher`, Google TV's `launcherx`, the
 older `leanbacklauncher`, Xiaomi's PatchWall `com.mitv.tvhome` and Amlogic's `com.droidlogic.mboxlauncher`). Anything else stops the script and
 asks for `STOCK_LAUNCHER=<package>`, which is what the README's "How the scripts protect Home" block
@@ -17,8 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
-SH = ROOT / "launcher" / "build-and-install.sh"
-PS1 = ROOT / "launcher" / "build-and-install.ps1"
+SH = ROOT / "tvos" / "build-and-install.sh"
+PS1 = ROOT / "tvos" / "build-and-install.ps1"
 SUMMARY = "<summary><b>How the scripts protect Home</b></summary>"
 
 

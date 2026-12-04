@@ -5,7 +5,7 @@
 #
 # Apply:   TV_HOST=<tv ip>:<port> TV_ADB_BINARY=adb tools/disable.sh examples/impex-evoq-4k/debloat.txt
 # Undo:    TV_HOST=<tv ip>:<port> TV_ADB_BINARY=adb tools/restore.sh examples/impex-evoq-4k/debloat.txt com.google.android.apps.tv.launcherx
-# Install: TV_HOST=<tv ip>:<port> TV_ADB_BINARY=adb launcher/build-and-install.sh   (after this list)
+# Install: TV_HOST=<tv ip>:<port> TV_ADB_BINARY=adb tvos/build-and-install.sh   (after this list)
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.apps.tv.launcherx (build-and-install.sh disables it; pass it to restore.sh).

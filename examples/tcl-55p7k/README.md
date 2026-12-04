@@ -4,7 +4,7 @@ Notes from the second unit, a **TCL 55C655** (2024, Italy) on the same build as 
 `G10_4K_GB`, `STT2.230203.001 AS16`, Realtek RTD2875P, Bluetooth remote `BT_RC833_U1` (vendor `0x0417`, product
 `0x0304`). It ran `debloat.txt` with the streaming apps, Alexa and T-Solo kept, plus the extras at the end, for a
 day and two reboots, with the Clean Your TV launcher as Home and `HomeKeyService` on
-(`launcher/build-and-install.sh` with `HOME_KEY_SERVICE=1`).
+(`tvos/build-and-install.sh` with `HOME_KEY_SERVICE=1`).
 
 ## Order that worked
 
@@ -65,7 +65,7 @@ the end, for four days and four reboots, the last day with the Clean Your TV lau
 - **`com.tcl.ttvs` kept.** Its `dumpsys package` lists `SystemUpdateActivity` and `SystemUpdateReceiver`, so on this
   build it is the firmware updater as well as TCL's analytics.
 - **setupwraith owned the saved Wi-Fi network** here (`cname=com.google.android.tungsten.setupwraith`), unlike the
-  55C655. The first `launcher/build-and-install.sh` run stopped at its Home check (Home went to
+  55C655. The first `tvos/build-and-install.sh` run stopped at its Home check (Home went to
   `setupwraith/.RecoveryActivity`) and put launcherx back. Forgetting the network and joining it again in Settings
   moved it to `com.android.tv.settings`; then setupwraith was disabled, the TV stayed online, and the second run
   handed Home to the launcher.

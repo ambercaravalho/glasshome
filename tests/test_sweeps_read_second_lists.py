@@ -134,7 +134,7 @@ class SecondListsTest(unittest.TestCase):
             write(examples, "x/debloat.txt", "# Stock launcher: com.mitv.tvhome\ncom.example.one\n")
             write(examples, "x/debloat-keep-two.txt",
                   "# Stock launcher: com.mitv.tvhome - KEEP IT ENABLED, the cast receiver needs its Home.\n"
-                  "# Install with: STOCK_LAUNCHER=com.mitv.tvhome launcher/build-and-install.sh\n"
+                  "# Install with: STOCK_LAUNCHER=com.mitv.tvhome tvos/build-and-install.sh\n"
                   "com.example.one\n")
             lists, second, _, _, failures = kept_install.sweep(examples)
             self.assertEqual((2, 1), (lists, second))

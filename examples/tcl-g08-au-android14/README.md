@@ -11,13 +11,13 @@ account, and Google's voice assistant and Cast.
 
 **How much testing is behind it:** one set, from 30 October 2026, lived with for two weeks with nothing broken
 and nothing re-enabled. The list was applied with `tools/disable.sh` in four batches with a screenshot after each,
-then the launcher with `launcher/build-and-install.sh`. Checked afterwards: the remote's Input key panel, HDMI 1
+then the launcher with `tvos/build-and-install.sh`. Checked afterwards: the remote's Input key panel, HDMI 1
 and HDMI 2, the app and Settings buttons with the real remote, the streaming apps, and Private DNS on AdGuard.
 Not checked: Live TV (no aerial), Chromecast, AirPlay and Miracast sessions.
 
 ```sh
 TV_HOST=<tv ip> tools/disable.sh examples/tcl-g08-au-android14/debloat.txt
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 ## Notes

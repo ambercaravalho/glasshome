@@ -28,7 +28,7 @@ Every command below needs network debugging on the TV:
 [When you're done](#when-youre-done).
 
 The commands run from the repo folder. Each `tools/*.sh` script has a PowerShell twin in the same folder
-(`tools\disable.ps1`, `tools\restore.ps1`, `tools\theme.ps1`, `launcher\build-and-install.ps1`) that takes
+(`tools\disable.ps1`, `tools\restore.ps1`, `tools\theme.ps1`, `tvos\build-and-install.ps1`) that takes
 `-TvHost 192.168.1.50` instead of `TV_HOST=`.
 
 ## Apply the list and install the launcher
@@ -47,7 +47,7 @@ The commands run from the repo folder. Each `tools/*.sh` script has a PowerShell
    with launcherx disabled:
 
    ```sh
-   TV_HOST=192.168.1.50 launcher/build-and-install.sh
+   TV_HOST=192.168.1.50 tvos/build-and-install.sh
    ```
 
 4. Push this folder's [config.json](config.json) (dock order, columns, Live TV app):

@@ -79,7 +79,7 @@ com.google.android.backdrop                      # ambient screensaver. Point th
                                                  # (undo: ... com.google.android.backdrop/.Backdrop)
 
 # Stock launcher, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 
 # Off on the second unit by its owner's choice, four weeks; kept on the header unit. Uncomment what you do not use.
 # com.amazon.amazonvideo.livingroom              # Prime Video

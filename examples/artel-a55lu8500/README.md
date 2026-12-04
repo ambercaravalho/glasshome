@@ -39,8 +39,8 @@ built-in were kept by the owner's choice.
 `launcherx` and `setupwraith` stay enabled (the list's header says why), so the new launcher takes the Home
 button through `HomeKeyService` with `stock_home_redirect`, as on the Acer AR32HDIGU2841AT:
 
-1. `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh`
-   (Windows: `launcher\build-and-install.ps1 -TvHost <tv ip> -StockLauncher none -HomeKeyService`). The script
+1. `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh`
+   (Windows: `tvos\build-and-install.ps1 -TvHost <tv ip> -StockLauncher none -HomeKeyService`). The script
    installs and starts the launcher, then stops at its "Home resolves to launcherx" check and suggests disabling
    setupwraith: don't, on this set. Turn `HomeKeyService` on instead, in Settings > Accessibility or with the
    `enabled_accessibility_services` lines in the script, as in [`panasonic-4ktv-3mup/`](../panasonic-4ktv-3mup/).
@@ -56,7 +56,7 @@ no `RecoveryActivity`.
 ## Sleep timer
 
 The TV's own power-off timer is in Settings > System > Power & energy ("Device power-off timer"). The
-[Sleep Timer add-on](../../addons/sleep-timer/) works on this set too, as a card on the launcher's Home.
+Sleep Timer add-on works on this set too, as a card on the launcher's Home.
 
 ## Close ADB afterwards
 

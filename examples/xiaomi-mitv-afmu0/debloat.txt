@@ -9,7 +9,7 @@
 # default home survive it. Not lived with for days yet.
 #
 # Notes from this box:
-# - The stock home is com.google.android.apps.tv.launcherx. launcher/build-and-install.sh disables it.
+# - The stock home is com.google.android.apps.tv.launcherx. tvos/build-and-install.sh disables it.
 # - setupwraith's RecoveryActivity (HOME priority 1, launcherx 2, a sideloaded launcher 0) takes Home once
 #   launcherx is off, so setupwraith has to go too, and it has to go FIRST. Redone in that order (setupwraith,
 #   then launcherx), Home went straight to the new launcher. This is the same crash-loop xiaomi-tv-a-pro-2026
@@ -105,4 +105,4 @@ com.mitv.gallery
 com.google.android.tungsten.setupwraith
 
 # Stock Google TV launcher, replaced by launcher/ (build-and-install.sh disables it; listed so restore brings it back)
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

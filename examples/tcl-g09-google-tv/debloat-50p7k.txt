@@ -8,7 +8,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 # Install order, the remote buttons and volume on this unit: README.md, "TCL 50P7K (G09, AS23)".
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (launcher/build-and-install.sh disables it, so it is
+# Stock launcher: com.google.android.apps.tv.launcherx (tvos/build-and-install.sh disables it, so it is
 # not a line here). Live TV / HDMI app: com.tcl.tv.
 # Keep: com.tcl.tv, com.tcl.tvinput, com.tcl.suspension (Input menu), com.tcl.dashboard, com.tcl.autopair,
 # com.tcl.systemserver, com.tcl.providers.config, com.tcl.inputmethod.international, Play Store and Play Services.

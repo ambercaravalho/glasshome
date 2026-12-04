@@ -97,6 +97,6 @@ com.google.android.videos                    # Google TV buy/rent movies app
 # --- Setup wizard: Google TV 14 gives Home to its RecoveryActivity otherwise (see header) ---
 com.google.android.tungsten.setupwraith
 
-# --- Stock home screen (only after the new launcher is installed: launcher/build-and-install.sh) ---
+# --- Stock home screen (only after the new launcher is installed: tvos/build-and-install.sh) ---
 com.google.android.apps.tv.launcherx        # stock Google TV home
 com.mediatek.android.leanbacklauncher.partnercustomizer  # partner rows for the stock home

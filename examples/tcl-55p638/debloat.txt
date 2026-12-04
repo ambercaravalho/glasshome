@@ -7,12 +7,12 @@
 # Restore: TV_HOST=<tv ip> tools/restore.sh examples/tcl-55p638/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out anything you use.
 # Disable setupwraith before launcherx; launcher replacement works on this TV.
-# This list leaves launcherx enabled; launcher/build-and-install.sh handles the Home switch.
+# This list leaves launcherx enabled; tvos/build-and-install.sh handles the Home switch.
 # Check saved Wi-Fi ownership before disabling setupwraith on another TV.
 
 # Google TV home and setup
 com.google.android.tungsten.setupwraith
-# com.google.android.apps.tv.launcherx # launcher/build-and-install.sh disables it after the new launcher starts
+# com.google.android.apps.tv.launcherx # tvos/build-and-install.sh disables it after the new launcher starts
 
 # TCL analytics, logging, content feeds, promos and optional vendor services
 com.tcl.bi

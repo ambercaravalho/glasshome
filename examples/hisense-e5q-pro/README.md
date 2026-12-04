@@ -88,7 +88,7 @@ launcher's Inputs entry. [config.json](config.json) contains these routing setti
 }
 ```
 
-Merge these keys into your [launcher configuration](../../themes/README.md).
+Merge these keys into your launcher configuration.
 The panel lists HDMI 1 (Apple TV), DLNA and HDMI 2–4. Keep `com.hisense.tv.inputs` and
 `com.jamdeo.tv.livetv` enabled. Leave both `live_tv_*` fields empty: the available route uses the
 Inputs service. Put its action only in `source_panel_action`.

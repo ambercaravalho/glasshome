@@ -21,7 +21,7 @@ longer belongs to setupwraith), then the list while the stock home still owns Ho
 
 ```bash
 TV_HOST=<tv-ip> tools/disable.sh examples/haier-hr9216eu/debloat.txt
-HOME_KEY_SERVICE=1 TV_HOST=<tv-ip> launcher/build-and-install.sh
+HOME_KEY_SERVICE=1 TV_HOST=<tv-ip> tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh examples/haier-hr9216eu
 ```
 

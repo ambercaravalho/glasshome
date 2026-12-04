@@ -23,7 +23,7 @@ commands sent in that window time out. Retry rather than read it as a refused co
 
 - Stock launcher: `com.zeasn.whale.saas` (Zeasn Whale, a banner carousel and sponsored rows fetched from Zeasn on
   every Home). The only other HOME claimant is `com.vstv.fbhome/.FallbackHome`.
-- `launcher/build-and-install.sh` does not know this launcher, so install with `STOCK_LAUNCHER=none`. Home resolved
+- `tvos/build-and-install.sh` does not know this launcher, so install with `STOCK_LAUNCHER=none`. Home resolved
   to `com.gathin.tvhome` at once, but while Zeasn was enabled it started its own `MainActivity` (from its own uid)
   about 30 ms after every Home press and covered the new launcher. Disabling `com.zeasn.whale.saas` with
   `tools/disable.sh` ended that; Home held from inside other apps and after both reboots, and the set powers on to

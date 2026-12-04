@@ -35,7 +35,7 @@ last change; not yet several days. Everything in `debloat.txt` was applied excep
 
 ## Stock launcher
 - **Launcher:** `com.google.android.apps.tv.launcherx` (`.home.HomeActivity`)
-- When restoring, pass it to `tools/restore.sh` as the second argument; when building/installing, pass `STOCK_LAUNCHER=com.google.android.apps.tv.launcherx` to `launcher/build-and-install.sh`.
+- When restoring, pass it to `tools/restore.sh` as the second argument; when building/installing, pass `STOCK_LAUNCHER=com.google.android.apps.tv.launcherx` to `tvos/build-and-install.sh`.
 
 ## Live TV
 - **Live TV app/package:** `com.mediatek.wwtv.tvcenter`  
@@ -67,7 +67,7 @@ TV_HOST=<tv ip> tools/disable.sh examples/skyworth-swtv-22ae-fhd/debloat.txt
 TV_HOST=<tv ip> tools/restore.sh examples/skyworth-swtv-22ae-fhd/debloat.txt com.google.android.apps.tv.launcherx
 
 # Build/install CleanYourTV launcher and set as Home
-STOCK_LAUNCHER=com.google.android.apps.tv.launcherx TV_HOST=<tv ip> launcher/build-and-install.sh
+STOCK_LAUNCHER=com.google.android.apps.tv.launcherx TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 ## Verified

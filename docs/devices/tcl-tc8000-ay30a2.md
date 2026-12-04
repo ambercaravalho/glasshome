@@ -93,7 +93,7 @@ adb shell appops set com.gathin.tvhome APP_ASSOC_START allow
 ```
 
 `config.json` sets `stock_home_redirect` to `com.tcl.cyberui`. Enable `HomeKeyService`
-(`HOME_KEY_SERVICE=1` in `launcher/build-and-install.sh`, or the `settings` lines below) and keep
+(`HOME_KEY_SERVICE=1` in `tvos/build-and-install.sh`, or the `settings` lines below) and keep
 whatever else is already in the list (小T, `com.tcl.walleve`, if you did not disable it):
 
 ```

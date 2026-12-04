@@ -88,7 +88,7 @@ com.google.android.tungsten.setupwraith # first-run wizard, setup already done (
 # Stock home recommendation rows. The stock launcher itself is NOT disabled here: launcher/ was
 # built and installed, worked and survived a reboot, but was reverted by choice on this unit.
 # The home screen renders fine with tvrecommendations off.
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables this itself if you use it
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables this itself if you use it
 com.google.android.tvrecommendations
 
 # Off by choice on this unit: comment out what you use

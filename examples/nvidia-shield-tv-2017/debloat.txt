@@ -11,7 +11,7 @@
 # Display: wm size reports physical 3840x2160 with an override of 1920x1080. That is how the Shield
 # renders its UI at 4K, not a leftover experiment; leave it.
 # Launcher: as on the 2019 models, the stock launcher's Home filter has priority 2, so run
-# launcher/build-and-install.sh first; disabling com.google.android.tvlauncher (last line) hands Home
+# tvos/build-and-install.sh first; disabling com.google.android.tvlauncher (last line) hands Home
 # over. setupwraith is not a Home candidate, and every saved Wi-Fi network belongs to android.uid.system.
 # A Shield has no HDMI inputs and no tuner, so the launcher's Inputs pill has nothing to list.
 # Location is on (location_mode=3), so the network pill can show the Wi-Fi name.

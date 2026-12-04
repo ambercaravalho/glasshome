@@ -30,7 +30,7 @@
 # Undo:   TV_HOST=<tv ip> tools/restore.sh examples/tcl-32s5400a/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (the default; launcher/build-and-install.sh disables
+# Stock launcher: com.google.android.tvlauncher (the default; tvos/build-and-install.sh disables
 # it after Home has moved). Live TV app: com.tcl.tv. Inputs: com.tcl.tvinput (2x HDMI, AV, tuner).
 #
 # Do not disable on this platform (kept; see tcl-40s5400a for the details):
@@ -64,7 +64,7 @@
 #   idle, so it is left in the list. Re-check `pm list packages -d` after a reboot.
 # - Storage reserve (second unit): the storage monitor keeps a fixed 500 MB free
 #   (`dumpsys devicestoragemonitor` shows lowBytes=524288000) on a 2.7 GB /data, and every install fails
-#   below it with "Requested internal only, but not enough space" - launcher/build-and-install.sh included.
+#   below it with "Requested internal only, but not enough space" - tvos/build-and-install.sh included.
 #   `tools/tv.py 'pm trim-caches 4G'` frees the app caches and was enough to get past it; check that
 #   devicestoragemonitor says level=NORMAL before installing. TGuard's "TV storage Low" popup comes from the
 #   same check and still showed once with com.tcl.guard disabled.

@@ -7,7 +7,7 @@ Every JPEG, PNG, WebP and (with pillow-heif) HEIC file in the first folder is ce
 second folder. The originals are never touched: a target that is the source folder (by any spelling or
 link), or an 01.jpg there that is a symlink or hard link to one of your photos, stops the run before
 anything is written. Each picture is kept under --max-kb (300 by default, what
-themes/README.md asks for) by lowering the JPEG quality a step at a time, and a picture that cannot be
+the README asks for) by lowering the JPEG quality a step at a time, and a picture that cannot be
 brought under the limit at the quality floor is printed as over it, at the size the file really is. A
 limit no picture can meet - 0 or less - is refused before anything is read.
 Each output is replaced only after a complete JPEG is ready; a failed conversion leaves any earlier
@@ -230,7 +230,7 @@ def main(argv=None):
         written += 1
         # Judged on the file's own size, not the rounded number prepare() returns: rounding 40.23 KB to
         # 40 puts it exactly on a 40 KB limit, so a picture over its budget read as "40 KB" with no note
-        # - the one thing themes/README.md's "under 300 KB" is about. An over-limit picture is printed to
+        # - the one thing the README's "under 300 KB" is about. An over-limit picture is printed to
         # a tenth of a KB, so the line and its note cannot contradict each other.
         size_kb = os.path.getsize(out_path) / 1024
         over = size_kb > args.max_kb

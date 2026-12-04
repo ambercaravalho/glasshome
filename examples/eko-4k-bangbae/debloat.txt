@@ -41,7 +41,7 @@ com.google.android.feedback
 com.google.android.partnersetup
 
 # Stock launcher ad and recommendation rows (the launcher itself is disabled by
-# launcher/build-and-install.sh, so it is not listed here)
+# tvos/build-and-install.sh, so it is not listed here)
 com.google.android.tvrecommendations
 com.google.android.leanbacklauncher.partnercustomizer
 

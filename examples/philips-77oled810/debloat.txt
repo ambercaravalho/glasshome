@@ -15,7 +15,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-77oled810/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (launcher/build-and-install.sh disables it after Home
+# Stock launcher: com.google.android.apps.tv.launcherx (tvos/build-and-install.sh disables it after Home
 #                 has moved; STOCK_LAUNCHER=com.google.android.apps.tv.launcherx)
 # Home claimants: launcherx (priority 2), setupwraith .RecoveryActivity (1), tv.settings FallbackHome (-1000)
 # Live TV app:    org.droidtv.playtv (live_tv_package)

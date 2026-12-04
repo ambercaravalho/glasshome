@@ -85,8 +85,8 @@ class Tcl55c728G05NoteTest(unittest.TestCase):
         self.assertIn("same-day", self.flat)
         self.assertIn("has not lived with", self.flat)
         self.assertIn("did not exercise an undo", self.flat)
-        self.assertIn("launcher/build-and-install.sh", self.flat)
-        self.assertIn("`launcher/build-and-install.sh`, its rollback and the b64push transfer", self.flat)
+        self.assertIn("tvos/build-and-install.sh", self.flat)
+        self.assertIn("`tvos/build-and-install.sh`, its rollback and the b64push transfer", self.flat)
 
     def test_keeps_the_three_g05_setups_apart(self):
         for needle in ("stayed off", "came back", "`AR2101`", "`AR68`"):

@@ -13,9 +13,9 @@
 # (dumpsys wifi: cname=com.google.android.tungsten.setupwraith), and the owner kept it rather than forget and
 # re-join the network; Chromecast is in use too, and on Google TV the Cast receiver can read its credentials from
 # setupwraith. So neither is in this list. `cmd package set-home-activity` prints Success and changes nothing here,
-# so launcher/build-and-install.sh reports Home is still launcherx and stops before its helpers. What works:
+# so tvos/build-and-install.sh reports Home is still launcherx and stops before its helpers. What works:
 # config.json here (stock_home_redirect launcherx), then
-#   TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+#   TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 # and, since that run stops early, switch on HomeKeyService as the script's enable_service does. Checked with
 # dumpsys activity activities | grep mFocusedApp: Home from YouTube, an explicit start of launcherx, and power-on
 # after a reboot (launcherx resumes for ~1 s, then com.gathin.tvhome/.MainActivity) all end on the new launcher.

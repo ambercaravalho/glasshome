@@ -18,7 +18,7 @@ list's notes on the remote and factory packages hold here too.
 
 ## Launcher
 
-`launcher/build-and-install.sh` found `com.google.android.tvlauncher` as Home, started the new launcher,
+`tvos/build-and-install.sh` found `com.google.android.tvlauncher` as Home, started the new launcher,
 disabled the stock one and set Home with no prompt. A reboot came back to the new launcher. The `dock-glass`
 theme with Live TV (`com.mediatek.wwtv.tvcenter`) as the first dock app and `boot_to_live_tv` on worked.
 

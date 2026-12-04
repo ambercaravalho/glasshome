@@ -1,5 +1,5 @@
 # Xiaomi MiTV-AESP0 (codename aquaman), Android TV 9 (SDK 28), firmware PI.2055.
-# Stock launcher: com.google.android.tvlauncher (disabled by launcher/build-and-install.sh).
+# Stock launcher: com.google.android.tvlauncher (disabled by tvos/build-and-install.sh).
 # Live TV app: none (no tuner/HDMI inputs); com.google.android.tv is Live Channels.
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/xiaomi-mitv-aesp0/debloat.txt
@@ -16,7 +16,7 @@
 # - Default IME is already Gboard, so the Mi TV 4A missing-keyboard quirk doesn't apply.
 # - The remote's Home button sends KEYCODE_ALL_APPS (284), not HOME. Android 9 sends that key only
 #   to the system launcher, so with tvlauncher disabled Home does nothing. Fix: install with
-#     HOME_KEY_SERVICE=1 TV_HOST=<tv ip> launcher/build-and-install.sh
+#     HOME_KEY_SERVICE=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 #   which enables the launcher's HomeKeyService. Android switches it off on every reinstall,
 #   so always pass HOME_KEY_SERVICE=1.
 #   `input keyevent 284` over adb skips the accessibility filter; test with the real remote.

@@ -1,7 +1,7 @@
 # Xiaomi MiTV-ANSP0 (codename jobs; 小米电视5 Pro 65", China-market firmware), Android 9 (SDK 28),
 # firmware 23.6.5.3226, Amlogic, 4 GB RAM, 1080p UI (320 dpi), 54 GB /data.
 # Stock launcher: com.mitv.tvhome (PatchWall, HOME activity .MainActivityUserMode) - KEEP IT ENABLED,
-# see "Home" below. Install with: STOCK_LAUNCHER=none launcher/build-and-install.sh
+# see "Home" below. Install with: STOCK_LAUNCHER=none tvos/build-and-install.sh
 # (build-and-install.sh knows com.mitv.tvhome and disables it otherwise; Home then falls to
 # FallbackHome and the script rolls back).
 #

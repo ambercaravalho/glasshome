@@ -46,7 +46,7 @@
 #   com.google.android.sss.authbridge, org.droidtv.nettvapps, org.droidtv.sticker, and the preloaded
 #   web-app tiles nettvapp1814 (ARTE), 4655 (Deezer), 4771 (Divan.TV), 5326 (Toon Goggles),
 #   5512 (Fishing TV) and 20004410 (Couchplay Games). Labels read with `aapt2 dump badging`.
-# - launcher/build-and-install.sh ran through on its own on Android 9: the first cold start answered
+# - tvos/build-and-install.sh ran through on its own on Android 9: the first cold start answered
 #   `am start -W` with Status ok in 2.6 s, unlike the Android 12 timeout in the 8505 notes.
 # - Idle-loop check after the debloat (philips-50pus8517 quirk 5 method, 30 s): 306 lines, nothing tied
 #   to a disabled package. Most of it was org.droidtv.ambihue driving paired Hue lights, plus
@@ -89,7 +89,7 @@
 # - org.droidtv.philipstvdrawer was disabled by mistake, then re-enabled: it is the Philips side
 #   menu (TV guide, channel list, sources, Media, quick settings), not a content tile, matching the
 #   philips-50pus8517 list's own note on it.
-# - Settings button, launcher/build-and-install.ps1 -HomeKeyService: this remote's Settings button
+# - Settings button, tvos/build-and-install.ps1 -HomeKeyService: this remote's Settings button
 #   sends Linux scancode 357 (KEY_OPTION, no MSC_SCAN), read with `tools/tv.py 'getevent -lt'`, so
 #   config.xml settings_key_scancodes = 357 fixes it. Costs the same trade-off as the TCL G09 in
 #   docs/TROUBLESHOOTING.md: HomeKeyService's key filtering also stopped Volume Up/Down from
@@ -298,7 +298,7 @@ org.droidtv.dlna                          # DLNA/UPnP server and renderer
 #                                         # (AudioOutService logs "PlayFi Enabled" at boot), so left enabled
 com.phorus.playfi.softap                  # DTS Play-Fi soft access point
 
-# Batch 4: after launcher/build-and-install.sh has moved Home and disabled com.google.android.tvlauncher.
+# Batch 4: after tvos/build-and-install.sh has moved Home and disabled com.google.android.tvlauncher.
 # The stock launcher holds a stable provider reference into this package, so disabling it first would
 # kill the live launcher. It is also the only handler for the notification side panel
 # (OPEN_NOTIFICATIONS_PANEL, TOGGLE_NOTIFICATION_HANDLER_PANEL) on this firmware: that panel goes too.

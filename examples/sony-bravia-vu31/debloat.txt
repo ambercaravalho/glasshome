@@ -136,4 +136,4 @@ com.viacom18.tv.voot                     # Voot streaming preload
 # Launcher handover (2nd): setupwraith is safe to disable before the launcher (launcherx keeps Home), but
 # only once the Wi-Fi owner check above is clean.
 com.google.android.tungsten.setupwraith  # setup wizard; its RecoveryActivity claims HOME once launcherx is off
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

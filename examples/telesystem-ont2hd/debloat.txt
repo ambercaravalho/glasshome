@@ -2,7 +2,7 @@
 # SDMC ODM platform with Amlogic/droidlogic SoC, Italy/Europe DVB-T2 set-top box / TV.
 #
 # Live TV app: com.sdmc.tv (owns the digital tuner and leanback activity; set as live_tv_package).
-# Stock launcher: com.google.android.tvlauncher (classic Android TV home, disabled by launcher/build-and-install.sh).
+# Stock launcher: com.google.android.tvlauncher (classic Android TV home, disabled by tvos/build-and-install.sh).
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/telesystem-ont2hd/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/telesystem-ont2hd/debloat.txt

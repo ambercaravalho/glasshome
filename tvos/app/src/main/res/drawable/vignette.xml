@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Darkens the top behind the title and pills, and the bottom behind the platter, as tvOS does over a Top Shelf. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="top" android:height="200dp">
+        <shape>
+            <gradient android:angle="270" android:startColor="#73000000" android:endColor="#00000000" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="240dp">
+        <shape>
+            <gradient android:angle="270" android:startColor="#00000000" android:centerColor="#26000000"
+                android:endColor="#8C000000" />
+        </shape>
+    </item>
+</layer-list>

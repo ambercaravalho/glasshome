@@ -33,7 +33,7 @@ guard and the record that undo works from (#1717), so use the shared ones:
 
 ```sh
 TV_HOST=<tv ip> tools/disable.sh examples/tcl-43c645/debloat.txt          # or one group at a time
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 INPUT_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 INPUT_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/tcl-43c645                        # dock, Live TV app, remote buttons
 TV_HOST=<tv ip> tools/restore.sh examples/tcl-43c645/debloat.txt com.google.android.apps.tv.launcherx   # undo
 ```

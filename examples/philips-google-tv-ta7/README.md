@@ -72,7 +72,7 @@ Put a dark 1920×1080 JPEG under about 300 KB at `theme/wallpaper.jpg`, set `"wa
 `theme/config.json`, and push the theme with the command above. For a rotating set, put the pictures in
 `theme/wallpapers/` and add `"wallpaper_rotation_minutes": 30` (and `"wallpaper_dim": 40` to darken them).
 `"background_color"` changes the plain black. To go back to plain black, set `"wallpaper": false` and push
-again. All keys are in [themes/README.md](../../themes/README.md).
+again. All keys are in themes/README.md.
 
 ## Undo everything
 
@@ -87,7 +87,7 @@ others listed at the top of `debloat.txt`) stay disabled. Re-enable them one by 
 ## Reinstall or update the launcher
 
 ```bash
-TV_HOST=<tv ip> STOCK_LAUNCHER=com.google.android.apps.tv.launcherx HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> STOCK_LAUNCHER=com.google.android.apps.tv.launcherx HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/philips-google-tv-ta7/theme
 ```
 

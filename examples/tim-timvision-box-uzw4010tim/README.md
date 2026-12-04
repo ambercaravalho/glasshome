@@ -51,12 +51,12 @@ tools\disable.ps1 examples/tim-timvision-box-uzw4010tim/debloat.txt -TvHost <tv 
 
 For **Option 1 (Complete Debloat)**, disable the stock launcher during install:
 ```bash
-TV_HOST=<tv ip> STOCK_LAUNCHER=timvision.launcher launcher/build-and-install.sh
+TV_HOST=<tv ip> STOCK_LAUNCHER=timvision.launcher tvos/build-and-install.sh
 ```
 
 For **Option 2 (Hybrid DTT)**, keep `timvision.launcher` enabled for antenna playback:
 ```bash
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 ---

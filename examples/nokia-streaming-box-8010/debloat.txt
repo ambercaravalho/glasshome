@@ -2,7 +2,7 @@
 # Android TV 14 (SDK 34), build UKG3.250803.001, 32-bit (armeabi-v7a)
 # Fingerprint: Nokia/SEI804NK/YYJ:14/UKG3.250803.001/7475:user/release-keys
 #
-# Apply:   launcher/build-and-install.sh first (this list disables the stock launcher), then
+# Apply:   tvos/build-and-install.sh first (this list disables the stock launcher), then
 #          TV_HOST=<box ip> tools/disable.sh examples/nokia-streaming-box-8010/debloat.txt
 # Undo:    TV_HOST=<box ip> tools/restore.sh examples/nokia-streaming-box-8010/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
@@ -11,7 +11,7 @@
 #
 # Not the 8000: the Nokia Streaming Box 8000 (SEI600NK4, PR #326) refuses every `pm disable*`. This
 # 8010 build accepts `pm disable-user --user 0` for everything below, so the normal tools/disable.sh
-# and launcher/build-and-install.sh work and no suspend or Home redirect is needed. Check
+# and tvos/build-and-install.sh work and no suspend or Home redirect is needed. Check
 # `getprop ro.product.model` before picking a list.
 #
 # Connecting: Developer options > USB debugging and Network debugging. Port 5555 opens without pairing,

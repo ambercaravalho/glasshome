@@ -68,4 +68,4 @@ com.google.android.play.games                  # Google Play Games
 # Needed for a custom launcher on Google TV: the setup wizard grabs Home once launcherx is disabled.
 # Re-enable it (restore.sh does) before a factory reset. Check the Wi-Fi owner first (see the header).
 com.google.android.tungsten.setupwraith
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

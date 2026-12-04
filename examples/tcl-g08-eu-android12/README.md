@@ -44,7 +44,7 @@ Spain, on Ethernet. Tested 25 October 2026, one day, one reboot.
 - **Launcher as Home.** No Wi-Fi network was saved (`dumpsys wifi` showed no `cname=`), so
   `FORCE_SETUPWRAITH=1 tools/disable.sh` with `launcherx` and `setupwraith` was safe. It disabled `launcherx` in
   the same run: Projectivy Launcher was installed, so the Home guard saw another app that could take Home, as
-  designed. Then `STOCK_LAUNCHER=none INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 launcher/build-and-install.sh`
+  designed. Then `STOCK_LAUNCHER=none INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 tvos/build-and-install.sh`
   (`STOCK_LAUNCHER=none` because the script does not know Projectivy). After a reboot Home was the new launcher,
   both key helpers were bound, and all disabled packages stayed disabled.
 
@@ -84,7 +84,7 @@ disabled package was still disabled after two reboots.
   `com.tcl.airplay2`) and MagicConnect were kept. `com.tcl.browser` is not on this set.
 - **Launcher as Home.** `setupwraith` owned a saved Wi-Fi network the TV no longer used (`dumpsys wifi`,
   `cname=com.google.android.tungsten.setupwraith`). Once it was forgotten in Settings, `tools/disable.sh`
-  disabled `setupwraith` without `FORCE_SETUPWRAITH`, and `launcher/build-and-install.sh` found `launcherx` and
+  disabled `setupwraith` without `FORCE_SETUPWRAITH`, and `tvos/build-and-install.sh` found `launcherx` and
   disabled it.
 - **Casting still works with `setupwraith` disabled**, after a reboot: YouTube on a phone passed the Cast device
   check (`CastV2.Authenticate` challenge and response in `cast_shell`'s log) and played, and so did a cast to the
@@ -116,7 +116,7 @@ Re-enabling `launcherx` to answer the buttons does not work either: it takes Hom
 ## Fourth unit: 55C7K on STT2.221228.001, with the launcher
 
 TCL 55C7K, same `STT2.221228.001` build family (EU Android 12 firmware), on Wi-Fi. Applied 26 October 2026
-across two sessions with `tools/disable.sh` and `launcher/build-and-install.sh`; rebooted twice, every
+across two sessions with `tools/disable.sh` and `tvos/build-and-install.sh`; rebooted twice, every
 disabled package stayed disabled, and Home and Wi-Fi came back each time. One day, not weeks.
 
 - **The 55C7K model ships on this Android 12 firmware too**, not only on the Android 14 /
@@ -139,7 +139,7 @@ disabled package stayed disabled, and Home and Wi-Fi came back each time. One da
   check. The owner's apply/undo lists live in a private `work/` folder (gitignored), not in this folder.
 - **Launcher as Home.** `setupwraith` owned the saved Wi-Fi network (`dumpsys wifi` →
   `cname=com.google.android.tungsten.setupwraith`); once the owner forgot and re-joined it in Settings,
-  `tools/disable.sh` disabled `setupwraith` without `FORCE_SETUPWRAITH`. `launcher/build-and-install.sh`
+  `tools/disable.sh` disabled `setupwraith` without `FORCE_SETUPWRAITH`. `tvos/build-and-install.sh`
   was run with `STOCK_LAUNCHER=none` (this set's `launcherx` is not in the script's known-stock list);
   after a reboot Home was `com.gathin.tvhome/.MainActivity`, confirmed via `dumpsys activity activities`.
 - **Live TV shortcut** set to `com.tcl.tv` via `launcher/app/src/main/res/values/config.xml` for this set

@@ -7,7 +7,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Applied on 2026-11-09 in three small batches with a screenshot after each, then the CleanYourTV launcher
-# (launcher/build-and-install.sh); one reboot afterwards came back to the new Home with every package below
+# (tvos/build-and-install.sh); one reboot afterwards came back to the new Home with every package below
 # still disabled. Same-day test, not a several-day one.
 #
 # Connecting: Developer options has USB debugging only (no Network debugging, no Wireless debugging), and

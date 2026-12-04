@@ -19,7 +19,7 @@ YouTube kept, as on the first unit. The local apps (FPT Play, VTVcab Prime, TV36
 owner and are not in the list.
 
 **Launcher handover.** As on the first unit, the saved Wi-Fi belonged to setupwraith
-(`dumpsys wifi | grep -o 'cname=[^ ]*'`). The first run of `launcher/build-and-install.sh` disabled launcherx, found
+(`dumpsys wifi | grep -o 'cname=[^ ]*'`). The first run of `tvos/build-and-install.sh` disabled launcherx, found
 Home on setupwraith's `.RecoveryActivity` and put launcherx back by itself. Forgetting the network and joining it
 again in Settings > Network & Internet moved it to `com.android.tv.settings`; then setupwraith was disabled with
 `tools/disable.sh` (Wi-Fi and ADB stayed up) and the second run took Home, with launcherx disabled. With setupwraith off,

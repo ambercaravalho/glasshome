@@ -18,8 +18,8 @@ setupwraith also holds saved Wi-Fi networks, and disabling the package deletes t
 this set the connected network belonged to `android.uid.system:1000` while setupwraith owned a saved
 network that was not in use, so this order worked and left the connection, and remote ADB, intact:
 
-1. Install the new launcher and start it: `launcher/build-and-install.ps1 -TvHost <tv ip>` on Windows,
-   or `launcher/build-and-install.sh` on Linux and macOS.
+1. Install the new launcher and start it: `tvos/build-and-install.ps1 -TvHost <tv ip>` on Windows,
+   or `tvos/build-and-install.sh` on Linux and macOS.
 2. On the TV, forget the Wi-Fi network and join it again, so the network belongs to the system rather
    than to setupwraith.
 3. Check before going on: `adb shell cmd wifi list-networks` names the network in use, and

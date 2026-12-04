@@ -6,7 +6,7 @@
 # Everything is DISABLED for user 0, not uninstalled. Comment out any line you want to keep.
 # Provisional: applied in one session and reboot-checked; every package stayed disabled after reboot.
 #
-# Stock launcher: com.google.android.tvlauncher. It is NOT in this list: launcher/build-and-install.sh
+# Stock launcher: com.google.android.tvlauncher. It is NOT in this list: tvos/build-and-install.sh
 # disables it after com.gathin.tvhome is installed and verified as Home (default STOCK_LAUNCHER detection works).
 # Only com.android.tv.settings and the stock launcher claim HOME on this firmware; setupwraith does not, so
 # it stays enabled and the saved Wi-Fi network is untouched.

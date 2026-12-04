@@ -1,7 +1,7 @@
 # Xiaomi MiTV-ASTP0 (codename mulan; China-market firmware, sold as L55M7-EA), Android 9 (SDK 28),
 # firmware 22.12.2.1630, Amlogic/droidlogic, 1.5 GB RAM, 1080p panel. Used in Vietnam.
 # Stock launcher: com.mitv.tvhome (HOME activity .MainActivityUserMode). Keep it enabled (see "Home"
-# below): install with STOCK_LAUNCHER=none launcher/build-and-install.sh. Home stays com.mitv.tvhome,
+# below): install with STOCK_LAUNCHER=none tvos/build-and-install.sh. Home stays com.mitv.tvhome,
 # so the script stops at its Home check after installing the launcher; then turn HomeKeyService on
 # with the settings command build-and-install.sh runs for HOME_KEY_SERVICE=1.
 #

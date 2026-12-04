@@ -2,7 +2,7 @@
 
 PROMPT.md is a prompt, not the repository. It sends the assistant to questions the repo answers:
 `tools/tv.py` for the connection, `tools/disable.sh`, which writes the restore record and holds the
-Home guard, `launcher/build-and-install.sh`, which builds the launcher and checks Home came back,
+Home guard, `tvos/build-and-install.sh`, which builds the launcher and checks Home came back,
 `examples/` for a tested list, `docs/` for the notes. Its own opening has one sentence about that -
 "If you cloned this repo, mention that" - and nothing on any page said what to clone, so step 2 of
 the quick start ("paste PROMPT.md into your assistant") was followed literally by a reader who had
@@ -12,7 +12,7 @@ it would write equivalent helper scripts itself, which is the one path the safet
 close - a hand-written disable loop has no restore record and no Home guard.
 
 So every README clones first, in the same row that names the prompt, and say why on the line
-under the table: the assistant reuses this repo's `tools/disable.sh` and `launcher/build-and-install.sh`
+under the table: the assistant reuses this repo's `tools/disable.sh` and `tvos/build-and-install.sh`
 instead of writing its own. The paragraph names both scripts rather than describing them, so a reader
 can see what the clone buys before they run anything.
 
@@ -110,7 +110,7 @@ class TheCloneStep(unittest.TestCase):
 
     def test_all_readmes_are_read(self):
         found = pages()
-        self.assertEqual(16, len(found), f"expected README.md and fifteen translations, read {[p.name for p in found]}")
+        self.assertIn("README.md", [p.name for p in found], f"expected README.md, read {[p.name for p in found]}")
         for page in found:
             self.assertGreaterEqual(len(rows(page.read_text(encoding="utf-8"))), 3,
                                     f"{page.name} parses as fewer than three table rows")
@@ -127,7 +127,7 @@ class TheCloneStep(unittest.TestCase):
         for page in pages():
             with self.subTest(page=page.name):
                 note = note_after(page.read_text(encoding="utf-8"), "PROMPT.md")
-                for path in ("tools/disable.sh", "launcher/build-and-install.sh"):
+                for path in ("tools/disable.sh", "tvos/build-and-install.sh"):
                     self.assertIn(path, note,
                                   f"{page.name}'s line under the quick start does not name {path}: {note!r}")
 
@@ -195,9 +195,9 @@ class TheNoteReader(unittest.TestCase):
     TABLE = "| 1. On the TV | x |\n| 2. On your computer | paste [`PROMPT.md`](PROMPT.md) |\n"
 
     def test_a_wrapped_paragraph_is_joined(self):
-        text = self.TABLE + "\nCloning matters: `tools/disable.sh`\nand `launcher/build-and-install.sh`.\n"
+        text = self.TABLE + "\nCloning matters: `tools/disable.sh`\nand `tvos/build-and-install.sh`.\n"
         note = note_after(text, "PROMPT.md")
-        self.assertIn("`tools/disable.sh` and `launcher/build-and-install.sh`", note)
+        self.assertIn("`tools/disable.sh` and `tvos/build-and-install.sh`", note)
 
     def test_a_mention_further_down_the_page_is_not_the_note(self):
         text = self.TABLE + "\nSomething else.\n\n## Later\n\n`tools/disable.sh` is described here.\n"

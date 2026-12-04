@@ -42,7 +42,7 @@ Settings' `com.android.tv.settings/.system.FallbackHome` (priority -1000) were t
 is nothing to disable, and the waipu app must stay enabled. Install with:
 
 ```sh
-STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 TV_HOST=<box ip> launcher/build-and-install.sh
+STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 TV_HOST=<box ip> tvos/build-and-install.sh
 ```
 
 `set-home-activity` took: `cmd package resolve-activity` and `mFocusedApp` both named

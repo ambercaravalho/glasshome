@@ -17,7 +17,7 @@ A list names only what was actually disabled (CONTRIBUTING step 3), so a refused
 package must not be on an active line either.
 
 Two packages are exempt from the "disabled" side because they are not disabled by the
-list: the stock launchers launcher/build-and-install.sh takes Home from (the list only
+list: the stock launchers tvos/build-and-install.sh takes Home from (the list only
 names them in a header comment). The exempt set is read out of that script rather than
 copied here.
 
@@ -122,8 +122,8 @@ def sent_by(senders, main):
 
 
 def stock_launchers():
-    """The stock launchers launcher/build-and-install.sh disables once Home has moved."""
-    script = (ROOT / "launcher" / "build-and-install.sh").read_text(encoding="utf-8")
+    """The stock launchers tvos/build-and-install.sh disables once Home has moved."""
+    script = (ROOT / "tvos" / "build-and-install.sh").read_text(encoding="utf-8")
     line = next(l for l in script.split("\n") if l.startswith("KNOWN_STOCK_LAUNCHERS="))
     return set(line.split("=", 1)[1].strip().strip('"').split())
 

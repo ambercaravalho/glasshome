@@ -6,7 +6,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/candy-android-tv-dvb/debloat.txt com.google.android.tvlauncher
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (.MainActivity). launcher/build-and-install.sh disabled it
+# Stock launcher: com.google.android.tvlauncher (.MainActivity). tvos/build-and-install.sh disabled it
 # after the new launcher was confirmed as Home; it is not in this list.
 # Live TV: com.mediatek.wwtv.tvcenter.
 #

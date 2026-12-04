@@ -4,8 +4,8 @@ Paste this into Claude Code (or another coding assistant with shell access) on a
 on the same Wi-Fi as the TV. Works on Android TV / Google TV sets (Xiaomi, TCL, Hisense, Sony,
 OnePlus, Realme, Nvidia Shield and most others). It will not work on Samsung Tizen, LG webOS or
 Fire TV. For Samsung, LG, Roku and other non-Android TVs, use https://cleanyour.tv/not-android instead:
-it turns off the tracking with the remote. If you cloned this repo, mention that: the assistant can reuse `tools/` and `launcher/`
-instead of writing them from scratch, and only needs to edit `launcher/.../values/config.xml`.
+it turns off the tracking with the remote. If you cloned this repo, mention that: the assistant can reuse `tools/` and `tvos/`
+instead of writing them from scratch, and only needs a `config.json` pushed with `tools/theme.sh`.
 
 Before you start, on the TV: Settings → Device Preferences → About → press OK on "Build" 7 times,
 then go back → Developer options → turn on USB debugging (and Network/ADB debugging if your TV
@@ -140,7 +140,7 @@ Launcher
   hit either, do the debloat half, say plainly that the launcher half is impossible here, and stop
   retrying installs. The matching `examples/` header says which case your TV is.
 - Check the TV's SDK level before promising the launcher, too: `tools/tv.py 'getprop
-  ro.build.version.sdk'` against `grep minSdk launcher/app/build.gradle` (26 = Android 8.0). A set
+  ro.build.version.sdk'` against `grep minSdk tvos/app/build.gradle` (26 = Android 8.0). A set
   below it answers `INSTALL_FAILED_OLDER_SDK`; lowering `minSdk` is a source change you would then
   maintain yourself, and an APK rebuilt elsewhere is nothing this repo can verify. On those sets offer
   the debloat half and say the launcher cannot be installed. With no launcher to hand over to, the
@@ -190,9 +190,8 @@ Launcher
 - If you write the launcher yourself, make its theme explicitly opaque (`windowIsTranslucent`,
   `windowIsFloating` and `windowSwipeToDismiss` false): on some firmware `Theme.DeviceDefault` comes out
   translucent, the TV app keeps running under Home, and after an HDMI input the picture stays on screen.
-- Ask how many dock slots I want (4, 5, 6 or 7), which apps, and their order; keep four if I have no
-  preference. The reference launcher already supports this: use `columns` and `dock_apps` in
-  `launcher/app/src/main/res/values/config.xml` or a theme's `config.json`, without adding a new layout.
+- Ask which apps I want in the top row, and their order. The launcher already supports this: use
+  `apps_order` and `hidden_apps` in a `config.json` pushed with `tools/theme.sh`, without adding a new layout.
 - Design, Apple TV 4K style: pitch black background; a dock row at the bottom of the screen inside a
   slightly lighter rounded band holding the apps I pick; the rest of the apps in a grid with the same
   number of columns below that scrolls up when I press Down; one translucent "glass" highlight

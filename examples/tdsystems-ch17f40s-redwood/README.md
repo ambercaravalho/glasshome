@@ -47,7 +47,7 @@ Para modificar las aplicaciones del Dock:
 
 ## 3. Cambiar el Fondo de Pantalla (Wallpaper)
 
-Aplica alguno de los temas incluidos en la carpeta `themes/` con `tools\theme.ps1` (cada tema lleva su propio fondo; para una foto propia, mira [themes/CREATE_A_THEME.md](../../themes/CREATE_A_THEME.md)):
+Aplica alguno de los temas incluidos en la carpeta `themes/` con `tools\theme.ps1` (cada tema lleva su propio fondo; para una foto propia, mira themes/CREATE_A_THEME.md):
 ```powershell
 tools\theme.ps1 -TvHost <tv ip> themes\glass
 ```

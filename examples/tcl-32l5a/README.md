@@ -59,13 +59,13 @@ powershell -ExecutionPolicy Bypass -File tools\restore.ps1 -TvHost <tv ip> examp
 
 To re-build and re-install the launcher with updated settings or key mappings:
 ```powershell
-powershell -ExecutionPolicy Bypass -File launcher\build-and-install.ps1 -TvHost <tv ip> -InputKeyService -HomeKeyService
+powershell -ExecutionPolicy Bypass -File tvos\build-and-install.ps1 -TvHost <tv ip> -InputKeyService -HomeKeyService
 ```
 
 If Gradle does not find a JDK 17, point `JAVA_HOME` at one first:
 ```powershell
 $env:JAVA_HOME='<path to JDK 17>'
-powershell -ExecutionPolicy Bypass -File launcher\build-and-install.ps1 -TvHost <tv ip> -InputKeyService -HomeKeyService
+powershell -ExecutionPolicy Bypass -File tvos\build-and-install.ps1 -TvHost <tv ip> -InputKeyService -HomeKeyService
 ```
 
 ---

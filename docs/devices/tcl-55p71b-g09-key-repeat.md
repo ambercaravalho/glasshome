@@ -46,7 +46,7 @@ tools/tv.py "settings put secure enabled_accessibility_services com.gathin.tvhom
 
 That second line is the launcher's two helpers, not "the value": write back what the read printed.
 `theme.sh` already re-puts the list after a theme push, `am force-stop com.gathin.tvhome` drops it on
-its own (see [TROUBLESHOOTING](../TROUBLESHOOTING.md)), and re-running `launcher/build-and-install.sh`
+its own (see [TROUBLESHOOTING](../TROUBLESHOOTING.md)), and re-running `tvos/build-and-install.sh`
 without `INPUT_KEY_SERVICE=1`/`HOME_KEY_SERVICE=1` leaves the helpers off.
 
 ## The launcher is not the one eating the repeats
@@ -225,7 +225,7 @@ for, and with 800 set that action still fired 400 ms after the down, before and 
 A version the sections above do not have: Xiaomi Mi TV 4A (MiTV-MOOQ1, `tarzan`, MediaTek), Android TV 10
 (SDK 29), firmware `QTG3.200305.006.6148`, stock Xiaomi Bluetooth remote, launcher built from a `main`
 download of 2026-10-28 ([#2446](https://github.com/Gathin23/cleanyourtv/issues/2446)).
-`com.google.android.tvlauncher` was disabled by `launcher/build-and-install.sh`, and the two buttons this
+`com.google.android.tvlauncher` was disabled by `tvos/build-and-install.sh`, and the two buttons this
 owner wanted reach the stock launcher by name rather than through a vendor keycode:
 
 - **Input** (`KEYCODE_TV_INPUT`, 178): the firmware's `GlobalKey` handler does not pass the key on, it starts
@@ -321,7 +321,7 @@ you do.
   opens the app, and the system binds it again after each boot. See
   [`tcl-g10-app-keys.md`](tcl-g10-app-keys.md); it was not tried on this G09.
   A ready-made one for Hisense sets that log `interceptKeyTi keyCode=N down=true repeatCount=0` is
-  [Remote buttons](https://github.com/Abner97/remote-buttons), its own repo listed in [SHOWCASE.md](../../SHOWCASE.md):
+  [Remote buttons](https://github.com/Abner97/remote-buttons), its own repo listed in SHOWCASE.md:
   tested on a Hisense 65Q6N (`lushan`, Google TV 12), where the gear, YouTube, Prime Video, Disney+, Apps and
   Live TV buttons opened their apps and held volume still ramped. It needs `READ_LOGS` over ADB, which lets it
   read every app's log, so ask before installing it. It does not parse TCL's lines yet.
@@ -339,7 +339,7 @@ you do.
   the theme, the owner held Volume Up and Down on the real remote and both ramped, a single tap moved exactly
   one step, and the mapped buttons kept working (Netflix was the one pressed to confirm). The switch makes the
   helpers swallow Volume Up/Down and repeat a held one themselves (after 500 ms, every 60 ms; see
-  [`themes/README.md`](../../themes/README.md)), so the ramp here is the launcher's, not the dispatcher's, and
+  `themes/README.md`), so the ramp here is the launcher's, not the dispatcher's, and
   it needs `key_filter` on: with filtering off the helper never sees the key. The G08 above is the opposite
   result, where the helpers did not seem to receive the volume key and the switch had nothing to repeat, so
   hold volume after setting it rather than assume. Not checked: a reboot after the switch, or a soundbar or

@@ -29,7 +29,7 @@ Batches 1 and 2 of `debloat.txt` were applied (batches 3 and 4 were not), with t
 
 ## Launcher
 
-`launcher/build-and-install.sh` set `com.gathin.tvhome` as Home (checked with `mFocusedApp`), then `tools/theme.sh`
+`tvos/build-and-install.sh` set `com.gathin.tvhome` as Home (checked with `mFocusedApp`), then `tools/theme.sh`
 pushed the `scenes` theme. Weather Clock was set as the screensaver and forced with
 `am start -n com.android.systemui/.Somnambulator`; the weather emoji draw correctly with the stock
 `NotoColorEmoji.ttf`.
@@ -82,7 +82,7 @@ Disney+ in batch 4 and Multi Screen Share in batch 3 were kept enabled.
 
 ### Home handover
 
-`launcher/build-and-install.sh` installed the launcher built from source and started
+`tvos/build-and-install.sh` installed the launcher built from source and started
 `com.gathin.tvhome/.MainActivity`. After the launch succeeded, the script disabled
 `com.google.android.tvlauncher` and set the new Home. Home then resolved to
 `com.gathin.tvhome/.MainActivity`. `com.google.android.tungsten.setupwraith` stayed enabled.

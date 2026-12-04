@@ -81,7 +81,7 @@ Delete `wallpaper.jpg` and push again for the plain black background. `themes/` 
 ## Rebuild and reinstall the launcher
 
 ```bash
-STOCK_LAUNCHER=none launcher/build-and-install.sh
+STOCK_LAUNCHER=none tvos/build-and-install.sh
 tools/disable.sh examples/anker-nebula-d2426/debloat.txt
 tools/venv/bin/python -I tools/tv.py 'cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity'
 tools/theme.sh examples/anker-nebula-d2426

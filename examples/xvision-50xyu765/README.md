@@ -78,7 +78,7 @@ instead (see "Inputs pill" below), so the names only show where the dropdown is 
 Install it with the stock launcher left alone and the Home helper on, then push this folder's `config.json`:
 
 ```sh
-TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/xvision-50xyu765
 ```
 

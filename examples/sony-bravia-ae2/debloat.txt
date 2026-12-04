@@ -73,6 +73,6 @@ com.sonypicturescore                           # Sony Pictures Core
 com.google.android.videos                      # came back enabled once on its own; check after Play updates
 com.google.android.play.games                  # (new)
 
-# Home: only after the launcher is installed (launcher/build-and-install.sh does this part)
+# Home: only after the launcher is installed (tvos/build-and-install.sh does this part)
 com.google.android.tungsten.setupwraith        # its RecoveryActivity otherwise takes over Home
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

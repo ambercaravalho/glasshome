@@ -59,7 +59,7 @@ apps on: it disables 13 packages, and uncommenting those six gives the 19 this u
 Built with `tools/docker-build.sh`, then:
 
 ```bash
-SKIP_BUILD=1 HOME_KEY_SERVICE=1 TV_ADB_BINARY=<adb> TV_HOST=<ip>:5555 launcher/build-and-install.sh
+SKIP_BUILD=1 HOME_KEY_SERVICE=1 TV_ADB_BINARY=<adb> TV_HOST=<ip>:5555 tvos/build-and-install.sh
 TV_ADB_BINARY=<adb> TV_HOST=<ip>:5555 tools/theme.sh examples/xgimi-vibe-one
 ```
 

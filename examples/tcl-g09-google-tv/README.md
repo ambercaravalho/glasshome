@@ -24,7 +24,7 @@ then `build-and-install.sh` starts the new launcher and only then disables launc
 
 ```bash
 TV_HOST=<tv-ip> tools/disable.sh examples/tcl-g09-google-tv/debloat.txt
-INPUT_KEY_SERVICE=1 TV_HOST=<tv-ip> launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 TV_HOST=<tv-ip> tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh examples/tcl-g09-google-tv
 TV_HOST=<tv-ip> tools/venv/bin/python -I tools/tv.py 'settings put secure screensaver_components com.gathin.tvhome/.ClockDream'
 ```
@@ -58,7 +58,7 @@ player).
 Edit `dock_apps` in `config.json`: package names, left to right; an app that isn't installed is skipped.
 `tools/tv.py 'pm list packages -3'` lists the installed ones. Push it again with the `theme.sh` line
 above, no rebuild needed. `com.tcl.tv` and `com.tcl.suspension` are in `hidden_apps` because the Inputs
-pill already covers Live TV and the inputs. All keys: [`themes/README.md`](../../themes/README.md).
+pill already covers Live TV and the inputs. All keys: `themes/README.md`.
 
 ## Remote app buttons
 
@@ -171,7 +171,7 @@ disabled), through two reboots, with every remote button below pressed on the re
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/tcl-g09-google-tv/debloat-50p7k.txt
-INPUT_KEY_SERVICE=1 TV_HOST=<tv ip> launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/tcl-g09-google-tv
 TV_HOST=<tv ip> tools/venv/bin/python -I tools/tv.py 'settings put secure screensaver_components com.gathin.tvhome/.ClockDream'
 ```
@@ -182,7 +182,7 @@ Undo: `TV_HOST=<tv ip> tools/restore.sh examples/tcl-g09-google-tv/debloat-50p7k
   `tools/disable.sh` refused it until the network was forgotten and joined again in Settings, which moved it to
   `com.android.tv.settings`. The TV came back on a new DHCP address after the re-join, so look the address up
   again before reconnecting. setupwraith was then disabled while launcherx was still Home, and
-  `launcher/build-and-install.sh` handed Home over at the first run.
+  `tvos/build-and-install.sh` handed Home over at the first run.
 - **`com.tcl.ttvs` is kept**: on this unit it holds `SystemUpdateActivity`, so it is the firmware updater as
   well as TCL's analytics.
 - **Remote:** Netflix (4062, scan 472), Prime Video (4099, scan 473) and YouTube (4065, scan 569) work through

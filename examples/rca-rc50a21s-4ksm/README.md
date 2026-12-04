@@ -31,7 +31,7 @@ plugged in, so read the IP again (Settings → Network) before reconnecting.
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/rca-rc50a21s-4ksm/debloat.txt
-TV_HOST=<tv ip> STOCK_LAUNCHER=com.zeasn.rca.toptech launcher/build-and-install.sh
+TV_HOST=<tv ip> STOCK_LAUNCHER=com.zeasn.rca.toptech tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/rca-rc50a21s-4ksm
 ```
 
@@ -77,7 +77,7 @@ a volume repeat inside the service for 3. The merged `handle_view_inputs` and `r
 been run on this set, so treat this section as a starting point. Install with the service on:
 
 ```bash
-TV_HOST=<tv ip> INPUT_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.zeasn.rca.toptech launcher/build-and-install.sh
+TV_HOST=<tv ip> INPUT_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.zeasn.rca.toptech tvos/build-and-install.sh
 ```
 
 ## Other firmware quirks

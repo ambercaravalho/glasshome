@@ -29,9 +29,9 @@ package off, and the physical Input key was not pressed.
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/skyworth-swtv-20sa-pro/debloat.txt
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/skyworth-swtv-20sa-pro
-HOME_KEY_SERVICE=1 SKIP_BUILD=1 TV_HOST=<tv ip> launcher/build-and-install.sh
+HOME_KEY_SERVICE=1 SKIP_BUILD=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 The nine-dot button is `KEYCODE_APPS` (390), a global key that used to open

@@ -69,7 +69,7 @@ com.google.android.marvin.talkback              # re-enable if you need the scre
 # com.google.android.apps.tv.dreamx/.service.Backdrop. Uncomment to swap it for the Clock.
 # com.google.android.apps.tv.dreamx
 
-# Stock home. launcher/build-and-install.sh disables launcherx itself once the new launcher is installed
+# Stock home. tvos/build-and-install.sh disables launcherx itself once the new launcher is installed
 # and verified, and restore.sh re-enables it; setupwraith has to go too (it re-enables launcherx),
 # so it stays in the list for restore.sh to bring back.
 # com.google.android.apps.tv.launcherx

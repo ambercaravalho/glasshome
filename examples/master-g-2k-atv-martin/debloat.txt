@@ -23,7 +23,7 @@
 # - com.google.android.katniss (the remote microphone's voice search), com.google.android.apps.mediashell
 #   (Chromecast built-in), the Play Store and the system updates.
 #
-# NOTE: com.google.android.tvlauncher is deliberately not in this list. launcher/build-and-install.ps1
+# NOTE: com.google.android.tvlauncher is deliberately not in this list. tvos/build-and-install.ps1
 # detected and swapped it without -StockLauncher on this set, once the replacement launcher owned Home.
 #
 # Building the launcher on Windows: Android Studio now bundles Java 25, which Gradle 8.9 rejects

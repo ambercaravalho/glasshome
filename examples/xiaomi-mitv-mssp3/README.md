@@ -4,7 +4,7 @@
 `tools/tv.py --probe` reports `ro.product.model = MiTV-MSSP3`, `ro.product.device = machuca`, Android 11
 (SDK 30), `ro.build.display.id = RTT2.211214.001.1065 release-keys`, `ro.adb.secure = 1`, 1.8 GB RAM, on Ethernet.
 
-**Status:** the launcher was installed on 2026-11-03 with the Windows twin of `launcher/build-and-install.sh`,
+**Status:** the launcher was installed on 2026-11-03 with the Windows twin of `tvos/build-and-install.sh`,
 then checked the same day: Home after a reboot, the Inputs pill opening HDMI 1, an app and a video started from
 Home, and the Input and Settings keys below, sent over ADB. Not yet several days of daily use.
 

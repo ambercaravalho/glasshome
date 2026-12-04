@@ -86,7 +86,7 @@ com.tcl.t_solo                         # TCL Bluetooth "listen alone"
 com.google.android.tungsten.setupwraith # first-run wizard, setup already done (check its Wi-Fi first)
 
 # Stock home, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 
 # Kept by choice on this unit: Netflix, YouTube, Prime Video, Paramount+, YouTube Music, Play Movies,
 # Play Games, Google Assistant (katniss), Chromecast (mediashell), photo screensaver (backdrop),

@@ -67,17 +67,17 @@ TV `com.android.mgstv`, Prime Video `com.amazon.amazonvideo.livingroom`, Spotify
 Put a `wallpaper.jpg` (1280x720 is enough for this TV) next to `theme/config.json`, set
 `"wallpaper": true` there, and push the theme with the command above. `"wallpaper_dim": 40` darkens
 it so the tiles stay readable. Back to plain black: `"wallpaper": false` and push again. All theme
-keys: [themes/README.md](../../themes/README.md).
+keys: themes/README.md.
 
 ## Rebuild / reinstall the launcher
 
 ```sh
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/motorola-mt4310/theme
 ```
 
 The first builds the APK (JDK 17 and the Android SDK), installs it as Home and disables the stock
-launcher; the second pushes the dock theme. On Windows: `launcher\build-and-install.ps1` and
+launcher; the second pushes the dock theme. On Windows: `tvos\build-and-install.ps1` and
 `tools\theme.ps1`.
 
 ## Notes from this TV

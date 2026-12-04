@@ -24,7 +24,7 @@ own header says.
 
 ## Replacing the Home key is one step here
 
-`launcher/build-and-install.sh` does it: it installs the launcher, then disables the stock one,
+`tvos/build-and-install.sh` does it: it installs the launcher, then disables the stock one,
 which is all the handover needs on this box:
 
 ```bash

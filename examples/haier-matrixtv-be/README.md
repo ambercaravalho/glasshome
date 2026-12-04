@@ -28,7 +28,7 @@ on the tested set. Keep the TV's own recovery path available before changing Hom
 
 ```bash
 TV_HOST=YOUR_TV_IP tools/disable.sh examples/haier-matrixtv-be/debloat.txt
-INPUT_KEY_SERVICE=1 TV_HOST=YOUR_TV_IP launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 TV_HOST=YOUR_TV_IP tvos/build-and-install.sh
 TV_HOST=YOUR_TV_IP tools/theme.sh examples/haier-matrixtv-be
 ```
 
@@ -44,7 +44,7 @@ TV_HOST=YOUR_TV_IP tools/restore.sh examples/haier-matrixtv-be/debloat.txt com.g
 ```
 
 The original stock Home is passed explicitly because it is disabled by
-`launcher/build-and-install.sh`, not by `debloat.txt`. The service can otherwise
+`tvos/build-and-install.sh`, not by `debloat.txt`. The service can otherwise
 keep filtering keys even after stock Home returns. The test set's private
 recovery record also covers the few personally chosen apps that are not in
 this shareable list.

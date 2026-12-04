@@ -47,7 +47,7 @@
 #   enabled on this unit. Play Games, YouTube Music, com.sony.dtv.ecodashboard and
 #   com.sony.dtv.b2b.vendorprotocol were already disabled before cleanup, so they are not listed.
 # - Home: tvlauncher answers HOME at priority 2. With it enabled, set-home-activity printed Success and
-#   Home stayed on tvlauncher; launcher/build-and-install.sh, which disables it first, made the handover
+#   Home stayed on tvlauncher; tvos/build-and-install.sh, which disables it first, made the handover
 #   stick. No setupwraith HOME activity; the saved Wi-Fi belongs to android.uid.system.
 # - Kept as well: com.google.android.tv.axel (remote and Bluetooth audio setup),
 #   com.google.android.tv.dfuservice (remote firmware updates) and com.sony.qrmt (purpose unclear).

@@ -11,7 +11,7 @@ folder.
 A TCL 55C805: model `Smart TV Pro`, device `G08`, product `G08_4K_GB`, Google TV 14 (SDK 34), build
 `UTT2.250416.001 AU04` (software `V8-T653T01-LF1V670`), EU firmware. Its list was applied on 13 November 2026 and
 lived with since, through restarts and standby, with the reference launcher as Home
-(`launcher/build-and-install.sh` with the key helper).
+(`tvos/build-and-install.sh` with the key helper).
 
 It started from the EU list in `examples/tcl-65c7k-google-tv/debloat-75t8c-eu.txt`, whose DO NOT DISABLE section
 names packages that broke something on that set. This unit tested six of them one at a time on Live TV, with the
@@ -29,7 +29,7 @@ log watched, and lived with the result through three restarts:
 With `com.tcl.ttvs` off, TCL's boot control (`TclAppBoot` in `system_server`) refused to start apps that lack its
 auto-start permission: the Koi Pond screensaver (the screensaver never came up), and an add-on's receivers for
 Bluetooth headphones and boot. `com.tcl.guard` on again, with a restart, did not change it. The fix is the one
-`launcher/build-and-install.sh` makes for the launcher itself:
+`tvos/build-and-install.sh` makes for the launcher itself:
 
 ```sh
 TV_HOST=<tv ip> tools/tv.py 'appops set <package> AUTO_START allow; appops write-settings'

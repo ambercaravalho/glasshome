@@ -7,7 +7,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.tvlauncher. It is deliberately NOT listed here;
-# launcher/build-and-install.sh handles its cutover after the replacement Home is installed.
+# tvos/build-and-install.sh handles its cutover after the replacement Home is installed.
 # Live TV: com.mediatek.wwtv.tvcenter, kept enabled along with the TV input services.
 # Gboard, Bluetooth, the phone remote service and firmware update settings were left alone.
 #

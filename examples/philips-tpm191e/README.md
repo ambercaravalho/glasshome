@@ -86,7 +86,7 @@ Checked on a Philips 50PUS7354 (LED, 2019, France, on Wi-Fi), same TP Vision TPM
 lead unit (`STT2.230526.001`), with its original Philips remote. Package details are in `debloat.txt`'s "Sixth
 unit" note; this section covers the launcher side. One session with two restarts, not a several-day test.
 
-- `launcher/build-and-install.sh` ran through on its own: cold start in 1.7 s, and Home moved to
+- `tvos/build-and-install.sh` ran through on its own: cold start in 1.7 s, and Home moved to
   `com.gathin.tvhome/.MainActivity` once the stock launcher was disabled (`mFocusedApp`).
 - The Inputs menu listed HDMI 1 / MHL, HDMI 2 to 4 (a computer on HDMI 3 by its HDMI-CEC name, marked connected),
   YPbPr and Live TV, with `live_tv_package` `org.droidtv.playtv`. Live TV opened from it, and Home came back
@@ -115,7 +115,7 @@ Checked on a Philips 43PUS7304/12 (LED, 2019, Germany, on Wi-Fi), same TP Vision
 lead unit (`STT2.230526.001`), with its original Philips remote. Package details are in `debloat.txt`'s "Seventh
 unit" note; this section covers the launcher side. One session with two restarts, not a several-day test.
 
-- `launcher/build-and-install.sh` with `HOME_KEY_SERVICE=1` ran through on its own: cold start in 1.8 s, Home moved
+- `tvos/build-and-install.sh` with `HOME_KEY_SERVICE=1` ran through on its own: cold start in 1.8 s, Home moved
   to `com.gathin.tvhome/.MainActivity` once the stock launcher was disabled (`mFocusedApp`), and it stayed there
   after a restart.
 - config.xml as on the 50PUS7354: `live_tv_package` `org.droidtv.playtv`, `hidden_apps` `org.droidtv.playtv`,
@@ -152,7 +152,7 @@ shared `debloat.txt` list was not applied in full.
 - `com.phorus.playfi.tv` re-enabled itself after reboot, as on other TPM191E units. The launcher hid that tile,
   plus the `org.droidtv.channels` Guide tile and `org.droidtv.eum` How-to tile; those three packages stayed enabled.
   The App Gallery package `org.droidtv.nettv.market` was disabled, so its remote shortcut no longer works.
-- `launcher/build-and-install.sh` started `com.gathin.tvhome/.MainActivity` before disabling the stock launcher,
+- `tvos/build-and-install.sh` started `com.gathin.tvhome/.MainActivity` before disabling the stock launcher,
   then set the new launcher as Home. The Home screen and app grid were captured. The user revoked ADB
   authorizations before restarting; port 5555 was closed after the restart, so Home was not queried again over ADB.
 - With USB debugging enabled while `adb_wifi_enabled` was `0`, TCP port 5555 answered. After disabling ADB and
@@ -164,7 +164,7 @@ Checked on a Philips 65PUS8204/12 (LED, 2019, UK, on Ethernet), same TP Vision T
 lead unit (`STT2.230526.001`), with its original Philips remote. Package details are in `debloat.txt`'s "Eighth
 unit" note; this section covers the launcher side. One session with three restarts, not a several-day test.
 
-- The launcher was built with `tools/docker-build.sh` and installed with `SKIP_BUILD=1 launcher/build-and-install.sh`,
+- The launcher was built with `tools/docker-build.sh` and installed with `SKIP_BUILD=1 tvos/build-and-install.sh`,
   which ran through on its own: cold start in 2.0 s, and Home moved to `com.gathin.tvhome/.MainActivity` once the
   stock launcher was disabled (`mFocusedApp`).
 - config.xml: `live_tv_package` `org.droidtv.playtv`; `hidden_apps` `org.droidtv.playtv`, `org.droidtv.eum`;
@@ -194,7 +194,7 @@ Checked on a Philips 65PUS7354/12 (LED, Portugal, on Ethernet), same TP Vision T
 lead unit (`STT2.230526.001`), with its original Philips remote. Package details are in `debloat.txt`'s "Ninth unit"
 note; this section covers the launcher side.
 
-- `launcher/build-and-install.sh` with `HOME_KEY_SERVICE=1` ran through on its own: cold start in 1.5 s, and Home
+- `tvos/build-and-install.sh` with `HOME_KEY_SERVICE=1` ran through on its own: cold start in 1.5 s, and Home
   moved to `com.gathin.tvhome/.MainActivity` once the stock launcher was disabled (`mFocusedApp`).
 - config.xml: `live_tv_package` `org.droidtv.playtv`; `hidden_apps` `org.droidtv.playtv`, `org.droidtv.demome`,
   `org.droidtv.eum`; `columns` 5; `home_long_press_home` and `power_on_home_always` true.
@@ -220,7 +220,7 @@ checked again 7 November 2026. The household watches broadcast TV through an app
   The Windows disable script skipped `org.droidtv.usagelogger` and `org.droidtv.demome` (TV_INPUT_HARDWARE), as on the
   65PUS9435, and `com.google.android.tvrecommendations` went last, after the launcher had Home. Everything stayed
   disabled through a reboot and the two weeks; a 30 s idle log showed no retry loop.
-- `launcher/build-and-install.ps1` ran through on its own: cold start in 2.3 s, and 2.7 s for a reinstall with
+- `tvos/build-and-install.ps1` ran through on its own: cold start in 2.3 s, and 2.7 s for a reinstall with
   `-InputKeyService`.
 - A held Home press did nothing, as on the fifth and sixth units: `getevent -lt` showed the press that failed held
   for 0.42 s against `long_press_timeout` 400, and it logged
@@ -242,7 +242,7 @@ Checked on a second Philips 50PUS7354/12 (LED, Czech Republic, on Ethernet), sam
 as the lead unit (`STT2.230526.001`), with its original Philips remote. Package details are in `debloat.txt`'s
 "Eleventh unit" note; this section covers the launcher side. One session with three restarts, not a several-day test.
 
-- Built with `tools/docker-build.sh` and installed with `SKIP_BUILD=1 HOME_KEY_SERVICE=1 launcher/build-and-install.sh`,
+- Built with `tools/docker-build.sh` and installed with `SKIP_BUILD=1 HOME_KEY_SERVICE=1 tvos/build-and-install.sh`,
   which ran through on its own: Home moved to `com.gathin.tvhome/.MainActivity` once the stock launcher was disabled
   (`mFocusedApp`), and stayed there after a restart.
 - config.xml: `live_tv_package` `org.droidtv.playtv`, also the first dock slot; `hidden_apps` `org.droidtv.eum`,

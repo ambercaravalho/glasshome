@@ -2,7 +2,7 @@
 # firmware UKG3.241124.001.V816.0.9.0.UXFAATV. 1 GB usable RAM, 720p/tvdpi (213 dpi) display.
 # Live TV app: com.mitv.livetv (set it as live_tv_package in launcher config.xml).
 # Stock launcher: com.google.android.apps.tv.launcherx (pass it to restore.sh and build-and-install.sh:
-#   STOCK_LAUNCHER=com.google.android.apps.tv.launcherx launcher/build-and-install.sh).
+#   STOCK_LAUNCHER=com.google.android.apps.tv.launcherx tvos/build-and-install.sh).
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/xiaomi-mitv-axfu0/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/xiaomi-mitv-axfu0/debloat.txt com.google.android.apps.tv.launcherx

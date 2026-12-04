@@ -8,7 +8,7 @@
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/philips-google-tv-ta7/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-google-tv-ta7/debloat.txt com.google.android.apps.tv.launcherx
-# Launcher: TV_HOST=<tv ip> STOCK_LAUNCHER=com.google.android.apps.tv.launcherx HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+# Launcher: TV_HOST=<tv ip> STOCK_LAUNCHER=com.google.android.apps.tv.launcherx HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Applied in batches on 2026-10-20 with a screenshot after each, then the custom launcher installed;

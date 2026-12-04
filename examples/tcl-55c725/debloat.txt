@@ -11,7 +11,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-55c725/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx; launcher/build-and-install.sh disables it, it is not listed.
+# Stock launcher: com.google.android.apps.tv.launcherx; tvos/build-and-install.sh disables it, it is not listed.
 # Never disable (from examples/tcl-43c645, same platform): com.tcl.providers.config com.tcl.initsetup
 # com.tcl.system.server com.tcl.tcl_bt_rcu_service com.tcl.autopair com.tcl.tvinput com.tcl.tv com.tcl.settings
 # com.tcl.inputmethod.international. Also kept here: com.tcl.suspension (Quick panel / Input), com.tcl.micmanager,

@@ -56,7 +56,7 @@
 # (shorter than CONTRIBUTING.md asks; I'll report back if anything breaks). Since then: two power cuts and a
 # reboot, Home came back on launcher/ each time; Wi-Fi, the remote's Input key (TCL's source panel), the
 # launcher's Inputs menu (HDMI 1, HDMI 2, Composite, Live TV), YouTube, Netflix and JioHotstar (with AdGuard
-# Private DNS) all fine. launcherx was disabled by launcher/build-and-install.sh after the new Home ran.
+# Private DNS) all fine. launcherx was disabled by tvos/build-and-install.sh after the new Home ran.
 #
 # 32V5C variant (32-inch V5C, MT5867, 954 MB): applied and reboot-checked; package state was re-checked on
 # 2026-10-22, and the owner reports several days of use. Home and ClockDream survived a reboot. The nine
@@ -76,7 +76,7 @@
 # Another G13 unit on AU10 (G13_2K_GB, UKN2.241110.001 AU10, mt5867, 954 MB). Status: applied 2026-10-27
 # with tools/disable.sh in four batches, reboot-checked the same day, in use for two days so far.
 # - Disabled: messagebox, logkit, partnersetup, browser, feedback, feedbackconsent, dreamx, setupwraith,
-#   then launcherx through launcher/build-and-install.sh. gtvpai came last: disable.sh skips it
+#   then launcherx through tvos/build-and-install.sh. gtvpai came last: disable.sh skips it
 #   (no readable permission block), so it was disabled with TVINPUT_ALLOW=1 after HDMI and Live TV were
 #   checked after the reboot. com.tcl.ttvs was also disabled by the owner's choice (it stays commented
 #   out here).
@@ -127,7 +127,7 @@
 # reconnected) and in daily use for three days with no problem reported.
 # - Disabled from this list: messagebox, logkit, gtvpai, partnersetup, browser, play.games, feedback,
 #   feedbackconsent, setupwraith and dreamx (after the screensaver was switched to ClockDream), then launcherx
-#   through launcher/build-and-install.sh. Kept: ttvs, partnercustomizer, katniss and Cast. MtkDemo was left
+#   through tvos/build-and-install.sh. Kept: ttvs, partnercustomizer, katniss and Cast. MtkDemo was left
 #   alone. Disney+, YouTube and Live TV opened afterwards, and the Inputs menu listed HDMI 1, HDMI 2, Composite
 #   and Live TV.
 # - Unlike the Indonesian unit, tools/disable.sh disabled gtvpai here without TVINPUT_ALLOW=1.

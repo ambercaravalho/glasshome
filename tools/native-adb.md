@@ -29,7 +29,7 @@ and server running, so other tools using them keep working.
 
 The setting is read by `tools/tv.py`, so every tool that reaches the TV through it uses the
 backend: the scripts `tools/disable.sh`, `tools/restore.sh`, `tools/theme.sh` and
-`launcher/build-and-install.sh`, and the Python tools, `tools/check.py` (the check after a
+`tvos/build-and-install.sh`, and the Python tools, `tools/check.py` (the check after a
 firmware update), `tools/privacy.py`, `tools/bench.py`, `tools/trace.py`,
 `tools/theme_restart.py`, `tools/b64push.py`, `tools/recovery.py` and `tools/manage.py`.
 Their existing safety checks still run, and on a set whose only network ADB is Wireless

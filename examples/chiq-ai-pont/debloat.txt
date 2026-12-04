@@ -54,6 +54,6 @@ com.homwee.multiscreenshare             # Miracast / AirPlay
 com.homwee.mmp.screenshare
 com.homwee.alexacontrol
 
-# Stock launcher, replaced by launcher/. Left to launcher/build-and-install.sh, which disables it only
+# Stock launcher, replaced by launcher/. Left to tvos/build-and-install.sh, which disables it only
 # after the new home is installed and set as default; restore.sh re-enables it.
 # com.google.android.tvlauncher

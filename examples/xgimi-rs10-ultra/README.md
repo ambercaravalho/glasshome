@@ -29,7 +29,7 @@ the reboot.
    `setprop ctl.stop adbd` or a reboot when you are done.
 2. **The stock home comes back.** `com.xgimi.xrmservice` re-enables `com.xgimi.home` on its remote
    keys. `stock_home_redirect=com.xgimi.home` with `HOME_KEY_SERVICE=1` sends its home screen back to
-   the new launcher; the stock launcher itself is disabled by `launcher/build-and-install.sh`.
+   the new launcher; the stock launcher itself is disabled by `tvos/build-and-install.sh`.
 3. **`HomeKeyService` is dropped on every boot.** `restore_key_services: true` did not put it back
    (four reboots); the author's BOOT_COMPLETED helper re-adds it. Without that helper, re-add it over
    ADB after a reboot (command below).
@@ -63,7 +63,7 @@ tools\disable.ps1 -TvHost <tv ip> examples\xgimi-rs10-ultra\debloat.txt
 Install the launcher after the list. The stock home is disabled by the install script, not by the list:
 
 ```sh
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.xgimi.home launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.xgimi.home tvos/build-and-install.sh
 ```
 
 `stock_home_redirect=com.xgimi.home` in `config.json` and `HOME_KEY_SERVICE=1` hold Home:

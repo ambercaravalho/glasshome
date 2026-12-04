@@ -40,7 +40,7 @@ These are same-day observations from 2026-11-02, not several-day testing.
 | Network | Wi-Fi |
 | Stock Home | `com.google.android.tvlauncher/.MainActivity` |
 
-The whole list was applied with `tools/disable.ps1`, then `launcher/build-and-install.ps1` handed Home over and
+The whole list was applied with `tools/disable.ps1`, then `tvos/build-and-install.ps1` handed Home over and
 disabled the stock launcher. Every listed package and `com.google.android.tvlauncher` stayed disabled after a
 reboot, and Home stayed on `com.gathin.tvhome`. `com.cltv.fast` was enabled on this unit and was left that way.
 

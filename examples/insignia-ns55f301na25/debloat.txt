@@ -3,7 +3,7 @@
 #
 # FIRE OS: DEBLOAT ONLY. Fire OS will not let a third-party launcher take over Home: com.amazon.tv.launcher and
 # com.amazon.firehomestarter are protected packages (pm disable-user is refused), their HOME filter has priority 950,
-# and `cmd package set-home-activity` prints Success but is ignored. launcher/build-and-install.sh does not apply
+# and `cmd package set-home-activity` prints Success but is ignored. tvos/build-and-install.sh does not apply
 # here; this list removes Amazon's ads, telemetry and preloads around the stock home screen.
 # Live TV app: com.amazon.tv.livetv.
 #

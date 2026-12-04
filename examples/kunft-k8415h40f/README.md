@@ -23,7 +23,7 @@ TV_HOST=<tv ip> tools/restore.sh examples/kunft-k8415h40f/debloat.txt com.google
 
 ## Launcher
 
-`launcher/build-and-install.sh` with `HOME_KEY_SERVICE=1` installed the reference launcher, set it as Home
+`tvos/build-and-install.sh` with `HOME_KEY_SERVICE=1` installed the reference launcher, set it as Home
 and disabled `tvlauncher`. `cmd package query-activities` then listed only `com.gathin.tvhome` and the
 framework's `FallbackHome`, and `mFocusedApp` named the new launcher. Inputs lists HDMI 1, HDMI 2,
 HDMI 3, AV and Live TV. HDMI 1 and Live TV both open `com.mediatek.wwtv.tvcenter`. No HDMI device was

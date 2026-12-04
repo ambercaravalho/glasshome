@@ -12,7 +12,7 @@ USB debugging, then accept the prompt on the TV.
 
 ```bash
 TV_HOST=<player-ip> tools/disable.sh examples/freebox-player-pop/debloat.txt
-TV_HOST=<player-ip> STOCK_LAUNCHER=net.oqee.launcher launcher/build-and-install.sh
+TV_HOST=<player-ip> STOCK_LAUNCHER=net.oqee.launcher tvos/build-and-install.sh
 ```
 
 `build-and-install.sh` builds the launcher, starts it, and only then disables OQEE and makes it the
@@ -43,7 +43,7 @@ Afficher toutes les applications > the app > Activer.
 ## Change the dock or its order
 
 Edit `dock_apps` in `launcher/app/src/main/res/values/config.xml` and run
-`launcher/build-and-install.sh` again. OQEE, the Live TV app, is `net.oqee.androidtv`; set it as
+`tvos/build-and-install.sh` again. OQEE, the Live TV app, is `net.oqee.androidtv`; set it as
 `live_tv_package` too. No rebuild is needed if you use a theme instead: put
 `"dock_apps": [...]` in a theme's `config.json` and push it with `tools/theme.sh`. You can also reorder
 from the TV: hold OK on the Paramètres pill.

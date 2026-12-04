@@ -6,7 +6,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/lumio-vision-7/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (disabled by launcher/build-and-install.sh after the
+# Stock launcher: com.google.android.apps.tv.launcherx (disabled by tvos/build-and-install.sh after the
 #   new launcher is confirmed Home). On this build setupwraith re-claims Home (.RecoveryActivity/.MainActivity)
 #   the moment launcherx is off, and the shell cannot disable that component alone (SecurityException), so
 #   setupwraith has to be disabled too (listed below). The active Wi-Fi here was system-owned (OwnerUid 1000),
@@ -16,7 +16,7 @@
 #   owns the network in use, forget and re-join it in Settings. Disabling setupwraith may break Chromecast
 #   (mediashell reads device info from it); re-enable setupwraith to get casting back.
 # With launcherx disabled, Assistant/Gemini results no longer open (Google shows them inside launcherx, #2812):
-#   see docs/TROUBLESHOOTING.md, "Voice search for a song or video", and `stock_home_redirect` in themes/README.md.
+#   see docs/TROUBLESHOOTING.md, "Voice search for a song or video", and the original launcher's `stock_home_redirect`.
 # Live TV / tuner app: com.realtek.tv (set as live_tv_package in config.xml, and hidden from the grid).
 # Netflix (com.netflix.ninja) shipped already disabled on this unit.
 # Remote app buttons (for config.xml app_keys): YouTube 190, Netflix 191, Prime Video 195, TL;DR 200.

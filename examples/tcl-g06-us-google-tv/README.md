@@ -27,7 +27,7 @@ needed. Accept the "Allow USB debugging?" prompt on the TV the first time `tools
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/tcl-g06-us-google-tv/debloat.txt
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/tcl-g06-us-google-tv
 TV_HOST=<tv ip> tools/tv.py 'pm enable com.google.android.apps.tv.launcherx'
 ```

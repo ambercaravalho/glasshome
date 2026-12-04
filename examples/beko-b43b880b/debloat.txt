@@ -22,7 +22,7 @@
 # - Factory packages, never opened: arcelik.factorymenu.hatone, com.mediatek.tv.factory,
 #   mediatek.factorymenu.ui, com.arcelik.tv.rctest.
 #
-# Launcher works: installed with launcher/build-and-install.ps1 (Windows), owns Home also after a reboot;
+# Launcher works: installed with tvos/build-and-install.ps1 (Windows), owns Home also after a reboot;
 # every remote button (Home, Input, Settings, app keys) works without the key services. Screensaver set to
 # com.gathin.tvhome/.ClockDream before backdrop goes.
 #

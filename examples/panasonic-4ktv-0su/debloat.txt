@@ -93,7 +93,7 @@ com.qjy.browser                               # preloaded web browser
 com.tianci.localmedia                         # "Media" tile: plays files from a USB drive
 
 # Stock launcher, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 
 # Kept on purpose: com.smartdevice.livetv / com.mediatek.tvinput / com.mediatek.tv.agent / com.mediatek.network /
 # com.mediatek.hotkey.dispatcher / com.mediatek.OledFuctionService (Live TV, HDMI, remote hotkeys, panel),

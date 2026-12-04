@@ -31,7 +31,7 @@ Everything below was checked on one TV between 2026-10-22 and 2026-10-25.
 
 ## Launcher handover
 
-- The first `launcher/build-and-install.sh` run ended with Home on `setupwraith/.RecoveryActivity`; the script
+- The first `tvos/build-and-install.sh` run ended with Home on `setupwraith/.RecoveryActivity`; the script
   rolled back to launcherx as designed. setupwraith owned the network saved at setup (`dumpsys wifi |
   grep -o 'cname=[^ ]*'`), so the network was forgotten and joined again in Settings first. After disabling
   setupwraith, the second run moved Home to the new launcher.

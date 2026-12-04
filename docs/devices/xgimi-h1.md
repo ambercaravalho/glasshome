@@ -29,7 +29,7 @@ as on the [Whaley WTV55K1](whaley-wtv55k1.md) and the [Skyworth 55G6](skyworth-9
 applied or undone with them. The packages below were not run through `pm hide` one by one; this note maps them, it
 does not report a hidden set.
 
-`launcher/build-and-install.sh` cannot help here either: the reference launcher needs Android 8.0 (minSdk 26).
+`tvos/build-and-install.sh` cannot help here either: the reference launcher needs Android 8.0 (minSdk 26).
 A third-party launcher with minSdk 21, installed with `adb install`, took Home through Android's "Select a Home
 app" chooser ("Always"); the stock launcher stayed enabled as a fallback.
 

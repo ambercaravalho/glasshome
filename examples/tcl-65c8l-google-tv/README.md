@@ -40,7 +40,7 @@ adb connect <tv ip>:5555
 
 Now `tools/*` can reach it with `TV_HOST=<tv ip>`. A reboot closes 5555; pair again. Each `tools/*.sh`
 script has a PowerShell twin (`tools\disable.ps1`, `tools\restore.ps1`, `tools\theme.ps1`,
-`launcher\build-and-install.ps1`) that takes `-TvHost <tv ip>`.
+`tvos\build-and-install.ps1`) that takes `-TvHost <tv ip>`.
 
 ## Forget and re-join Wi-Fi first (Wi-Fi-only sets)
 
@@ -70,7 +70,7 @@ setupwraith can then be disabled. Its HOME components could not be disabled on t
    it, which is why step 1's Wi-Fi/setupwraith handling comes first):
 
    ```
-   TV_HOST=<tv ip> launcher/build-and-install.sh
+   TV_HOST=<tv ip> tvos/build-and-install.sh
    ```
 
 4. Push this folder's [config.json](config.json) (dock, columns, Live TV app, remote-button mappings):
@@ -82,7 +82,7 @@ setupwraith can then be disabled. Its HOME components could not be disabled on t
 5. Turn on the key helper so the remapped buttons work (see the trade-off below):
 
    ```
-   TV_HOST=<tv ip> INPUT_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 launcher/build-and-install.sh
+   TV_HOST=<tv ip> INPUT_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 tvos/build-and-install.sh
    TV_HOST=<tv ip> tools/theme.sh examples/tcl-65c8l-google-tv
    ```
 

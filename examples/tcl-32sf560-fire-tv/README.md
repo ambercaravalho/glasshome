@@ -27,7 +27,7 @@ list; the header of `debloat.txt` names them.
 **Launcher: no.** This is Fire OS, not Google TV. `com.amazon.tv.launcher` claims Home at priority 950 and is a
 protected package, `cmd package set-home-activity` prints Success and changes nothing, and a third-party
 launcher's HOME filter stays at 0 because Fire OS ignores priority from an app it did not sign. So
-`launcher/build-and-install.sh` does not apply here: the stock launcher keeps Home and the hero banner at the
+`tvos/build-and-install.sh` does not apply here: the stock launcher keeps Home and the hero banner at the
 top of it, which is the launcher's own feed. The recommendation rows under that banner are gone once
 `media.recommendations` and `kso.blackbird` are off. Launchers that put themselves *on top* of Amazon's Home
 with an Accessibility service are a fork's job and live in [the showcase](https://github.com/Gathin23/cleanyourtv/blob/main/SHOWCASE.md),

@@ -10,7 +10,7 @@ This is a one-session Home-routing report; the `.2674` package list in
 
 Both `com.google.android.apps.tv.launcherx` and
 `com.google.android.tungsten.setupwraith` stayed enabled. In
-[`config.xml`](../../launcher/app/src/main/res/values/config.xml):
+`config.xml`:
 
 ```xml
 <string name="stock_home_redirect" translatable="false">com.google.android.apps.tv.launcherx</string>
@@ -78,7 +78,7 @@ answered them. The mechanism, and what the four seconds cover, are in
 
 One key stays dead in this configuration: with Google TV off nothing answers the remote's Guide
 (EPG) button, which two owners on the same issue confirmed. The launcher can be given that key in
-`app_keys` ([`themes/README.md`](../../themes/README.md)); it was not tried on this unit.
+`app_keys` (`themes/README.md`); it was not tried on this unit.
 
 HDMI was explicitly untested; casting, voice search and other peripheral paths
 were not individually confirmed during this routing pass. Settings/Wi-Fi became

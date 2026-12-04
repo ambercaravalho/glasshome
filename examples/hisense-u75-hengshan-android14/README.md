@@ -14,7 +14,7 @@ Same trade as the Colombia 65U7ESG note on the GTV12 page: binding `HomeKeyServi
 `com.gathin.tvhome`. Install with:
 
 ```bash
-STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 launcher/build-and-install.sh
+STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/hisense-u75-hengshan-android14
 ```
 

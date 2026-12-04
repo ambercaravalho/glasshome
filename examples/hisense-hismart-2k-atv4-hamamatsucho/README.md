@@ -17,7 +17,7 @@ which has the Home handover notes. Status and what was checked are in the header
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/hisense-hismart-2k-atv4-hamamatsucho/debloat.txt
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/hisense-hismart-2k-atv4-hamamatsucho
 ```
 

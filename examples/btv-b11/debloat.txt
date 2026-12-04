@@ -7,7 +7,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.bb.launcher2 (com.uv.droid.launcher.activity.LauncherActivity). It is not in the
-# install script's known list, so pass STOCK_LAUNCHER=com.bb.launcher2 to launcher/build-and-install.sh.
+# install script's known list, so pass STOCK_LAUNCHER=com.bb.launcher2 to tvos/build-and-install.sh.
 # No tuner and no HDMI input: there is no Live TV package.
 #
 # The firmware updater stays on in this list. On this box the owner had it off: com.bb.ota and

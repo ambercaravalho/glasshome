@@ -14,7 +14,7 @@ contact_links:
     about: Share it in Discussions, where people can upvote and talk it through. A pull request is always welcome too.
   - name: Show what you built
     url: https://github.com/Gathin23/cleanyourtv/discussions/categories/show-and-tell
-    about: Screenshots, themes, forks. Launchers and ports also go in SHOWCASE.md by pull request.
+    about: Screenshots, setups and forks.
   - name: cleanyour.tv
     url: https://cleanyour.tv
     about: The site, with the prompt and the story.

@@ -50,6 +50,6 @@ com.google.android.syncadapters.calendar
 com.google.android.syncadapters.contacts
 com.oceanwing.m1testsample                   # Nebula factory test app
 
-# --- Stock home screen (only after the new launcher is installed: launcher/build-and-install.sh) ---
+# --- Stock home screen (only after the new launcher is installed: tvos/build-and-install.sh) ---
 com.google.android.tvlauncher
 com.google.android.tvrecommendations         # recommendation rows for the stock home

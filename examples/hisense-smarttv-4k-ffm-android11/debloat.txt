@@ -125,7 +125,7 @@
 # - setupwraith owned a WPA3 copy of the SSID the TV was on; the active copy (WPA2) belonged to android.uid.system.
 #   FORCE_SETUPWRAITH=1 deleted only the WPA3 copy, and the TV stayed on Wi-Fi and ADB. Usage & diagnostics was
 #   switched off in Settings first.
-# - With launcherx still enabled, launcher/build-and-install.sh STOCK_LAUNCHER=none ran set-home-activity, which
+# - With launcherx still enabled, tvos/build-and-install.sh STOCK_LAUNCHER=none ran set-home-activity, which
 #   printed Success, and Home still resolved to launcherx: on this set the takeover needs launcherx disabled.
 # - A third-party app can claim HOME too: an old build of a cable operator's app (eu.motv.tv.MainActivity) listed
 #   itself under android.intent.category.HOME. Check cmd package query-activities before the takeover.

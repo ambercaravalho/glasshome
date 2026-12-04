@@ -36,7 +36,7 @@ the apps button run autofocus:
 </string-array>
 ```
 
-then `HOME_KEY_SERVICE=1 launcher/build-and-install.sh` (`-HomeKeyService` on Windows). Pressed on the real
+then `HOME_KEY_SERVICE=1 tvos/build-and-install.sh` (`-HomeKeyService` on Windows). Pressed on the real
 remote, the apps button ran autofocus from Home and from inside an app.
 
 The second unit's owner swapped the buttons instead: Home runs autofocus, and the apps button goes Home, which

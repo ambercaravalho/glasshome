@@ -45,7 +45,7 @@
 #   Wi-Fi network, so the owner forgot the network and joined it again in Settings first; after that every
 #   entry read com.android.tv.settings, and disabling setupwraith kept the projector on Wi-Fi. The APK was
 #   built with tools/docker-build.sh (574,273 B, under the gate) and installed with SKIP_BUILD=1
-#   launcher/build-and-install.sh: launcherx and setupwraith are disabled by that script, not by this list.
+#   tvos/build-and-install.sh: launcherx and setupwraith are disabled by that script, not by this list.
 # - Home resolves to com.gathin.tvhome after the install and after a reboot; at boot FallbackHome, then the
 #   launcher about 5 s later, then com.sdmc.kt's FocusActivity, then Home again.
 # - Remote and theme: the real remote's buttons work without launcherx, and no key-helper service,

@@ -59,5 +59,5 @@ The Settings pill sends the standard `android.settings.SETTINGS` intent. This fi
 offered beside it as **Native settings** in the launcher's menu: add
 `com.skyworth.setting/com.skyworth.setting.module.main.MainProxyActivity` to `settings_fallback_components` in
 `launcher/app/src/main/res/values/config.xml` and build. That list is read from `config.xml` only, never from a
-theme's `config.json` ([`themes/README.md`](../../themes/README.md), Keys table); on API 30 and later the package
+theme's `config.json` (`themes/README.md`, Keys table); on API 30 and later the package
 also has to be in the launcher's `<queries>`, and this set is Android 10, where package visibility does not apply.

@@ -108,7 +108,7 @@ def launcher_to_use(dev, listed, preferred=None):
                  if home_of(c) == preferred and not FALLBACK_HOME_RE.search(c)]
         if not match:
             raise SystemExit(f"{preferred} has no HOME activity on this TV: is the launcher "
-                             f"installed? (launcher/build-and-install.sh)")
+                             f"installed? (tvos/build-and-install.sh)")
         return match[0]
     candidates = [c for c in home_activities(dev)
                   if home_of(c) not in listed and home_of(c) not in NOT_LAUNCHERS
@@ -288,7 +288,7 @@ def fix(dev, listed, back_on, home_drifted, preferred):
         target = launcher_to_use(dev, listed, preferred)
         if not target:
             print("Home: nothing to switch to: the launcher is not installed, or nothing but the "
-                  "packages this list disables answers HOME. Run launcher/build-and-install.sh, "
+                  "packages this list disables answers HOME. Run tvos/build-and-install.sh, "
                   "then check again; nothing was changed on the TV.")
             return 1
         recovery.shell(dev, f"cmd package set-home-activity --user 0 {target}")

@@ -33,7 +33,7 @@ Accept "Allow USB debugging?" on the projector the first time.
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/epson-ef21/debloat.txt
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/epson-ef21
 ```
 

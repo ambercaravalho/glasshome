@@ -238,7 +238,7 @@ class DriftCheckTest(unittest.TestCase):
                 home_activities=[f"{STOCK}/.MainActivity"])
         result = self.run_check("--fix", str(self.list_path))
         self.assertEqual(result.returncode, 1)
-        self.assertIn("launcher/build-and-install.sh", result.stdout)
+        self.assertIn("tvos/build-and-install.sh", result.stdout)
         self.assertNotIn("cmd package set-home-activity", " ".join(self.sent()))
 
     def test_fix_takes_the_launcher_it_is_given(self):
@@ -416,7 +416,7 @@ class DriftCheckTest(unittest.TestCase):
                 home_activities=[FACTORY, f"{STOCK}/.MainActivity"])
         result = self.run_check("--fix", str(self.list_path))
         self.assertEqual(result.returncode, 1)
-        self.assertIn("launcher/build-and-install.sh", result.stdout)
+        self.assertIn("tvos/build-and-install.sh", result.stdout)
         self.assertNotIn("set-home-activity", " ".join(self.sent()))
 
     def test_fix_refuses_a_home_only_a_fallback_can_take(self):
@@ -427,7 +427,7 @@ class DriftCheckTest(unittest.TestCase):
                 home_activities=[f"{STOCK}/.MainActivity", FALLBACK])
         result = self.run_check("--fix", str(self.list_path))
         self.assertEqual(result.returncode, 1)
-        self.assertIn("launcher/build-and-install.sh", result.stdout)
+        self.assertIn("tvos/build-and-install.sh", result.stdout)
         self.assertNotIn("set-home-activity", " ".join(self.sent()))
 
     def test_unreachable_tv_is_not_drift(self):

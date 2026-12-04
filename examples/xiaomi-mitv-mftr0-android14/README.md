@@ -48,7 +48,7 @@ Two things that cost time here:
   tools/tv.py 'am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n com.ts.launcher/com.gathin.tvhome.MainActivity'
   ```
 
-  `launcher/build-and-install.sh` has the same assumption in its start/verify steps (`am force-stop`, the
+  `tvos/build-and-install.sh` has the same assumption in its start/verify steps (`am force-stop`, the
   `am start -n`, the `set-home-activity` line and its `Home now resolves to ...` check all name
   `com.gathin.tvhome`), so on this set the handover was done by hand with the commands above.
 

@@ -4,7 +4,7 @@
 #
 # Apply:    TV_HOST=<tv ip> tools/disable.sh examples/dcolor-gd2/debloat.txt
 # Restore:  TV_HOST=<tv ip> tools/restore.sh examples/dcolor-gd2/debloat.txt com.google.android.apps.tv.launcherx
-# Launcher: INPUT_KEY_SERVICE=1 launcher/build-and-install.sh
+# Launcher: INPUT_KEY_SERVICE=1 tvos/build-and-install.sh
 #
 # Stock launcher: com.google.android.apps.tv.launcherx. Disable it only after the new launcher is Home;
 # disable.sh skips it until another app answers HOME, so run this list again once the launcher is installed.

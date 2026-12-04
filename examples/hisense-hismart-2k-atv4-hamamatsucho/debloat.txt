@@ -3,7 +3,7 @@
 # docs/devices/hisense-hismart-2k-atv4-hamamatsucho.md; the Android 9 sibling on this board is
 # examples/vu-premium-fhd-43-hamamatsucho/.
 # Live TV app: com.mediatek.wwtv.tvcenter. Stock launcher: com.google.android.tvlauncher (not in this list:
-# launcher/build-and-install.sh disables it after the new launcher is Home). setupwraith does not claim HOME
+# tvos/build-and-install.sh disables it after the new launcher is Home). setupwraith does not claim HOME
 # on this firmware and the saved Wi-Fi belongs to android.uid.system, so it is left alone.
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/hisense-hismart-2k-atv4-hamamatsucho/debloat.txt

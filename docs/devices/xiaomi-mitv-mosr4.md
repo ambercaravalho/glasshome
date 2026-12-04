@@ -57,7 +57,7 @@ On that unit the helpers were not tried for 190, because they cost the volume's 
 Catch the keys before they get there:
 
 ```sh
-INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 TV_HOST=<tv ip> launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/xiaomi-mitv-mosr4
 ```
 

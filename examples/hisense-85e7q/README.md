@@ -42,10 +42,10 @@ Three things on this firmware have to be right at once, and only the third is a 
    `com.keylab.speech.view.vidaa/com.ju.secondscreen.HomeActivity` — the JuUI second screen with a
    promo row. Home pressed *after* boot works, so this reads as a timing bug and is not one.
 
-`launcher/build-and-install.sh` takes the stock launcher it replaced in the environment:
+`tvos/build-and-install.sh` takes the stock launcher it replaced in the environment:
 
 ```
-STOCK_LAUNCHER=com.keylab.speech.view.vidaa TV_HOST=<tv ip> launcher/build-and-install.sh
+STOCK_LAUNCHER=com.keylab.speech.view.vidaa TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 The list also disables `com.jamdeo.tv.vod`, the third Home candidate. That is safe here and only

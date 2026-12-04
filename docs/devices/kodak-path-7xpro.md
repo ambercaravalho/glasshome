@@ -27,7 +27,7 @@ theme and focused-card-motion customizations. Those customizations are not part 
 
 The stock Home package was `com.google.android.tvlauncher`. Setting the replacement
 Home activity while stock Home remained enabled printed `Success`, but the resolver
-still selected stock Home. The existing guarded `launcher/build-and-install.sh`
+still selected stock Home. The existing guarded `tvos/build-and-install.sh`
 procedure started the replacement, disabled stock Home and assigned the new Home.
 `com.gathin.tvhome/.MainActivity` was confirmed as the default and returned after reboot.
 Do not treat the command's success message alone as proof of a handover.

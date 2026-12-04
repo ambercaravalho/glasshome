@@ -9,7 +9,7 @@
 #
 # Stock launcher is com.zeasn.oriontv.open.launcher (Zeasn "orion", /system/app/ZeasnLauncher_for_Hardish).
 # It is not in this list: disable it only once a replacement Home is installed
-# (launcher/build-and-install.sh with STOCK_LAUNCHER=com.zeasn.oriontv.open.launcher).
+# (tvos/build-and-install.sh with STOCK_LAUNCHER=com.zeasn.oriontv.open.launcher).
 # com.android.tv.settings and com.realtek.tv.settings both carry a FallbackHome as the last resort.
 #
 # Notes from this TV:

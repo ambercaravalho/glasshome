@@ -8,7 +8,7 @@
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/tcl-43p615/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-43p615/debloat.txt
-# Install the launcher BEFORE disabling the stock launcher (launcher/build-and-install.sh).
+# Install the launcher BEFORE disabling the stock launcher (tvos/build-and-install.sh).
 # Stock launcher: com.google.android.tvlauncher (priority 2). Other HOME claimants are only
 # fallbacks: com.tcl.keycustomfunctionservice/.FallbackHome and com.android.tv.settings
 # FallbackHome; setupwraith does not claim HOME on this build.

@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # read too. The add-ons are read here and not by tests/test_doc_addresses.py: the address those pages
 # show is the reader's own server, given as an example, which says nothing about a MAC address or an
 # account email a pasted log carries.
-FOLDERS = ("examples", "docs", "themes", "addons")
+FOLDERS = ("examples", "docs", "themes", "addons", "tvos")
 SUFFIXES = (".md", ".txt", ".json", ".sh", ".ps1")
 # The Wi-Fi MAC two TCL 50DP660 files record as the symptom of a disable: the same on every set that
 # hits it, so it names no unit.
@@ -172,12 +172,9 @@ class DocIdentifiersTest(unittest.TestCase):
                      "examples/tcl-50dp660/debloat.txt", "docs/devices/tcl-50dp660.txt"):
             self.assertIn(page, read)
         self.assertIn(".sh", SUFFIXES, "a folder's own scripts are read too")
-        # The add-ons: a page here hands out the command that pastes a log into the tree, and the
-        # scripts beside it carry the TV's address in the commands a reader copies.
-        for page in ("addons/tv-inspector/README.md", "addons/wake-app/build-and-install.sh"):
+        # The launcher's install scripts carry the TV's address in the commands a reader copies.
+        for page in ("docs/TROUBLESHOOTING.md", "tvos/build-and-install.sh", "tvos/build-and-install.ps1"):
             self.assertIn(page, read)
-        self.assertGreaterEqual(len([page for page in read if page.startswith("addons/")]), 30,
-                                "every add-on folder's pages and scripts")
 
     def test_an_add_on_page_is_held_to_the_same_rule(self):
         # A stand-in tree: the guard has to reach into addons/, which it did not read before.

@@ -12,7 +12,7 @@
 # com.android.tv.settings' FallbackHome. setupwraith is installed but does not claim HOME, so no
 # RecoveryActivity handover trap. This firmware answers cmd package set-home-activity with Success
 # while still resolving Home to the stock launcher; Home only moves after tvlauncher is disabled
-# (com.gathin.tvhome then answers HOME and survives a reboot - launcher/build-and-install.sh's order
+# (com.gathin.tvhome then answers HOME and survives a reboot - tvos/build-and-install.sh's order
 # covers this, since it disables the stock launcher only once the new one is installed and enabled).
 # Live TV: the inputs and tuners come from com.realtek.dtv, com.realtek.tv.atv, com.realtek.tv.atsc,
 # com.realtek.tv.isdb and com.realtek.tv.passthrough; the source menu is com.realtek.tv.settings.
@@ -111,7 +111,7 @@ com.android.se                                 # Secure Element (eSIM/NFC): noth
 # com.apps.ota                                 # system OTA updater, off on the owner's unit
 # com.apps.authota                             # Auth OTA updater, off on the owner's unit
 
-# Stock launcher and its rows - LAST, only after launcher/build-and-install.sh moved Home.
+# Stock launcher and its rows - LAST, only after tvos/build-and-install.sh moved Home.
 com.google.android.tvrecommendations           # recommendation rows for the stock launcher
 com.google.android.leanbacklauncher.recommendations
 com.google.android.leanbacklauncher            # old launcher, no HOME activity on this build

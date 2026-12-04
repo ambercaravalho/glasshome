@@ -16,7 +16,7 @@
 # not a firmware gate; a normal single APK installs fine.
 #
 # Launcher: the stock home is OQEE (net.oqee.launcher, HOME priority 3). com.stremio.tv.boot also claims
-# HOME (priority 0) when Stremio is installed. Run launcher/build-and-install.sh with
+# HOME (priority 0) when Stremio is installed. Run tvos/build-and-install.sh with
 # STOCK_LAUNCHER=net.oqee.launcher; it disables OQEE after the swap.
 # setupwraith is not a HOME candidate here, but it owns a Wi-Fi network saved during first setup:
 # leave it enabled.

@@ -40,7 +40,7 @@ com.google.android.leanbacklauncher
 com.google.android.leanbacklauncher.recommendations
 ```
 
-`com.google.android.tvlauncher` was disabled by `launcher/build-and-install.sh` after `com.gathin.tvhome` was
+`com.google.android.tvlauncher` was disabled by `tvos/build-and-install.sh` after `com.gathin.tvhome` was
 confirmed as Home.
 
 ## Differences from `debloat.txt` and the first PI.4663 notes

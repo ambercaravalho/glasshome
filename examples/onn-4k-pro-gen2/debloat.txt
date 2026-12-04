@@ -62,7 +62,7 @@ com.google.android.apps.tv.dreamx
 # com.netflix.tokenmanager # Off on this unit by owner's choice; uncomment if you don't use them
 
 # Stock Google TV launcher and setup wizard
-# (launcherx is disabled by launcher/build-and-install.sh once a replacement
+# (launcherx is disabled by tvos/build-and-install.sh once a replacement
 # launcher is installed and verified)
 # com.google.android.apps.tv.launcherx
 com.google.android.tungsten.setupwraith

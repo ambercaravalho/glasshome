@@ -24,7 +24,7 @@ list as its first argument and the stock launcher as its second, so the CVTE T97
 `tools/restore.sh ... com.cvte.tv.launcher.highend` was refused before a single package came back,
 which the reference pattern above never read because there was no `.txt` in the line.
 
-`STOCK_LAUNCHER=<package>` is how `launcher/build-and-install.sh` takes the stock launcher, from the
+`STOCK_LAUNCHER=<package>` is how `tvos/build-and-install.sh` takes the stock launcher, from the
 environment; restore.sh never reads it. The Skyworth SWTV-22AE-FHD page said to pass
 `STOCK_LAUNCHER=` "when restoring", which leaves restore.sh on its default launcher, so a line that
 pairs a restore with that setting has to name the installer it belongs to.
@@ -255,7 +255,7 @@ class RestoreReferencesTest(unittest.TestCase):
         wrong = [(str(path), number) for path, number in stock_setting_for_restore(ROOT)]
         self.assertEqual([], wrong,
                          "these lines set STOCK_LAUNCHER= for a restore without naming "
-                         "launcher/build-and-install.sh; restore.sh takes the launcher as its second "
+                         "tvos/build-and-install.sh; restore.sh takes the launcher as its second "
                          "argument and never reads that setting")
         for script in ("restore.sh", "restore.ps1"):
             text = (ROOT / "tools" / script).read_text(encoding="utf-8")
@@ -422,12 +422,12 @@ class RestoreReferencesTest(unittest.TestCase):
             root = Path(tmp)
             self.write(root, "examples/x/debloat.txt",
                        "# Stock launcher: com.example.home (pass it to restore.sh, and to the installer as\n"
-                       "#   STOCK_LAUNCHER=com.example.home launcher/build-and-install.sh)\n"
+                       "#   STOCK_LAUNCHER=com.example.home tvos/build-and-install.sh)\n"
                        "# Stock launcher: com.example.home (pass it as STOCK_LAUNCHER / to restore.sh).\n"
                        "TV_HOST=<tv ip> RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.example.home make\n"
                        "- When restoring, pass it to `tools/restore.sh` as the second argument; when "
                        "building/installing, pass `STOCK_LAUNCHER=com.example.home` to "
-                       "`launcher/build-and-install.sh`.\n")
+                       "`tvos/build-and-install.sh`.\n")
             self.assertEqual([], stock_setting_for_restore(root))
             self.assertEqual([3, 5], [number for _, number, _, _ in restore_with_stock_setting(root)])
 

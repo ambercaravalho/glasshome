@@ -17,7 +17,7 @@ from a phone still worked with setupwraith kept.
 ## Launcher handover
 
 `set-home-activity` alone does nothing here, because `com.google.android.tvlauncher` outranks any other HOME app.
-`launcher/build-and-install.sh` handles that: it starts the new launcher, then disables the stock one with
+`tvos/build-and-install.sh` handles that: it starts the new launcher, then disables the stock one with
 `pm disable-user --user 0` and confirms Home. After a reboot the TV started straight into
 `com.gathin.tvhome/.MainActivity` (`wm_set_resumed_activity` went from `com.realtek.tv.settings/.FallbackHome` to it).
 It did not start Live TV, so neither `power_on_home` nor `boot_to_live_tv` is needed.
@@ -32,7 +32,7 @@ reads its credentials from setupwraith, and on the second unit phone casting kep
 you cast from a phone:
 
 1. Comment out the setupwraith line in `debloat.txt` before applying it.
-2. After `launcher/build-and-install.sh`, run the same `query-activities` command. If setupwraith is listed,
+2. After `tvos/build-and-install.sh`, run the same `query-activities` command. If setupwraith is listed,
    disable it as the list says (casting then stops after the next reboot).
 
 The second unit's saved Wi-Fi belonged to `android.uid.system`, like the first.
@@ -57,7 +57,7 @@ A KD-65X750H (US/Canada) on the same product `BRAVIA_VU1_UC` and build `366.6043
 22 October 2026 and lived with for 8 days, with nothing re-enabled. It applied part of `debloat.txt`. It kept
 Assistant, the Ambient screensaver, TTS, `tvrecommendations`, setupwraith, calendar storage, the gallery, the
 HTML viewer and the live wallpaper picker, and added Play Games and Sony's Play auto-installs config (now in the
-list) plus YouTube Music and Disney+ (commented out, the owner's choice). `launcher/build-and-install.sh`
+list) plus YouTube Music and Disney+ (commented out, the owner's choice). `tvos/build-and-install.sh`
 disabled the stock launcher after the new one owned Home, and a reboot kept everything as it was.
 
 - **setupwraith** again claimed no HOME with tvlauncher disabled. It owns one saved Wi-Fi network on this unit,

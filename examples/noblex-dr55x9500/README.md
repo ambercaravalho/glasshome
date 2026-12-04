@@ -37,7 +37,7 @@ keycode, not scancode:
 | YouTube | 291 | 0x0c00ab | works |
 
 `config.json` here sets the gear (`settings_key_keycodes` `[83]`), which needs `HOME_KEY_SERVICE=1` on
-`launcher/build-and-install.sh`. The tested set also remapped the others with `app_keys` and
+`tvos/build-and-install.sh`. The tested set also remapped the others with `app_keys` and
 `INPUT_KEY_SERVICE=1`: `284:input:com.mediatek.tvinput/.hdmi.HDMIInputService/HW5` (HDMI 2), `288` and
 `191`/`409` to other apps, and `178:com.gathin.tvhome/.InputsRequestActivity` with `handle_view_inputs`
 true for the launcher's Inputs menu, keeping the vendor picker on

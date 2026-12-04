@@ -17,7 +17,7 @@
 # debugging both off and the TV restarted; it only refused connections (tools/adb-closed.py) after the
 # Developer options switch itself was turned off and the TV restarted again.
 #
-# Home: launcher/build-and-install.sh rolled the first handover back because setupwraith's RecoveryActivity took
+# Home: tvos/build-and-install.sh rolled the first handover back because setupwraith's RecoveryActivity took
 # Home, as on the Sharp kaitak set. The handover held once setupwraith was disabled. tools/disable.sh skipped
 # setupwraith because `dumpsys wifi` showed no saved networks to check (Wi-Fi off, `cmd wifi list-networks`
 # answered "No networks"), so it was disabled with FORCE_SETUPWRAITH=1 with the owner's agreement. On a set that

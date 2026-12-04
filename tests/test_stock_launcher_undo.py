@@ -18,7 +18,7 @@ line names as the stock launcher (`Stock launcher:`, `Stock launcher is`, `Stock
 the packages the file's restore commands pass. A named stock launcher that the list disables has to be
 one of those passed packages; `com.google.android.tvlauncher` is exempt because it is the default.
 
-A list can also leave the stock launcher off its active lines and let `launcher/build-and-install.sh`
+A list can also leave the stock launcher off its active lines and let `tvos/build-and-install.sh`
 disable it once the new launcher owns Home. That counts as disabling it when the line naming it says so
 (`build-and-install.sh disables it`), or when the list hands the package to the installer as
 `STOCK_LAUNCHER=<package>`, the setting the installer disables. A line can also name the package
@@ -42,12 +42,12 @@ PACKAGE_RE = re.compile(PACKAGE)
 STOCK_CLAIM = re.compile(
     r"(?i)stock\s+(?:launcher|home)(?!'s)\s*(?:package)?\s*(?::|is|=)\s*(" + PACKAGE + r")")
 STOCK_ENV = re.compile(r"STOCK_LAUNCHER\s*[=:]\s*(" + PACKAGE + r")")
-# A line that says the install script disables the stock launcher it names: `launcher/build-and-install.sh
+# A line that says the install script disables the stock launcher it names: `tvos/build-and-install.sh
 # disables it`, `(build-and-install.sh disables it when the launcher takes Home)`. "never disables",
 # "does not disable" and "it would disable" are not it.
 INSTALL_DISABLES = re.compile(
     r"(?i)build-and-install(?:\.sh|\.ps1)?\b(?:(?!\bnever\b)[^.])*\bdisables\b")
-# The same, with the package it disables named: `launcher/build-and-install.sh disables launcherx
+# The same, with the package it disables named: `tvos/build-and-install.sh disables launcherx
 # itself`, `(build-and-install disables com.google.android.tvlauncher itself)`.
 INSTALL_DISABLES_NAMED = re.compile(
     r"(?i)build-and-install(?:\.sh|\.ps1)?\b(?:(?!\bnever\b)[^.])*\bdisables\s+(launcherx\b|"
@@ -114,7 +114,7 @@ def restore_invocations(text):
 
 
 def install_disables(text):
-    """The packages the list says launcher/build-and-install.sh disables, mapped to the lines that say so.
+    """The packages the list says tvos/build-and-install.sh disables, mapped to the lines that say so.
 
     A package the line names as the stock launcher counts, a package the line says the installer
     disables by name (`disables launcherx`), and every `STOCK_LAUNCHER=<package>`: that is the package
@@ -152,13 +152,13 @@ def undo_problems(text):
         if package in active:
             how = "the list disables it"
         elif package in installer:
-            how = f"launcher/build-and-install.sh disables it (line {installer[package][0]})"
+            how = f"tvos/build-and-install.sh disables it (line {installer[package][0]})"
         else:
             continue
         if package in claims:
             said = f"line {claims[package][0]} calls {package} the stock launcher and {how}"
         else:
-            said = f"line {installer[package][0]} says launcher/build-and-install.sh disables {package}"
+            said = f"line {installer[package][0]} says tvos/build-and-install.sh disables {package}"
         problems.append(
             f"{said}, but the restore command in this file does not pass it (restore.sh falls back "
             f"to {DEFAULT_STOCK}, which this set does not ship)")
@@ -263,7 +263,7 @@ class StockLauncherUndoTest(unittest.TestCase):
 
     def test_the_sentence_after_the_claim_counts(self):
         text = (
-            "# - The stock home is com.google.android.apps.tv.launcherx. launcher/build-and-install.sh disables it.\n"
+            "# - The stock home is com.google.android.apps.tv.launcherx. tvos/build-and-install.sh disables it.\n"
             "# Undo:    TV_HOST=<box ip> tools/restore.sh examples/x/debloat.txt\n"
         )
         self.assertEqual(1, len(undo_problems(text)))
@@ -271,8 +271,8 @@ class StockLauncherUndoTest(unittest.TestCase):
     def test_stock_launcher_in_the_environment_is_what_the_installer_disables(self):
         text = (
             "# Undo:    TV_HOST=<tv ip> tools/restore.sh examples/x/debloat.txt\n"
-            "# Stock launcher: com.jamdeo.tv.vod (JuUI). launcher/build-and-install.sh does not know that name:\n"
-            "#   TV_HOST=<tv ip> HOME_KEY_SERVICE=1 STOCK_LAUNCHER=com.jamdeo.tv.vod launcher/build-and-install.sh\n"
+            "# Stock launcher: com.jamdeo.tv.vod (JuUI). tvos/build-and-install.sh does not know that name:\n"
+            "#   TV_HOST=<tv ip> HOME_KEY_SERVICE=1 STOCK_LAUNCHER=com.jamdeo.tv.vod tvos/build-and-install.sh\n"
         )
         self.assertEqual({"com.jamdeo.tv.vod": [3]}, install_disables(text))
         self.assertEqual(1, len(undo_problems(text)))
@@ -284,14 +284,14 @@ class StockLauncherUndoTest(unittest.TestCase):
         text = (
             "# Undo:    TV_HOST=<tv ip> tools/restore.sh examples/x/debloat.txt\n"
             "com.google.android.feedback\n"
-            "# Batch 5 - with the launcher in this repo installed (launcher/build-and-install.sh disables launcherx)\n"
+            "# Batch 5 - with the launcher in this repo installed (tvos/build-and-install.sh disables launcherx)\n"
             "com.google.android.tungsten.setupwraith\n"
         )
         self.assertEqual({}, stock_claims(text))
         self.assertEqual({"com.google.android.apps.tv.launcherx": [3]}, install_disables(text))
         problems = undo_problems(text)
         self.assertEqual(1, len(problems))
-        self.assertIn("line 3 says launcher/build-and-install.sh disables "
+        self.assertIn("line 3 says tvos/build-and-install.sh disables "
                       "com.google.android.apps.tv.launcherx", problems[0])
         passed = text.replace("debloat.txt\n", "debloat.txt com.google.android.apps.tv.launcherx\n")
         self.assertEqual([], undo_problems(passed))
@@ -306,22 +306,22 @@ class StockLauncherUndoTest(unittest.TestCase):
         text = (
             "# Undo:    TV_HOST=<tv ip> tools/restore.sh examples/x/debloat.txt\n"
             "# Stock launcher is cn.zeasn.launcher.vstoresubclient.toptech (Zeasn). It is not in this list: disable it only\n"
-            "# once a replacement Home is installed (launcher/build-and-install.sh with STOCK_LAUNCHER=<that package>).\n"
+            "# once a replacement Home is installed (tvos/build-and-install.sh with STOCK_LAUNCHER=<that package>).\n"
         )
         self.assertEqual({"cn.zeasn.launcher.vstoresubclient.toptech": [3]}, install_disables(text))
         problems = undo_problems(text)
         self.assertEqual(1, len(problems))
         self.assertIn("line 2 calls cn.zeasn.launcher.vstoresubclient.toptech the stock launcher and "
-                      "launcher/build-and-install.sh disables it (line 3)", problems[0])
+                      "tvos/build-and-install.sh disables it (line 3)", problems[0])
         passed = text.replace("debloat.txt\n", "debloat.txt cn.zeasn.launcher.vstoresubclient.toptech\n")
         self.assertEqual([], undo_problems(passed))
         nothing_named = text.splitlines(True)[2]
         self.assertEqual({}, install_disables(nothing_named))
 
     def test_an_installer_that_leaves_it_alone_needs_nothing(self):
-        for note in ("launcher/build-and-install.sh never disables it here",
-                     "launcher/build-and-install.sh never disables launcherx here",
-                     "launcher/build-and-install.sh does not disable it",
+        for note in ("tvos/build-and-install.sh never disables it here",
+                     "tvos/build-and-install.sh never disables launcherx here",
+                     "tvos/build-and-install.sh does not disable it",
                      "do not run build-and-install.sh with its defaults: it would disable it"):
             with self.subTest(note=note):
                 text = (

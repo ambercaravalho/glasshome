@@ -12,7 +12,7 @@
 # day of use (Netflix, YouTube, Prime Video) with nothing re-enabled: shorter than the multi-day soak this
 # folder's debloat.txt has.
 #
-# Stock launcher is com.zeasn.oriontv.open.launcher, left out of this list: launcher/build-and-install.sh
+# Stock launcher is com.zeasn.oriontv.open.launcher, left out of this list: tvos/build-and-install.sh
 # with STOCK_LAUNCHER=com.zeasn.oriontv.open.launcher disabled it once the new Home was confirmed.
 # com.hikeen.setupwizard also claims HOME; it is disabled below, after first setup.
 #

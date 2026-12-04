@@ -4,7 +4,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/sharp-32gf3265e/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (pass it as STOCK_LAUNCHER; launcher/build-and-install.sh
+# Stock launcher: com.google.android.apps.tv.launcherx (pass it as STOCK_LAUNCHER; tvos/build-and-install.sh
 # disables it once the new launcher owns Home). Live TV and inputs: com.mediatek.wwtv.tvcenter.
 #
 # Kept on purpose: the HDMI/tuner stack (com.mediatek.tvinput, com.mediatek.tv.service, com.mediatek.wwtv.*),
@@ -58,5 +58,5 @@ com.google.android.marvin.talkback
 # Google TV setup wizard - disable only after the new launcher is Home
 com.google.android.tungsten.setupwraith
 
-# Stock Google TV launcher, disabled by launcher/build-and-install.sh once com.gathin.tvhome owns Home
+# Stock Google TV launcher, disabled by tvos/build-and-install.sh once com.gathin.tvhome owns Home
 com.google.android.apps.tv.launcherx

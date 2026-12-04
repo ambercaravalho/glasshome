@@ -19,7 +19,7 @@
 # - com.arcelik.ChannelEditor: TV channel management.
 # - Factory packages, never opened: arcelik.factorymenu.hatone, com.mediatek.tv.factory, mediatek.factorymenu.ui.
 #
-# Launcher works: installed with launcher/build-and-install.sh, owns Home (mFocusedApp) also after reboot;
+# Launcher works: installed with tvos/build-and-install.sh, owns Home (mFocusedApp) also after reboot;
 # every remote button (Home, Input, Settings, app keys) works without extra key services. Screensaver set to
 # com.gathin.tvhome/.ClockDream before backdrop goes.
 #

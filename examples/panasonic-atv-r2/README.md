@@ -20,7 +20,7 @@ HDMI and the tuner both play inside `com.android.tv`, so `power_on_home` covers 
 Home-button helper:
 
 ```bash
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 ```
 
 With that, the next boot showed Live TV for about four seconds before Home came back, and the helper was still

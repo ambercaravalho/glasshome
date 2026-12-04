@@ -50,7 +50,7 @@ from the cleanup batches. TalkBack was already disabled before cleanup.
 ## Launcher and power-on behavior
 
 The unchanged reference launcher 3.3 built and installed successfully. The stock
-launcher was disabled only through `launcher/build-and-install.ps1` after the new
+launcher was disabled only through `tvos/build-and-install.ps1` after the new
 Home started. The resolved Home and focused activity were checked, including
 after reboot. Aurora was applied through `tools/theme.ps1`, with a local copy of
 its configuration; the personal dock and wallpaper copies are not shared here.
@@ -69,7 +69,7 @@ restores the last source even while the reference launcher owns Home.
 }
 ```
 
-Enable the helper with `-HomeKeyService` on `launcher/build-and-install.ps1`
+Enable the helper with `-HomeKeyService` on `tvos/build-and-install.ps1`
 (`HOME_KEY_SERVICE=1` with the shell twin), and merge the options into the local
 theme before applying it. No launcher source change is needed.
 

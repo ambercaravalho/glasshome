@@ -25,7 +25,7 @@ of this family with nothing disabled.
 
 Without a helper, the TV opens Live TV (`com.mediatek.wwtv.tvcenter`) at every power-on, even with the
 reference launcher as Home. The fix is the launcher's key helper, enabled with `-HomeKeyService` on
-`launcher/build-and-install.ps1` (`HOME_KEY_SERVICE=1` with the shell twin), and these options, which
+`tvos/build-and-install.ps1` (`HOME_KEY_SERVICE=1` with the shell twin), and these options, which
 are in `config.json` in this folder and can be pushed with `tools/theme.ps1`:
 
 ```json

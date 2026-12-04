@@ -34,7 +34,7 @@ The counts are the card's alt text ("N TV models · B brands · L languages · "
 feature row and STATS in tools/readme_stats.py. Exit codes: 0 up to date (or written), 1 out of date
 (--check), or a count moved and --font could not draw one of the pictures (the tables are written; the
 picture is not - redraw it before committing). --font draws with the checkout's venv - tools/venv/bin/python
-when that venv has Pillow, tools/venv/Scripts/python.exe on Windows - the interpreter docs/workflows/press.md
+when that venv has Pillow, tools/venv/Scripts/python.exe on Windows - the interpreter tools/requirements-perf.txt
 installs Pillow into and the one the two card scripts' own usage lines name; a checkout with no such venv - or
 one whose venv interpreter cannot be started at all - uses the Python that ran this script, and an interpreter
 that starts for the Pillow probe but not for the picture is reported as a picture that was not drawn, not as a
@@ -225,7 +225,7 @@ def brand_lines(entries):
 
 def languages(root):
     """English plus every translated strings.xml of the launcher."""
-    return len(list((root / "launcher/app/src/main/res").glob("values-*/strings.xml"))) + 1
+    return len(list((root / "tvos/app/src/main/res").glob("values-*/strings.xml"))) + 1
 
 
 def has_markers(text, name):
@@ -567,8 +567,8 @@ def venv_python(root):
 def card_python(root):
     """The interpreter the two card scripts are run with, as a path: the checkout's venv when it has Pillow.
 
-    The scripts need Pillow, and requirements.txt has none: docs/workflows/press.md installs
-    requirements-perf.txt into tools/venv, which is the interpreter both scripts' own usage lines name
+    The scripts need Pillow, and requirements.txt has none: requirements-perf.txt installs it
+    into tools/venv, which is the interpreter both scripts' own usage lines name
     (`tools/venv/bin/python -I tools/readme_stats.py ...`, or `tools/venv/Scripts/python.exe` on Windows -
     see venv_python()). sys.executable is whatever ran this script, and the run this script asks for in its own
     messages - and CI's, and docs/workflows/tv-list.md's - is
@@ -605,7 +605,7 @@ def redraw(root, font):
 
     This is the one place the script starts two other programs, and each of them answers a font that is not
     Fredoka's variable TTF - the Google Fonts zip renamed, a static single-weight file beside it - or a venv
-    without Pillow (requirements.txt has none; docs/workflows/press.md installs requirements-perf.txt) with
+    without Pillow (requirements.txt has none; requirements-perf.txt installs it) with
     its own line and exit 1. With check=True that line was then followed by a CalledProcessError traceback
     that named the font path as a command, after the tables had already been rewritten: a run that read like
     "nothing was drawn" had changed two files, and the pictures it promised were not there. An interpreter

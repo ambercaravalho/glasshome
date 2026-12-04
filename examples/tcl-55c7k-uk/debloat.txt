@@ -94,7 +94,7 @@ com.tcl.t_solo                         # T-Solo "listen alone" (Bluetooth headph
 # Forget and re-join the Wi-Fi first if setupwraith owns it (disable.sh checks).
 com.google.android.tungsten.setupwraith
 
-# launcherx is disabled by launcher/build-and-install.sh. Switch screensaver_components to
+# launcherx is disabled by tvos/build-and-install.sh. Switch screensaver_components to
 # com.gathin.tvhome/.ClockDream before disabling dreamx.
 # com.google.android.apps.tv.launcherx
 com.google.android.apps.tv.dreamx      # Google ambient screensaver (promos); screensaver set to ClockDream first

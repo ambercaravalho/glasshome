@@ -62,7 +62,7 @@ com.google.android.backdrop
 # Stock home recommendation rows. Disable only after the new launcher owns Home.
 com.google.android.tvrecommendations
 
-# Stock launcher: launcher/build-and-install.sh disables it after Home has moved.
+# Stock launcher: tvos/build-and-install.sh disables it after Home has moved.
 # com.google.android.tvlauncher
 
 # Setup wizard. Owns a saved Wi-Fi network on this unit; see the header.

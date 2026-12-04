@@ -4,7 +4,7 @@
 #   Every active line below applied cleanly there; its own extras are in the commented section at the end.
 # Live TV app: com.mitv.livetv (set it as live_tv_package and hide it in launcher config.xml).
 # Stock launcher: com.google.android.apps.tv.launcherx (pass it to restore.sh and build-and-install.sh:
-#   STOCK_LAUNCHER=com.google.android.apps.tv.launcherx launcher/build-and-install.sh).
+#   STOCK_LAUNCHER=com.google.android.apps.tv.launcherx tvos/build-and-install.sh).
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/xiaomi-tv-a-pro-2026/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/xiaomi-tv-a-pro-2026/debloat.txt com.google.android.apps.tv.launcherx

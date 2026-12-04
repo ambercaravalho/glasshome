@@ -55,10 +55,10 @@ Apply in small batches, with a screenshot between them (`tools/tv.py --screensho
 2. Set the clock screensaver, then run the full list again so setupwraith and dreamx go:
    `tools/tv.py 'settings put secure screensaver_components com.gathin.tvhome/.ClockDream'`.
 3. Build and install the launcher. It disables launcherx once it owns Home:
-   `launcher/build-and-install.sh` (or `.ps1`).
+   `tvos/build-and-install.sh` (or `.ps1`).
 4. Push this folder's [config.json](config.json): `tools/theme.sh examples/tcl-65qm8l-google-tv`.
 5. For the remapped buttons and power-on Home, install with both helpers:
-   `INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 launcher/build-and-install.sh`
+   `INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 tvos/build-and-install.sh`
    (`-InputKeyService -HomeKeyService -RestoreKeyServices` on Windows), then push the config again.
 
 ## Remote buttons

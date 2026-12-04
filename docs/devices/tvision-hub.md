@@ -56,7 +56,7 @@ mFocusedApp` after the takeover instead of trusting the installer's success line
 
 - **ADB did not connect until the hub was restarted.** Nothing on the host side changed; the same
   `adb connect` worked after the reboot.
-- **The first build run hung at the TV-connect step of `launcher/build-and-install.sh`.** An
+- **The first build run hung at the TV-connect step of `tvos/build-and-install.sh`.** An
   `adb disconnect` followed by a re-run finished normally. If the build script stalls on an Amlogic
   dongle, disconnect and reconnect before reading it as a build failure.
 

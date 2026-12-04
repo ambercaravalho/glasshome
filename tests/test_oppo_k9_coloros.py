@@ -20,9 +20,9 @@ LIST = ROOT / "examples" / "oppo-k9-55-oppocnm632" / "debloat.txt"
 EXTRA = ROOT / "examples" / "oppo-k9-55-oppocnm632" / "debloat-extra.txt"
 TV_JSON = ROOT / "examples" / "oppo-k9-55-oppocnm632" / "tv.json"
 INDEX = ROOT / "examples" / "README.md"
-MANIFEST = ROOT / "launcher" / "app" / "src" / "main" / "AndroidManifest.xml"
-INSTALL_SH = ROOT / "launcher" / "build-and-install.sh"
-INSTALL_PS1 = ROOT / "launcher" / "build-and-install.ps1"
+MANIFEST = ROOT / "tvos" / "app" / "src" / "main" / "AndroidManifest.xml"
+INSTALL_SH = ROOT / "tvos" / "build-and-install.sh"
+INSTALL_PS1 = ROOT / "tvos" / "build-and-install.ps1"
 TROUBLESHOOTING = ROOT / "docs" / "TROUBLESHOOTING.md"
 
 MODERN_HOME = "com.heytap.tv.launcher.category.MODERN_HOME"
@@ -55,7 +55,7 @@ class OppoK9ColorOsTest(unittest.TestCase):
             self.assertIn(package, text)
         self.assertIn("examples/oppo-k9-55-oppocnm632/debloat.txt", text)
         self.assertIn("do not build over it", text.lower())
-        self.assertIn("do not run `launcher/build-and-install.sh`", text.lower())
+        self.assertIn("do not run `tvos/build-and-install.sh`", text.lower())
 
     def test_the_stock_home_is_not_disabled(self):
         self.assertNotIn(STOCK, active_packages(LIST))

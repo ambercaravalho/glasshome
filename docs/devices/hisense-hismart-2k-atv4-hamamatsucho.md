@@ -76,7 +76,7 @@ with `TVINPUT_ALLOW=1` after that manual check.
 
 Before the handover, Home was `com.google.android.tvlauncher/.MainActivity`, and an owner-installed
 `com.spocky.projengmenu` (Projeng Menu) also claimed HOME, so three packages held the category
-alongside `com.android.tv.settings`. `launcher/build-and-install.sh` (built from source,
+alongside `com.android.tv.settings`. `tvos/build-and-install.sh` (built from source,
 `INPUT_KEY_SERVICE=1`) succeeded in one run: the new launcher started (`Status: ok`),
 `pm disable-user --user 0 com.google.android.tvlauncher` ran, and Home resolved to
 `com.gathin.tvhome/.MainActivity`. After the cold reboot Home still resolved there, all eight

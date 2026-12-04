@@ -11,7 +11,7 @@ Run these from the repository root:
 
 ```bash
 TV_HOST=<tv ip> tools/disable.sh examples/sharp-32gf3265e/debloat.txt
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 INPUT_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 INPUT_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/sharp-32gf3265e
 ```
 

@@ -14,7 +14,7 @@
 # (cmd wifi forget-network) before setupwraith was disabled. The network in use belonged to android.uid.system.
 #
 # Tested on 31 October 2026 on one set, over several reboots, with the real remote. Same-day test, not a multi-day soak.
-# Order used: the whole list while launcherx still owned Home, then launcher/build-and-install.sh.
+# Order used: the whole list while launcherx still owned Home, then tvos/build-and-install.sh.
 # com.netflix.ninja comes back enabled at every boot, so it is commented out below. com.haier.gamingbar was left alone:
 # it came back at every boot on the AQUA set.
 #

@@ -10,7 +10,7 @@
 # Applied in the four groups below with ~15 s wait and a reboot after each (as the Hisense FFM list
 # advises): normal boot every time, HDMI 1-3, AV and the tuner still listed by the TV input framework.
 # Stock launcher: com.google.android.tvlauncher (the default in restore.sh). It is not in this list:
-# launcher/build-and-install.sh disables it after the new launcher is running. The stock home shows a
+# tvos/build-and-install.sh disables it after the new launcher is running. The stock home shows a
 # full-width "Sponsored" banner and a sponsored row, which only goes away with the launcher swap.
 #
 # Keep: com.mediatek.* (Live TV, HDMI, hotkeys, factory), com.hisense.tv.hitvinput (the HDMI/AV/tuner

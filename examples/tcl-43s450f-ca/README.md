@@ -22,7 +22,7 @@ Seven packages are protected (`Cannot disable a protected package`), the same se
 device.metrics, device.logmanager, device.crashmanager, diode, usagestats.proxy, ftvads.deeplinking, tv.csapp.
 
 **Launcher: no.** This is Fire OS, not Google TV. `com.amazon.tv.launcher` owns Home at priority 950 and is a
-protected package, so `launcher/build-and-install.sh` does not apply. The hero banner at the top of Home is
+protected package, so `tvos/build-and-install.sh` does not apply. The hero banner at the top of Home is
 the launcher's own feed and stays; the recommendation rows under it are gone once `media.recommendations`
 and `kso.blackbird` are off.
 

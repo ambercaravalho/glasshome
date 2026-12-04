@@ -69,7 +69,7 @@ lists ports whose rows do nothing. It switches when the intent names
 `com.cvte.tv.androidsetting/.TvSettingActivity` and carries the input's id as the int extra
 `MTK_EXTRA_INPUT_ID`.
 
-The launcher's own vendor route - `input_sources` in [`themes/README.md`](../../themes/README.md) -
+The launcher's own vendor route - `input_sources` in `themes/README.md` -
 sends the configured `input_action` with the source number as an int extra named `input`
 (`MainActivity.openInput`), which is not what this app answers, so that route needs the fork's change
 on this set. With it, the Inputs menu lists HDMI 1 to 3 as `HW4` to `HW6`, and all three switch with a

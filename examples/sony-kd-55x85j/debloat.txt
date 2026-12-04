@@ -71,4 +71,4 @@ com.sony.dtv.gestureapp
 # Home: only after the new launcher is installed
 com.google.android.tungsten.setupwraith        # its RecoveryActivity claims HOME
 com.google.android.apps.tv.dreamx              # Ambient screensaver; point screensaver_components at ClockDream first
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

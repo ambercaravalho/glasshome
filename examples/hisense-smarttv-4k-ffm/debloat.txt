@@ -30,7 +30,7 @@
 # handle_view_inputs in config.json in this folder (TV_HOST=<tv ip> tools/theme.sh
 # examples/hisense-smarttv-4k-ffm), with INPUT_KEY_SERVICE=1 at install.
 # setupwraith (com.google.android.tungsten.setupwraith) owns the Wi-Fi saved at setup but does not
-# claim HOME on this firmware, so it stays enabled; launcher/build-and-install.sh worked unchanged.
+# claim HOME on this firmware, so it stays enabled; tvos/build-and-install.sh worked unchanged.
 #
 # Keep: com.mediatek.* (including com.mediatek.wwtv.tvcenter, the Live TV and HDMI app),
 # com.hisense.tv.hitvinput, com.hisense.tv.smartservice, com.vidaa.persistent.service,

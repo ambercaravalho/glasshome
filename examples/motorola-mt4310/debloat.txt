@@ -4,7 +4,7 @@
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/motorola-mt4310/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/motorola-mt4310/debloat.txt com.google.android.tvlauncher
-# Launcher: TV_HOST=<tv ip> launcher/build-and-install.sh, then tools/theme.sh examples/motorola-mt4310/theme
+# Launcher: TV_HOST=<tv ip> tvos/build-and-install.sh, then tools/theme.sh examples/motorola-mt4310/theme
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Status: disabled in batches on one TV on 2026-10-21 with a Home screenshot after each, then launcher/ installed

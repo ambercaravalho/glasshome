@@ -44,10 +44,10 @@ packages at boot the way the Google TV R4G note describes for a related platform
 and again after a cold boot.
 
 ```bash
-HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 ```
 
-(Windows: `launcher\build-and-install.ps1 -TvHost <tv ip> -HomeKeyService`.) `HomeKeyService` is kept
+(Windows: `tvos\build-and-install.ps1 -TvHost <tv ip> -HomeKeyService`.) `HomeKeyService` is kept
 on for the Home button's long-press fallback and the Settings/Input key-mapping hooks, even though no
 redirect or key remapping is actually used on this unit.
 
@@ -72,7 +72,7 @@ normally, and `tile_menu`'s Move still works (hold OK, arrow keys carry the tile
 ### Bluetooth Connect add-on (optional, personal choice)
 
 The launcher has no built-in Bluetooth pill. On the tested unit the
-[Bluetooth Connect](../../addons/bluetooth-connect/) add-on (`com.gathin.btconnect`) was installed
+Bluetooth Connect add-on (`com.gathin.btconnect`) was installed
 as a personal convenience, purely by the owner's own choice and not part of the debloat or launcher
 steps above: it lists paired speakers with their connection state, and OK connects or disconnects.
 Skip this section entirely if you have no need for it; nothing else in this list or `config.json`

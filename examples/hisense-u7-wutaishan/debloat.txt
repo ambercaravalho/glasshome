@@ -21,7 +21,7 @@
 # ADB: USB debugging alone leaves port 5555 closed on this set. Use Wireless debugging with a pairing code
 # (tools/native-adb.md). It turns itself off on every reboot or Wi-Fi drop and comes back on a new port.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx. launcher/build-and-install.sh disables it.
+# Stock launcher: com.google.android.apps.tv.launcherx. tvos/build-and-install.sh disables it.
 # Live TV app: com.vt.tv.tvcenter (also plays HDMI); config.json sets it as live_tv_package.
 # setupwraith (last line) owned the saved Wi-Fi network here. Forget the network and join it again in Settings
 # first, check `dumpsys wifi | grep -o 'cname=[^ ]*'` shows android.uid.system:1000, then apply with

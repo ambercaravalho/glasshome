@@ -35,7 +35,7 @@ tools/venv/bin/python -I tools/tv.py --probe
 tools/venv/bin/python -I tools/tv.py 'pm list packages'
 
 # install the launcher first, so the TV always has a Home app
-launcher/build-and-install.sh
+tvos/build-and-install.sh
 
 # apply the cleanup (run it again if the stock launcher entry was skipped)
 tools/disable.sh examples/panavox-google-tv/debloat.txt

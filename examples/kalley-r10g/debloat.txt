@@ -24,8 +24,8 @@
 #   - set stock_home_redirect to com.google.android.apps.tv.launcherx (config.xml or a theme), so the
 #     stock home is sent straight back to the new launcher;
 #   - install with the key helpers and without disabling the stock launcher:
-#       STOCK_LAUNCHER=none INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 launcher/build-and-install.sh
-#       (Windows: launcher\build-and-install.ps1 -StockLauncher none -InputKeyService -HomeKeyService)
+#       STOCK_LAUNCHER=none INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 tvos/build-and-install.sh
+#       (Windows: tvos\build-and-install.ps1 -StockLauncher none -InputKeyService -HomeKeyService)
 #     The installer stops at its Home check in this mode, since Home still resolves to launcherx: enable
 #     HomeKeyService and InputKeyService by hand afterwards (Settings > Accessibility). Without the helpers
 #     Home goes back to launcherx; set-home-activity does not hold on this build.

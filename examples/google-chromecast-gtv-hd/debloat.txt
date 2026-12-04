@@ -31,7 +31,7 @@
 #   the system-owned entry, so FORCE_SETUPWRAITH=1 then deletes only the wizard's unused copy. Verified
 #   on a second boreal unit, 2026-10-23.
 # - setupwraith has to go before the launcher can own Home, as on the 4K: launcherx is HOME priority 2,
-#   setupwraith/.RecoveryActivity priority 1. launcher/build-and-install.ps1 then switched Home on the
+#   setupwraith/.RecoveryActivity priority 1. tvos/build-and-install.ps1 then switched Home on the
 #   first try.
 # - WARNING: disabling setupwraith breaks casting from phones ("Untrusted device ... couldn't be
 #   verified"). setupwraith hosts the CastInfoProvider the Cast receiver (mediashell) loads its factory
@@ -104,7 +104,7 @@ com.google.android.marvin.talkback              # re-enable if you need the scre
 com.google.android.apps.tv.dreamx
 com.google.android.backdrop
 
-# Stock home. launcher/build-and-install.sh disables launcherx itself once the new launcher is installed
+# Stock home. tvos/build-and-install.sh disables launcherx itself once the new launcher is installed
 # and verified, and restore.sh re-enables it; setupwraith has to go too (see quirks: fix Wi-Fi ownership
 # first, and it breaks casting), so it stays in the list for restore.sh to bring back.
 # com.google.android.apps.tv.launcherx

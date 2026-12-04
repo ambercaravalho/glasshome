@@ -24,7 +24,7 @@ package lines onto this unit.
 
 Home on this unit was `com.google.android.tvlauncher/.MainActivity`. The first install used
 `STOCK_LAUNCHER=none`, and Home kept resolving to `com.google.android.tvlauncher/.MainActivity` after it -
-which is what that mode is for: [`launcher/build-and-install.sh`](../../launcher/build-and-install.sh)
+which is what that mode is for: [`tvos/build-and-install.sh`](../../tvos/build-and-install.sh)
 leaves the stock launcher as Home there, so its remote-key launches keep working (the
 `stock_home_redirect` behaviour of #1274). It is not a sign that the install went wrong.
 

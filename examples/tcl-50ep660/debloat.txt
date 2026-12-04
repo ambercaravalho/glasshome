@@ -4,7 +4,7 @@
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/tcl-50ep660/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-50ep660/debloat.txt
-# Stock launcher: com.google.android.tvlauncher (restore.sh default); launcher/build-and-install.sh
+# Stock launcher: com.google.android.tvlauncher (restore.sh default); tvos/build-and-install.sh
 # disables it once com.gathin.tvhome resolves as Home. Live TV app: com.tcl.tv. HDMI/AV: com.tcl.tvpassthrough.
 #
 # Tested 2026-11-21 on a real unit on Ethernet, in four batches with a screenshot after each, then two

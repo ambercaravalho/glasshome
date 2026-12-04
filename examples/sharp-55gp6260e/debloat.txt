@@ -42,7 +42,7 @@
 #
 # Private DNS (dns.adguard-dns.com) validated on this set; not part of the list.
 #
-# Re-enabled along the way: only the stock launcher, once and automatically, when launcher/build-and-install.sh
+# Re-enabled along the way: only the stock launcher, once and automatically, when tvos/build-and-install.sh
 # rolled the first handover back because setupwraith took Home. Nothing else was re-enabled.
 #
 # Already disabled before this list, left as they were: com.android.tv.settings.mtc.overlay,

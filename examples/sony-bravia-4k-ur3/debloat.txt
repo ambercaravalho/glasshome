@@ -33,7 +33,7 @@
 # (with voice assistant, Chromecast, AirPlay/HomeKit, Miracast and streaming apps kept by choice).
 # KD-65A8 (#2717): all 18 below were present and disabled cleanly, applied in batches on 2026-10-30
 # and reboot-checked twice; used for one evening so far. The reference launcher took Home through
-# launcher/build-and-install.sh and the real remote worked with no key helper (Home, Input, gear,
+# tvos/build-and-install.sh and the real remote worked with no key helper (Home, Input, gear,
 # Netflix/YouTube/Prime Video buttons, held volume, power-on). Wake the TV first if the Backdrop
 # screensaver is showing: the first install timed out at `am start -W` until it was woken.
 # Packages disabled seconds before `adb reboot` can come back on; wait about 90 s before rebooting.
@@ -42,14 +42,14 @@
 # YouTube Music and Play Movies were already off on this set, so it confirms the other 14 lines below.
 # It also confirms usercontext and the Sony bug-report uploader from the KD-65A8 block, and it disabled
 # four more by choice, listed commented at the end. The reference launcher took Home through
-# launcher/build-and-install.sh, and every disabled package plus Home survived a reboot. The real remote
+# tvos/build-and-install.sh, and every disabled package plus Home survived a reboot. The real remote
 # worked: Home, Input, gear, held volume, HDMI, the Prime Video button and power-on to Home.
 # About a minute after that reboot SystemUI crashed once ("IllegalStateException: Task already
 # scheduled or cancelled") and restarted by itself. It did not recur. With no reboot before the debloat
 # to compare, the crash is not attributed to the list.
 # Status: KD-43XH8196 in daily use since 2026-11-06 with no problems reported (two days when added).
 # KD-65XH8096: applied on 2026-11-15 in five batches with a screenshot after each, then the reference launcher
-# through launcher/build-and-install.ps1. It confirms the 13 lines below its owner did not keep (the assistant
+# through tvos/build-and-install.ps1. It confirms the 13 lines below its owner did not keep (the assistant
 # three and YouTube Music stayed on by choice, Play Games was left on), usercontext, the Sony bug-report uploader,
 # hotel mode and RS-232 support from the KD-65A8 block, AirPlay/HomeKit and videoframeserver from the KD-43XH8196
 # block, and a commented block of its own at the end. Every disabled package stayed disabled across three reboots

@@ -42,7 +42,7 @@ as current `main` does. Unmodified `v2.5.0` does **not** implement
 Setting only `input_action` sends a URI without the required port number.
 
 Merge the two keys from [config.json](config.json) into the TV's existing
-theme config, keeping its other settings. See the [theme key guide](../../themes/README.md)
+theme config, keeping its other settings. See the theme key guide
 for the standard package. Restart Home after updating its overlay.
 
 To undo just this input override, restore the previous values of these two

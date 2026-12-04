@@ -31,7 +31,7 @@ launcher) makes the new one Home. Seen on a G08 EU unit, [tcl-g08-eu-android12](
 
 ```bash
 FORCE_SETUPWRAITH=1 TV_HOST=<tv-ip> tools/disable.sh examples/tcl-q7c-google-tv/debloat.txt
-INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 TV_HOST=<tv-ip> launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 TV_HOST=<tv-ip> tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh examples/tcl-q7c-google-tv
 ```
 
@@ -167,7 +167,7 @@ creator was `com.android.tv.settings`, not `android.uid.system` as on the
 
 Order used, as in the Q7C README: setupwraith first, while launcherx still owned Home, then
 `STOCK_LAUNCHER=com.google.android.apps.tv.launcherx INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1
-launcher/build-and-install.sh`, which started the new launcher, disabled launcherx and reported
+tvos/build-and-install.sh`, which started the new launcher, disabled launcherx and reported
 `Home now resolves to com.gathin.tvhome/.MainActivity`. `mFocusedApp` confirmed it.
 
 ### The list as applied
@@ -325,14 +325,14 @@ still listed all 25, none came back.
 
 The saved Wi-Fi belonged to setupwraith (`cname=com.google.android.tungsten.setupwraith`), and the owner uses
 Chromecast, whose credentials come from setupwraith (`docs/TROUBLESHOOTING.md`). The first
-`launcher/build-and-install.sh` run rolled back as designed: Home resolved to `setupwraith/.RecoveryActivity`.
+`tvos/build-and-install.sh` run rolled back as designed: Home resolved to `setupwraith/.RecoveryActivity`.
 
 Instead of disabling setupwraith, both it and launcherx stayed enabled and the launcher took Home through
 `stock_home_redirect`:
 
 - `config.xml`: `stock_home_redirect` `com.google.android.apps.tv.launcherx`, `settings_key_keycodes` `[83]`,
   `app_keys` `190:com.google.android.youtube.tv` and `4062:com.netflix.ninja`, `live_tv_package` `com.tcl.tv`.
-- `STOCK_LAUNCHER=none launcher/build-and-install.sh` installs it and leaves launcherx alone. Its Home check then
+- `STOCK_LAUNCHER=none tvos/build-and-install.sh` installs it and leaves launcherx alone. Its Home check then
   reports launcherx, which is expected here; `HomeKeyService` was enabled afterwards the same way the script does.
 - Home from inside YouTube landed on `com.gathin.tvhome/.MainActivity` (`mFocusedApp`), and after a reboot the TV
   started straight into it. Launcherx flashes for a moment before the redirect.
@@ -475,7 +475,7 @@ launcher (launcherx and setupwraith off). This set is the source of the groups m
 ## Sixth unit: 55C69K (Europe, Wi-Fi)
 
 One owner's session on 2026-10-26, following [`PROMPT.md`](../../PROMPT.md) on Windows 11 with Claude Code and the
-repo's PowerShell tools (`tools/disable.ps1`, `launcher/build-and-install.ps1`; no platform-tools `adb`). Same pair as
+repo's PowerShell tools (`tools/disable.ps1`, `tvos/build-and-install.ps1`; no platform-tools `adb`). Same pair as
 this folder, so `debloat.txt` here is the list to run; this section records the deltas.
 
 | Field | Observed value |
@@ -499,7 +499,7 @@ this folder, so `debloat.txt` here is the list to run; this section records the 
 - **Windows, antivirus with HTTPS scanning (Avast):** `sdkmanager` and Gradle failed with `PKIX path building
   failed`, because the scanner re-signs TLS with a root that Windows trusts and Java does not. Passing
   `-Djavax.net.ssl.trustStoreType=Windows-ROOT` in `SDKMANAGER_OPTS` and `GRADLE_OPTS` fixed both. The same option
-  in `JAVA_TOOL_OPTIONS` stops `launcher/build-and-install.ps1`: Java prints a notice on stderr, which the script's
+  in `JAVA_TOOL_OPTIONS` stops `tvos/build-and-install.ps1`: Java prints a notice on stderr, which the script's
   `$ErrorActionPreference = 'Stop'` treats as a failure.
 - **Windows PowerShell 5.1** drops the inner double quotes of a `tools/tv.py "... grep -E '...'"` argument; piping
   the commands into `tools/tv.py --batch` keeps them intact.
@@ -514,7 +514,7 @@ to `com.google.android.tungsten.setupwraith`. With the owner's agreement it was 
 ### The list as applied
 
 41 packages in five batches with `tools/disable.ps1` and a screenshot after each, then setupwraith, then launcherx
-through `launcher/build-and-install.ps1`: 43 in all.
+through `tvos/build-and-install.ps1`: 43 in all.
 After three reboots `pm list packages -d` still listed all 43; the firmware re-enabled nothing. Compared with this folder's list:
 
 | Q7C entry or group | Here |
@@ -661,7 +661,7 @@ batches. After two reboots `pm list packages -d` still listed all 33, and none c
 ### Home with launcherx and setupwraith enabled
 
 As on the 55Q6C: `stock_home_redirect` `com.google.android.apps.tv.launcherx`, then
-`STOCK_LAUNCHER=none launcher/build-and-install.sh`. Its Home check reports launcherx and stops before the
+`STOCK_LAUNCHER=none tvos/build-and-install.sh`. Its Home check reports launcherx and stops before the
 helpers, which is expected here, so `HomeKeyService` was enabled afterwards the way the script's `enable_service`
 does (`AUTO_START` allowed first). Home from inside YouTube and the first screen after a reboot were
 `com.gathin.tvhome/.MainActivity` (`mFocusedApp`). Unlike the 55Q6C, `HomeKeyService` was bound after the first

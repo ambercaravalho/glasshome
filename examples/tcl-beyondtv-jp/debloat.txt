@@ -7,7 +7,7 @@
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/tcl-beyondtv-jp/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-beyondtv-jp/debloat.txt
 # Stock launcher: com.google.android.tvlauncher (restore.sh default). It claims HOME at priority 2, so
-# set-home-activity prints Success and changes nothing while it is enabled: launcher/build-and-install.sh
+# set-home-activity prints Success and changes nothing while it is enabled: tvos/build-and-install.sh
 # disables it in the same step. Other HOME claimants are fallbacks only (com.tcl.keycustomfunctionservice and
 # com.android.tv.settings FallbackHome). setupwraith owns the Wi-Fi network saved at first setup and does not
 # claim HOME: leave it enabled.

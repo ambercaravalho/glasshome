@@ -51,7 +51,7 @@ below.
 
 ## setupwraith is skipped while it owns the saved Wi-Fi, Ethernet or not
 
-The first `launcher/build-and-install.sh` run rolled back as designed: Home went to
+The first `tvos/build-and-install.sh` run rolled back as designed: Home went to
 `com.google.android.tungsten.setupwraith/.RecoveryActivity`. `tools/disable.sh` then skipped
 setupwraith because the Wi-Fi network saved during setup belonged to it. The TV was on Ethernet and
 that changed nothing: the guard asks who owns the saved network, not which interface is up. Only
@@ -124,7 +124,7 @@ during setup and no longer used, and `cname=android.uid.system:1000` for the con
 owner could not find it in Settings, so it was removed from the shell instead:
 `cmd wifi list-networks` for its id, then `cmd wifi forget-network <id>`. `dumpsys wifi` then showed
 `android.uid.system` only, `tools/disable.sh` disabled setupwraith without `FORCE_SETUPWRAITH=1`,
-Wi-Fi stayed connected, and `launcher/build-and-install.sh` made `com.gathin.tvhome` Home on its
+Wi-Fi stayed connected, and `tvos/build-and-install.sh` made `com.gathin.tvhome` Home on its
 first run.
 
 **The remote's keys.** The Bluetooth remote names itself `BT_RC923_M2` (key layout
@@ -194,7 +194,7 @@ power off and on with the remote it came back to Home too.
 **setupwraith.** As on the 55QM751G, it owned one saved network that the TV was not using.
 `cmd wifi forget-network <id>` removed it, `tools/disable.ps1` then disabled setupwraith without
 `FORCE_SETUPWRAITH=1` while launcherx was still Home, Wi-Fi stayed connected, and the new launcher became
-Home on the first run of `launcher/build-and-install.ps1`.
+Home on the first run of `tvos/build-and-install.ps1`.
 
 **The remote's keys.**
 

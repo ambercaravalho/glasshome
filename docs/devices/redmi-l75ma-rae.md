@@ -26,7 +26,7 @@ actual Home screen on this 2026 firmware. The debloat half alone works exactly l
   component in the same moment is instant. It only applies to HOME-category starts (and was seen
   once for a later explicit start while the stock home was still settling).
 - `appops` has no `AUTO_START`, `APP_AUTO_START` or `START_ANY_ACTIVITY` operation on this
-  firmware, so the MIUI-style grants in `launcher/build-and-install.sh` are no-ops here.
+  firmware, so the MIUI-style grants in `tvos/build-and-install.sh` are no-ops here.
 
 ## What works: consume the key, start by explicit component
 

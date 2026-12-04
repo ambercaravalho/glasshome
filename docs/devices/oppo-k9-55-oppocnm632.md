@@ -30,7 +30,7 @@ The default `com.gathin.tvhome` build was blocked as a HOME install on this set.
 is quoted on the K9 65 note as
 `INSTALL_FAILED_DUPLICATE_PERMISSION: App installation is banned, because of launcher categories`.
 
-Do not run `launcher/build-and-install.sh` here. It always builds and installs `com.gathin.tvhome`,
+Do not run `tvos/build-and-install.sh` here. It always builds and installs `com.gathin.tvhome`,
 then points Home at `com.gathin.tvhome/.MainActivity`. Naming `com.heytap.tv.launcher` as
 `STOCK_LAUNCHER` would disable the stock home. Leave that package enabled.
 

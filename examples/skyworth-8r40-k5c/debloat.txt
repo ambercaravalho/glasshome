@@ -3,7 +3,7 @@
 # Skyworth in examples/skyworth-sw-22sa (that one is com.smartdevice.*, Android 14).
 # Stock launcher: com.tianci.movieplatform (boot target set in read-only /system/pcfg, DO NOT DISABLE).
 # Live TV / System UI: com.skyworth.tv (DO NOT DISABLE).
-# If you pass package names to tools/restore.sh or launcher/build-and-install.sh, use the two above.
+# If you pass package names to tools/restore.sh or tvos/build-and-install.sh, use the two above.
 #
 # Apply:    TV_HOST=<tv ip> tools/disable.sh examples/skyworth-8r40-k5c/debloat.txt
 # Undo:     TV_HOST=<tv ip> tools/restore.sh examples/skyworth-8r40-k5c/debloat.txt

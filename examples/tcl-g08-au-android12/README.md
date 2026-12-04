@@ -12,21 +12,21 @@ no voice assistant.
 | `config.json` | Dock, hidden apps, no Live TV row, remote buttons; push it with `tools/theme.sh` |
 
 **How much testing is behind it:** one set, 22 October 2026. The list was applied with `tools/disable.sh` in
-five batches with a screenshot after each, the launcher with `launcher/build-and-install.ps1 -HomeKeyService`.
+five batches with a screenshot after each, the launcher with `tvos/build-and-install.ps1 -HomeKeyService`.
 All 28 packages stayed disabled across a reboot. Checked afterwards: the remote's Input key panel, HDMI 1 and
 HDMI 2 from the launcher's Inputs menu, SmartTube and Plex playback (with Private DNS on AdGuard), and the
 remote buttons below with the real remote. Not checked: Live TV (no aerial), AirPlay and Miracast sessions.
 
 ```sh
 TV_HOST=<tv ip> tools/disable.sh examples/tcl-g08-au-android12/debloat.txt
-TV_HOST=<tv ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/tcl-g08-au-android12
 ```
 
-On Windows the launcher step is `launcher\build-and-install.ps1 -HomeKeyService`, which is what this set was
+On Windows the launcher step is `tvos\build-and-install.ps1 -HomeKeyService`, which is what this set was
 installed with.
 
-`launcher/build-and-install.sh` stops at the first try if the setup wizard still claims Home
+`tvos/build-and-install.sh` stops at the first try if the setup wizard still claims Home
 (`setupwraith/.RecoveryActivity`): the list disables it, so apply the list first. Before that, check that the
 saved Wi-Fi network does not belong to the wizard (`tools/tv.py "dumpsys wifi" | grep cname=`); `disable.sh`
 skips it if it does.

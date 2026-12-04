@@ -12,7 +12,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher is com.google.android.tvlauncher and Live TV is com.android.tv (Realtek RtkLiveTv), so the
-# defaults in tools/restore.sh and launcher/build-and-install.sh work unchanged. This list leaves the stock
+# defaults in tools/restore.sh and tvos/build-and-install.sh work unchanged. This list leaves the stock
 # launcher on; a replacement Home was not tried on this TV.
 #
 # Notes from this TV:

@@ -8,7 +8,7 @@
 ## Critical Notes for Vivensis VX Smart
 
 1. **Never disable `com.vivensis.launcher` or `com.vivensis.dtvsetup`:**
-   `com.vivensis.launcher` contains both the stock launcher (`LauncherActivity`) and the satellite TV player (`TvActivity`), as well as the `BOOT_COMPLETED` tuner initialization receiver (`TunerInputController$IntentReceiver`). Leave it enabled and pass `STOCK_LAUNCHER=none` to `launcher/build-and-install.sh`.
+   `com.vivensis.launcher` contains both the stock launcher (`LauncherActivity`) and the satellite TV player (`TvActivity`), as well as the `BOOT_COMPLETED` tuner initialization receiver (`TunerInputController$IntentReceiver`). Leave it enabled and pass `STOCK_LAUNCHER=none` to `tvos/build-and-install.sh`.
 
 2. **Holding Home across reboots (`stock_home_redirect` + `HOME_KEY_SERVICE=1`):**
    On reboot, the firmware restores `com.vivensis.launcher/com.skyworthdigital.launcher.LauncherActivity` as the default Home activity. Setting `"stock_home_redirect": "com.vivensis.launcher"`, `"home_long_press_home": true` and `"restore_key_services": true` in `examples/vivensis-vx-smart/config.json` (or `launcher/app/src/main/res/values/config.xml`) with `HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1` redirects `LauncherActivity` and the remote's Home button straight to `com.gathin.tvhome`, while leaving `TvActivity` (Live TV) untouched.
@@ -29,7 +29,7 @@
 TV_HOST=<tv ip> tools/disable.sh examples/vivensis-vx-smart/debloat.txt
 
 # 2. Build and install the launcher (keeping com.vivensis.launcher enabled)
-TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 launcher/build-and-install.sh
+TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 tvos/build-and-install.sh
 
 # 3. Push the Vivensis config (6 columns, dock, stock_home_redirect)
 TV_HOST=<tv ip> tools/theme.sh examples/vivensis-vx-smart

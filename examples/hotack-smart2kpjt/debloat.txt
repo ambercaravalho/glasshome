@@ -35,7 +35,7 @@
 #
 # Launcher half works: sideloaded APKs install and a launcher with the HOME category is accepted.
 #   Stock launcher: com.zeasn.whaleos.launcher3
-#   Build: STOCK_LAUNCHER=com.zeasn.whaleos.launcher3 INPUT_KEY_SERVICE=1 launcher/build-and-install.sh
+#   Build: STOCK_LAUNCHER=com.zeasn.whaleos.launcher3 INPUT_KEY_SERVICE=1 tvos/build-and-install.sh
 #   Live TV app: com.zeasn.livetv   Settings: com.zeasn.whaleos.settings (also com.android.tv.settings)
 #   YouTube: com.WhaleTV.whaleos.youtube.tv (Cobalt build, system app, updates with the firmware)
 #   No Google Play Store and no Google setup wizard: nothing else claims Home (only Android's FallbackHome).

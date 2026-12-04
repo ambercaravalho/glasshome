@@ -24,8 +24,7 @@ The venv's Python is the one tools/requirements.txt installs adb_shell into, and
 it rather than a bare `python`. Started with another Python this script runs again under the venv's
 one, which rescues the packages but not the name of the interpreter - `python` on its own is a command
 neither a stock Ubuntu 24.04 nor macOS has, so the line it used to print answered `command not found`
-(exit 127) before anything was read. docs/workflows/perf-ab.md and the other tools' headers already
-name the venv this way.
+(exit 127) before anything was read. The other tools' headers already name the venv this way.
 
 --app names the app the cold start and the return to Home leave Home for. Without it, the TV's
 Settings, else the first leanback app that is not the launcher.
@@ -726,8 +725,7 @@ def out_dir(value):
     The folder may not exist yet: bench.py creates it. What it cannot do is write into a file, run
     through a file, or nowhere - os.makedirs() answered those with a traceback after the TV had
     already been asked which component answers HOME and what version it runs, at the start of a run
-    that then measured nothing. The same rule as tools/trace.py's --out (docs/workflows/perf-ab.md's
-    three tools), and the same reason for judging it in argparse: it costs nothing and it happens
+    that then measured nothing. The same rule as tools/trace.py's --out, and the same reason for judging it in argparse: it costs nothing and it happens
     first.
     """
     if not value:

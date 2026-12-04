@@ -58,7 +58,7 @@
 #   remapped to a different app on this firmware. Same limitation as the sibling
 #   examples/acer-ar55ar2851udpro list.
 #
-# New launcher: HOME_KEY_SERVICE=1 launcher/build-and-install.sh (tvlauncher is disabled below; Home then
+# New launcher: HOME_KEY_SERVICE=1 tvos/build-and-install.sh (tvlauncher is disabled below; Home then
 # resolves straight to the new launcher with no redirect needed). Keep HomeKeyService bound even though no
 # stock_home_redirect is set: it is still what gives Home its long-press fallback and the Settings/Input
 # key mapping hooks, should you ever need them. If you enable it with the default key_filter=true and find

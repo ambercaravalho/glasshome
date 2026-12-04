@@ -12,7 +12,7 @@ print; the scripts are run here to show that is what they do.
 Two more things the bullet has to say. `$env:HANDLERS_ALLOW=1` stays set in the PowerShell window,
 so the next disable.ps1 or check.py --fix on the main list would skip the guard as well; the bullet
 says to clear it. And the undo is `pm enable` for that app: the one-app list's record holds this
-project's launcher as Home and the stock launcher as disabled (launcher/build-and-install.sh turned it
+project's launcher as Home and the stock launcher as disabled (tvos/build-and-install.sh turned it
 off before), so restore.sh with it turns the app back on and leaves Home on this project's launcher
 (#1714); that is run here too.
 
@@ -33,8 +33,22 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_drift_check as drift  # noqa: E402  (imported as a module so its tests do not run twice)
 import test_handler_guard as guard  # noqa: E402  (imported as a module so its tests do not run twice)
-from test_input_intent_note import START, TROUBLE, bullet  # noqa: E402
 import test_recovery_record as rec  # noqa: E402  (imported as a module so its tests do not run twice)
+
+TROUBLE = Path(__file__).resolve().parents[1] / "docs" / "TROUBLESHOOTING.md"
+START = "- **Picking HDMI 1 in the Inputs menu opened an unrelated app**"
+
+
+def bullet(text, start):
+    """The markdown bullet that begins with `start`, up to the next top-level bullet."""
+    lines = text.split("\n")
+    first = next(i for i, line in enumerate(lines) if line.startswith(start))
+    out = [lines[first]]
+    for line in lines[first + 1:]:
+        if line.startswith("- **") or line.startswith("## "):
+            break
+        out.append(line)
+    return "\n".join(out)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {
@@ -151,7 +165,7 @@ class WrongHandlerRestoreTest(unittest.TestCase):
     clear_sent = rec.RecoveryRecordTest.clear_sent
 
     def test_restoring_the_one_app_list_leaves_this_projects_launcher_on_home(self):
-        # The main list is applied and launcher/build-and-install.sh has made this project's
+        # The main list is applied and tvos/build-and-install.sh has made this project's
         # launcher Home, disabling the stock launcher outside any list. Then the one-app list goes on.
         # The record notes the stock launcher as disabled, so undo leaves it off and Home where it
         # was (#1714); it used to turn the stock launcher on and hand it Home.

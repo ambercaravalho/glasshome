@@ -5,7 +5,7 @@
 # projection mode) at com.htc.magcubicos/.activity.settings.MainSettingActivity.
 #
 # Apply:   TV_HOST=<projector ip> tools/disable.sh examples/magcubic-hy300-pro-plus/debloat.txt
-# Launcher: TV_HOST=<projector ip> STOCK_LAUNCHER=com.htc.magcubicos launcher/build-and-install.sh
+# Launcher: TV_HOST=<projector ip> STOCK_LAUNCHER=com.htc.magcubicos tvos/build-and-install.sh
 # Undo:    TV_HOST=<projector ip> tools/restore.sh examples/magcubic-hy300-pro-plus/debloat.txt com.htc.magcubicos
 # Everything is DISABLED, not uninstalled. Comment out anything you use.
 #

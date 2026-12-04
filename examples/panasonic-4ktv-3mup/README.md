@@ -26,7 +26,7 @@ owns the saved Wi-Fi network (`dumpsys wifi | grep -o 'cname=[^ ]*'`).
 `set-home-activity` does not stick, so launcherx stays Home and the launcher takes the Home button through
 `HomeKeyService` with `stock_home_redirect` ([`config.json`](config.json)).
 
-1. `TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh`.
+1. `TV_HOST=<tv ip> STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh`.
    The script stops at its "Home resolves to launcherx" check and suggests disabling setupwraith:
    don't, on this set. Turn `HomeKeyService` on instead (Settings > Accessibility, or the
    `enabled_accessibility_services` lines in the script).

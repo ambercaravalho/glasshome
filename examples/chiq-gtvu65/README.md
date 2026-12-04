@@ -26,7 +26,7 @@ These are same-day observations from 2026-11-04, checked across reboots, not a s
   TV stayed on Wi-Fi. `tools/disable.sh` refuses setupwraith while it owns the network.
 - **setupwraith takes Home back here too.** Its `RecoveryActivity` component read `enabled=false` before
   any change. Yet with only launcherx disabled, Home resolved to `.RecoveryActivity` and
-  `launcher/build-and-install.sh` rolled back, as the header describes. With setupwraith disabled the install went through.
+  `tvos/build-and-install.sh` rolled back, as the header describes. With setupwraith disabled the install went through.
 - **Live TV.** `com.mediatek.wwtv.tvcenter.plus` was already disabled from the factory, and `com.cltv.hybrid`
   was enabled and is the TV's "Canali TV" tile, the reverse of the header unit. Set `live_tv_package` to
   `com.cltv.hybrid` in `launcher/app/src/main/res/values/config.xml`. Leave both packages as the firmware ships them.
@@ -40,7 +40,7 @@ These are same-day observations from 2026-11-04, checked across reboots, not a s
 
 From the list: the telemetry and ad services (adservices, feedback, feedback consent and the Anoki opt-in), the
 Homwee store and help, Play Games, TalkBack, setupwraith and launcherx (the last through
-`launcher/build-and-install.sh`). `com.mediatek.android.leanbacklauncher.partnercustomizer` was **not** tried
+`tvos/build-and-install.sh`). `com.mediatek.android.leanbacklauncher.partnercustomizer` was **not** tried
 on this unit. The owner also turned off streaming apps, the Assistant, Chromecast, the Homwee screen-share
 apps and the Ambient screensaver by preference; those stay out of the shared list. The firmware updaters were
 left on.

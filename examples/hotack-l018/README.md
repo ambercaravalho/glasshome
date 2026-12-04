@@ -19,7 +19,7 @@ All commands run from the repo root.
    add the `settings_fallback_components` entry and the `<queries>` line that the header of
    `debloat.txt` gives.
 3. Build and install the launcher, keeping LuminaOS enabled:
-   `TV_HOST=<projector ip> STOCK_LAUNCHER=none launcher/build-and-install.sh`
+   `TV_HOST=<projector ip> STOCK_LAUNCHER=none tvos/build-and-install.sh`
    LuminaOS stays because the projector's own settings (network, Bluetooth, projection, keystone)
    live only inside it.
 4. Push the config: `TV_HOST=<projector ip> tools/theme.sh examples/hotack-l018`

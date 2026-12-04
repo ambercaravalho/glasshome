@@ -14,7 +14,7 @@ Nothing broke between batches.
 
 - Home: `com.google.android.tvlauncher` before, as on the first unit. The only other HOME claimant was
   `com.android.tv.settings/.system.FallbackHome`; no setupwraith claim.
-- `launcher/build-and-install.ps1` worked first time: `set-home-activity` with the component, the stock
+- `tvos/build-and-install.ps1` worked first time: `set-home-activity` with the component, the stock
   launcher disabled, `mResumedActivity` on `com.gathin.tvhome/.MainActivity`.
 - After a reboot the same 25 packages were disabled: nothing is re-enabled at boot. Home and Wi-Fi came
   back by themselves. `MemAvailable` was 1.08 GB before (box running for a while) and 1.23 GB right after
@@ -36,7 +36,7 @@ Nothing broke between batches.
   `Vendor_2717_Product_32b9.kl` maps to `ALL_APPS`. Android sends that to `com.android.tv.settings`,
   which does nothing with it (the first unit saw the same, also on the stock launcher). The launcher's
   `HomeKeyService` catches `KEYCODE_ALL_APPS`, so enabling it (`-HomeKeyService` on
-  `launcher/build-and-install.ps1`) turns the Apps button into a second Home button. Checked with the
+  `tvos/build-and-install.ps1`) turns the Apps button into a second Home button. Checked with the
   real remote from inside VLC: the press started `com.gathin.tvhome/.MainActivity`.
 - **The remote's Live button opens Google Play if not overridden.** On remotes with a dedicated "Live"
   button (MDZ-22-AB remote revisions), it sends scancode 399 (mapped to `BUTTON_4` in `Vendor_2717_Product_32b9.kl`).
@@ -147,7 +147,7 @@ A fifth Mi Box S, done on Windows with `tools/tv.py` and the `.ps1` scripts. Sam
 
 ## Building on Windows without Android Studio
 
-`launcher/build-and-install.ps1` looks for a JDK only in `JAVA_HOME` or Android Studio's `jbr`. A
+`tvos/build-and-install.ps1` looks for a JDK only in `JAVA_HOME` or Android Studio's `jbr`. A
 Temurin JDK 17 zip plus the Android command-line tools (`sdkmanager "platforms;android-34"
 "build-tools;34.0.0"`, SDK in `%LOCALAPPDATA%\Android\Sdk`) worked with `JAVA_HOME` set to the JDK.
 

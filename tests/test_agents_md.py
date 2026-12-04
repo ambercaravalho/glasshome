@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "AGENTS.md"
 WORKFLOWS = ROOT / "docs" / "workflows"
 CI = ROOT / ".github" / "workflows" / "ci.yml"
-GRADLE = ROOT / "launcher" / "app" / "build.gradle"
+GRADLE = ROOT / "tvos" / "app" / "build.gradle"
 
 EXTENSION = re.compile(r"\.(md|py|sh|ps1|yml|yaml|gradle|xml|json|txt|jpg|png|java)$")
 TEMPLATE = re.compile(r"[<>*{}$=%]")
@@ -125,7 +125,7 @@ class AgentsPathsTest(unittest.TestCase):
     def test_it_names_paths_at_all(self):
         # A parser that silently finds nothing would make the test above pass for any text.
         paths = [p for _, p in named_paths()]
-        for expected in ("PROMPT.md", "tools/disable.sh", ".github/maintainer/MAINTAINER.md", "examples/README.md"):
+        for expected in ("PROMPT.md", "tools/disable.sh", "tvos/build-and-install.sh", "examples/README.md"):
             self.assertIn(expected, paths)
 
 
@@ -146,20 +146,12 @@ class AgentsSizeTest(unittest.TestCase):
 
 
 class AgentsNumbersTest(unittest.TestCase):
-    def test_apk_gate_matches_ci(self):
-        gate = int(re.search(r'test "\$size" -lt (\d+)', CI.read_text(encoding="utf-8")).group(1))
-        stated = re.findall(r"([\d,]+) B \((\d+) KB\)", text())
-        self.assertTrue(stated, "AGENTS.md no longer states the APK gate as 'N B (N KB)'")
-        for size, kb in stated:
-            self.assertEqual(int(size.replace(",", "")), gate, "AGENTS.md and ci.yml disagree on the APK gate")
-            self.assertEqual(int(kb), gate // 1024, "the KB figure next to the gate is wrong")
-
     def test_min_sdk_matches_build_gradle(self):
         min_sdk = re.search(r"^\s*minSdk\s+(\d+)", GRADLE.read_text(encoding="utf-8"), re.M).group(1)
         stated = re.findall(r"minSdk`?\D{0,6}(\d+)", text())
         self.assertTrue(stated, "AGENTS.md no longer states minSdk")
         for value in stated:
-            self.assertEqual(value, min_sdk, "AGENTS.md and launcher/app/build.gradle disagree on minSdk")
+            self.assertEqual(value, min_sdk, "AGENTS.md and tvos/app/build.gradle disagree on minSdk")
 
     def test_commands_are_the_ones_ci_runs(self):
         ci = CI.read_text(encoding="utf-8")
@@ -219,7 +211,7 @@ class WorkflowSuiteCommandTest(unittest.TestCase):
 
     def test_every_recipe_ends_with_the_suite_agents_md_names(self):
         found = self.closing_lines()
-        self.assertGreaterEqual(len(found), 8, "the recipes' closing test line is gone, not fixed")
+        self.assertGreaterEqual(len(found), 2, "the recipes' closing test line is gone, not fixed")
         for name, line in found.items():
             with self.subTest(workflow=name):
                 problem = suite_command_problem(line)
@@ -239,12 +231,6 @@ class WorkflowSuiteCommandTest(unittest.TestCase):
 
 
 class AgentsEntryPointsTest(unittest.TestCase):
-    def test_claude_and_gemini_import_agents_md(self):
-        for name in ("CLAUDE.md", "GEMINI.md"):
-            with self.subTest(file=name):
-                lines = (ROOT / name).read_text(encoding="utf-8").split("\n")
-                self.assertIn("@AGENTS.md", [l.strip() for l in lines], f"{name} must import AGENTS.md")
-
     def test_people_docs_point_at_it(self):
         for name in ("README.md", "CONTRIBUTING.md"):
             with self.subTest(file=name):

@@ -141,7 +141,7 @@ com.teamsmart.videomanager.tv                    # Smart IPTV
 
 # Home handover ONLY after installing, launching and verifying the new launcher (com.gathin.tvhome
 # confirmed as ResumedActivity). com.google.android.tvlauncher is also disabled automatically by
-# launcher/build-and-install.sh; it is listed here too for a from-scratch run of this list.
+# tvos/build-and-install.sh; it is listed here too for a from-scratch run of this list.
 # com.google.android.tungsten.setupwraith: check `dumpsys wifi | grep cname` first if the TV is on
 # Wi-Fi it set up itself (tools/disable.sh does this automatically); on this unit it owned nothing
 # and came out clean.

@@ -38,7 +38,7 @@ still resolved to PatchWall: the same package-name HOME allowlist as the MiTV-AE
 
 - Check `pm path com.ts.launcher` prints nothing before installing under that identity.
 - Install it with `STOCK_LAUNCHER=none` (or by hand as in the MTEQ0 note): the default
-  `launcher/build-and-install.sh` disables the stock launcher, which this report did not do.
+  `tvos/build-and-install.sh` disables the stock launcher, which this report did not do.
 
 ## Inputs and boot ad
 

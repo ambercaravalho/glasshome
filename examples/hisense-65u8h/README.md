@@ -37,7 +37,7 @@ to apply it in, and the results after three weeks.
 4. Install the replacement launcher. It starts the launcher, confirms Home, then disables `launcherx`:
 
    ```
-   TV_HOST=<tv ip> launcher/build-and-install.sh
+   TV_HOST=<tv ip> tvos/build-and-install.sh
    ```
 
 5. Reboot twice and confirm Home and ADB come back.

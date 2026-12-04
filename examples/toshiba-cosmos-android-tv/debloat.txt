@@ -65,4 +65,4 @@ com.mediatek.wwtv.mediaplayer                 # USB media player; re-enable: pm 
 com.mediatek.tv.freeviewplay                  # Freeview Play (UK) integration, dead weight in Spain
 
 # --- Stock launcher: tools/disable.sh skips it until another app answers HOME ---
-com.google.android.tvlauncher                 # disable LAST, after launcher/build-and-install.sh
+com.google.android.tvlauncher                 # disable LAST, after tvos/build-and-install.sh

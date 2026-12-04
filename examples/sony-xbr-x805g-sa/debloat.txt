@@ -9,7 +9,7 @@
 # Same Android 9 build number (PTT1.190515.001.S54 / 672201) as examples/sony-xbr-65x900f (UC) and
 # sony-xbr-x900e, on the ATV3 / MT5891 platform. SA firmware is the Latin American product image.
 # Stock launcher: com.google.android.tvlauncher (restore.sh's default). HOME priority 2: disable it
-# after the replacement launcher is installed (launcher/build-and-install.sh does this).
+# after the replacement launcher is installed (tvos/build-and-install.sh does this).
 # Live TV / input app: com.sony.dtv.tvx. Keep it: HDMI and the tuner go through it.
 # Keep: com.sony.dtv.tvinput.*, braviasync*, remotepairing, rcpowerkey, uinputservice, imeproxy,
 # sonysystemservice, settingsprovider, mtktvapi.agent, the rest of com.mediatek.* (except the two

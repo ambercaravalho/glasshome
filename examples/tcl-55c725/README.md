@@ -19,7 +19,7 @@ About > press Android TV OS build 7 times, then Developer options > USB debuggin
 
 ```bash
 TV_HOST=<tv-ip> tools/disable.sh examples/tcl-55c725/debloat.txt
-TV_HOST=<tv-ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+TV_HOST=<tv-ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh <your theme folder>      # with the config.json below
 ```
 

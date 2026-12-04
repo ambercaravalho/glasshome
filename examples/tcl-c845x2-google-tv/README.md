@@ -36,7 +36,7 @@ Not confirmed: `pm list users` also shows `configured_user` (10) and `new_user` 
 
 ### The Wi-Fi network setupwraith owned
 
-The first `launcher/build-and-install.sh` run stopped and rolled back: Home resolved to
+The first `tvos/build-and-install.sh` run stopped and rolled back: Home resolved to
 `com.google.android.tungsten.setupwraith/.RecoveryActivity`. `dumpsys wifi | grep -o 'cname=[^ ]*'` showed that one
 saved network had been created by setupwraith during setup. The TV was connected through another saved network, so
 that one was forgotten (`cmd wifi forget-network <id>`). After that, disabling setupwraith kept Wi-Fi and ADB, and

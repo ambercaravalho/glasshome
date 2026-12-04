@@ -5,7 +5,7 @@
 # new launcher, and the HDMI input switch, YouTube and the Bluetooth pairing screen worked. Three lines below are commented out because the remote's app button needs them.
 # Live TV app: com.mediatek.wwtv.tvcenter (set it as live_tv_package and hide it in launcher config.xml).
 # Stock launcher: com.google.android.apps.tv.launcherx (pass it to restore.sh and build-and-install.sh:
-#   STOCK_LAUNCHER=com.google.android.apps.tv.launcherx launcher/build-and-install.sh).
+#   STOCK_LAUNCHER=com.google.android.apps.tv.launcherx tvos/build-and-install.sh).
 #
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/skyworth-swtv-22ae-fhd/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/skyworth-swtv-22ae-fhd/debloat.txt com.google.android.apps.tv.launcherx

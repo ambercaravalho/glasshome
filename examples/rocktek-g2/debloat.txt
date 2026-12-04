@@ -1,7 +1,7 @@
 # RockTek G2 (RT-G2; SEI Robotics/NES, product SEI804RT, device YYJ, Amlogic S905X4), ~3.5 GB RAM
 # Android TV 14 (SDK 34), build UKG3.250803.001/7475, 32-bit (armeabi-v7a)
 #
-# Apply:   launcher/build-and-install.sh first (this list disables the stock launcher), then
+# Apply:   tvos/build-and-install.sh first (this list disables the stock launcher), then
 #          TV_HOST=<box ip> tools/disable.sh examples/rocktek-g2/debloat.txt
 # Undo:    TV_HOST=<box ip> tools/restore.sh examples/rocktek-g2/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.

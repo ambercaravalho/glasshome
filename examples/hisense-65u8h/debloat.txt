@@ -18,7 +18,7 @@
 # ships those six commented out, so an owner keeps the ones they use; uncomment the ones you do not.
 #
 # Stock launcher: com.google.android.apps.tv.launcherx. Install the replacement launcher after this
-# list: launcher/build-and-install.sh starts it, confirms Home, then disables launcherx.
+# list: tvos/build-and-install.sh starts it, confirms Home, then disables launcherx.
 # Live TV and HDMI: com.mediatek.wwtv.tvcenter. Input menu: com.vt.tv.input.
 #
 # setupwraith (last line) owned the saved Wi-Fi network here. Forget the network and join it again in

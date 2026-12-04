@@ -12,7 +12,7 @@
 # Everything is DISABLED with pm disable-user, never uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.apps.tv.launcherx (the Google TV home), disabled by
-# launcher/build-and-install.sh, not by this list. Live TV and HDMI: com.mediatek.wwtv.tvcenter.
+# tvos/build-and-install.sh, not by this list. Live TV and HDMI: com.mediatek.wwtv.tvcenter.
 # Keep, as on the Hisense list: com.mediatek.*, com.hisense.tv.hitvinput, com.vt.tv.input,
 # com.hisense.tv.smartservice, com.hisense.tv.customerlauncher, com.hisense.tv.protector, and never
 # com.hisense.tv.smartsense, com.vt.tv.smartsense.ui or com.vt.tv.aiot (Recovery on the Hisense huangshan list).

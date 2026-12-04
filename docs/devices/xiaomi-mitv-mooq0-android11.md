@@ -33,7 +33,7 @@ What was done: 29 packages disabled in total, of which 16 came from the
 (telemetry and promo, then background services, preloaded apps, Miracast and Mi Cast) and 4 more once the
 launcher was Home (PatchWall, `michannel`, the Google ambient screensaver, `tvrecommendations`). Eight more
 were already disabled when the work began, among them Netflix and Prime Video, and the stock launcher was
-disabled by `launcher/build-and-install.sh` after the new one was confirmed as Home. The owner kept
+disabled by `tvos/build-and-install.sh` after the new one was confirmed as Home. The owner kept
 Chromecast, firmware updates, the USB media players, Mi TV+ and the voice assistant. After one reboot
 `pm list packages -d` was identical (29 before, 29 after) and Home still resolved to the new launcher.
 Netflix had been disabled by the owner before the list was applied and stayed disabled across that one

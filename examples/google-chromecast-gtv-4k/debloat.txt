@@ -100,7 +100,7 @@
 #   000c0077 and 000c0078: the usages the Google TV Streamer list maps to BUTTON_3 (190) and
 #   BUTTON_4 (191).
 # - Home by redirect: launcherx and setupwraith left enabled for casting, stock_home_redirect set to
-#   com.google.android.apps.tv.launcherx, HomeKeyService enabled by hand. launcher/build-and-install.sh
+#   com.google.android.apps.tv.launcherx, HomeKeyService enabled by hand. tvos/build-and-install.sh
 #   with STOCK_LAUNCHER=none installs, then stops at its Home check, as expected while launcherx is
 #   Home. Home pressed in an app landed on the new launcher. After a reboot the TV stayed on the Google
 #   TV home: it is drawn before Android binds HomeKeyService, so no window change reaches the redirect
@@ -146,7 +146,7 @@ com.google.android.marvin.talkback              # re-enable if you need the scre
 com.google.android.apps.tv.dreamx
 com.google.android.backdrop
 
-# Stock home. launcher/build-and-install.sh disables launcherx itself once the new launcher is installed
+# Stock home. tvos/build-and-install.sh disables launcherx itself once the new launcher is installed
 # and verified, and restore.sh re-enables it; setupwraith has to go too on this firmware (see quirks),
 # so it stays in the list for restore.sh to bring back.
 # com.google.android.apps.tv.launcherx

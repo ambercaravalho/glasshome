@@ -111,7 +111,7 @@ Two buttons died with launcherx, and neither can be fixed by keycode:
 on the Linux scancode:
 
 ```sh
-INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 ./launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 HOME_KEY_SERVICE=1 ./tvos/build-and-install.sh
 # config.xml (or the theme's config.json copy of it):
 #   settings_key_scancodes  240, 362
 #   settings_key_panel      true      # gear opens the small panel instead of the full Settings app

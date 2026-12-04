@@ -49,7 +49,7 @@ were both `com.gathin.tvhome/.MainActivity`. After a reboot the screen was Andro
 `FallbackHome` for a few seconds, then the new launcher. It did not open Live TV, so
 `boot_to_live_tv` was left unset. No key helper was turned on.
 
-`launcher/build-and-install.sh` is what should do this handover. On this firmware it does
+`tvos/build-and-install.sh` is what should do this handover. On this firmware it does
 not, until `launcherx` is no longer enabled.
 
 ## Live TV and inputs

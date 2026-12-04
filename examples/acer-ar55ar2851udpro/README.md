@@ -41,8 +41,8 @@ and the launcher takes the Home button through `HomeKeyService` with `stock_home
 cover from #1121 ran.
 
 1. Build and install with the stock launcher kept:
-   `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh`
-   (Windows: `launcher\build-and-install.ps1 -TvHost <tv ip> -StockLauncher none -HomeKeyService`).
+   `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh`
+   (Windows: `tvos\build-and-install.ps1 -TvHost <tv ip> -StockLauncher none -HomeKeyService`).
    The script installs and starts the launcher, then stops at its "Home resolves to tvlauncher" check before it
    turns `HomeKeyService` on. Turn it on as the script would: Settings > Accessibility > Home button, or the
    `enabled_accessibility_services` lines in the script.

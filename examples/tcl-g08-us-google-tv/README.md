@@ -172,7 +172,7 @@ and the voice results that never open): the account was signed in, and enabling 
 Settings, Netflix and YouTube buttons did nothing in the same state. What kept all of them:
 - launcherx enabled, and `stock_home_redirect` set to `com.google.android.apps.tv.launcherx` in
   `launcher/app/src/main/res/values/config.xml`.
-- `launcher/build-and-install.sh` run in `launcher/` with `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1`. The script
+- `tvos/build-and-install.sh` run in `launcher/` with `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1`. The script
   checks that Home resolves to the new launcher, so it was run while launcherx was still disabled, and launcherx
   was enabled afterwards with `pm enable --user 0 com.google.android.apps.tv.launcherx`.
 - Home and power-on land on the new launcher. Google TV shows for a moment at boot before the redirect.

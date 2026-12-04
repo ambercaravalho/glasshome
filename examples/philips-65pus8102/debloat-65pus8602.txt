@@ -11,7 +11,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-65pus8102/debloat-65pus8602.txt com.google.android.tvlauncher
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (not in this list; launcher/build-and-install.sh disables it
+# Stock launcher: com.google.android.tvlauncher (not in this list; tvos/build-and-install.sh disables it
 #                 after the new Home is running). Live TV app: org.droidtv.playtv.
 # Launcher config used: live_tv_package org.droidtv.playtv; hidden_apps org.droidtv.eum, org.droidtv.demome,
 # org.droidtv.nettv.market; six dock slots with Live TV (org.droidtv.playtv) and Media

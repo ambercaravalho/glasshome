@@ -116,9 +116,9 @@ class DockerBuildBracketPathTest(unittest.TestCase):
             base = Path(tmp)
             repo = base / "repo [x]"
             (repo / "tools").mkdir(parents=True)
-            (repo / "launcher").mkdir()
+            (repo / "tvos").mkdir()
             shutil.copy2(ROOT / "tools" / "docker-build.ps1", repo / "tools" / "docker-build.ps1")
-            (repo / "launcher" / "settings.gradle").write_text("")
+            (repo / "tvos" / "settings.gradle").write_text("")
             bin_dir = base / "bin"
             bin_dir.mkdir()
             log = base / "docker.log"
@@ -130,7 +130,7 @@ class DockerBuildBracketPathTest(unittest.TestCase):
                 fake.chmod(0o755)
             env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"])
             result = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                                     str(repo / "tools" / "docker-build.ps1"), "-Project", "launcher"],
+                                     str(repo / "tools" / "docker-build.ps1"), "-Project", "tvos"],
                                     cwd=base, env=env, capture_output=True, text=True, timeout=180)
             output = result.stdout + result.stderr
             self.assertEqual(result.returncode, 0, output)

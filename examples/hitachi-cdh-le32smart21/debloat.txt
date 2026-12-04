@@ -89,7 +89,7 @@ com.google.android.apps.nbu.smartconnect.tv # data-saver VPN
 com.tcl.t_solo                         # TCL Bluetooth "listen alone"
 
 # Stock home, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 
 # Off by choice on this unit: comment out what you use
 com.amazon.amazonvideo.livingroom      # Prime Video

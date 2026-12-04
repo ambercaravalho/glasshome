@@ -23,7 +23,7 @@ firmware. Other m7332 re-badges with the same KGZN packages can likely start fro
 The 20 packages the list disables went out in one session with the reference launcher already Home:
 4 columns, a dock of Play Store and Spotify, and live_tv_package set to com.kgzn.tvplayer in
 `launcher/app/src/main/res/values/config.xml` before building with
-`launcher/build-and-install.sh` (Windows: `launcher/build-and-install.ps1`). Everything held across
+`tvos/build-and-install.sh` (Windows: `tvos/build-and-install.ps1`). Everything held across
 a reboot, Wi-Fi included.
 
 ## Restore

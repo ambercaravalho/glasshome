@@ -25,7 +25,7 @@
 #   The opt-in application-ID build from docs/devices/xiaomi-mitv-aetp0-dofus.md
 #   (`./gradlew assembleRelease -PlauncherApplicationId=com.ts.launcher`) became Home with
 #   com.mitv.tvhome still enabled, and stayed Home after a full reboot. Do not run
-#   launcher/build-and-install.sh with its defaults here: it would disable com.mitv.tvhome, and
+#   tvos/build-and-install.sh with its defaults here: it would disable com.mitv.tvhome, and
 #   disabling the stock launcher leaves no allowed Home. Use the manual commands in that doc.
 # - Settings: android.settings.SETTINGS and android.settings.WIFI_SETTINGS resolve to nothing; the
 #   launcher's Settings pill falls back to com.xiaomi.mitv.settings/.entry.MainActivity, which opened.

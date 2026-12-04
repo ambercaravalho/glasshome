@@ -103,11 +103,11 @@ class EveryToolsScriptTest(unittest.TestCase):
 
     def test_the_sweep_reads_the_scripts_it_is_meant_to(self):
         """A glob that answered nothing, or that grew to skip the folder, would leave the test above
-        green and empty. The folder holds 24 scripts with a command line: twenty-three are read here -
-        the sixteen that already answered this way, the four this rule was written for and the three
-        card scripts - and adb-closed.py is pinned in tests/test_adb_closed_address_words.py."""
+        green and empty. The folder holds 21 scripts with a command line: twenty are read here - the
+        ones that already answered this way, the ones this rule was written for and the three card
+        scripts - and adb-closed.py is pinned in tests/test_adb_closed_address_words.py."""
         read = {path.name for path in scripts(TOOLS)}
-        self.assertGreaterEqual(len(read), 23, sorted(read))
+        self.assertGreaterEqual(len(read), 20, sorted(read))
         self.assertTrue(FIXED <= read, FIXED - read)
         self.assertTrue(CARD <= read, CARD - read)
         self.assertIn("tv.py", read)

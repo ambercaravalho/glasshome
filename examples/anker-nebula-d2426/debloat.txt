@@ -69,7 +69,7 @@ com.google.android.marvin.talkback           # TalkBack screen reader
 # com.android.health.connect.backuprestore   # Health Connect backup
 # com.android.nearby.halfsheet               # Nearby device pop-ups
 
-# --- Stock home screen (only after the new launcher is installed: launcher/build-and-install.sh) ---
+# --- Stock home screen (only after the new launcher is installed: tvos/build-and-install.sh) ---
 com.google.android.tvlauncher                # stock Android TV home: sponsored banner, "Free TV" and recommendation rows
 com.google.android.tvrecommendations         # recommendation rows for the stock home
 com.mediatek.android.leanbacklauncher.partnercustomizer  # partner rows/config for the stock home

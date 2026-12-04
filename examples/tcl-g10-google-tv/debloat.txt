@@ -151,7 +151,7 @@
 #   priority and takes over once launcherx is disabled. Disable it too before setting the new
 #   launcher as Home, from your own debloat file so restore.sh brings it back
 #   (`pm disable-user --user 0 com.google.android.tungsten.setupwraith`, one package per call):
-#   launcher/build-and-install.sh does not do it. With the wizard still claiming Home, the script
+#   tvos/build-and-install.sh does not do it. With the wizard still claiming Home, the script
 #   stops at "Home resolves to ..., not to the new launcher", puts the stock launcher back and tells
 #   you to add the wizard to the list - the same order examples/aipro2k and examples/benq-e55-760
 #   record. Confirmed on two separate 55P6K units.

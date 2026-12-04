@@ -17,7 +17,7 @@
 # disabled last, after a reboot and a Live TV check, and Live TV was checked again. Apply the list without the
 # override first, reboot, check your inputs, then run it again with TVINPUT_ALLOW=1.
 #
-# Stock launcher: com.google.android.tvlauncher (not in this list; launcher/build-and-install.sh disables it
+# Stock launcher: com.google.android.tvlauncher (not in this list; tvos/build-and-install.sh disables it
 #                 after the new Home is running). com.google.android.leanbacklauncher is also installed but
 #                 claims no HOME intent here; left alone.
 # Live TV app:    org.droidtv.zapster (not org.droidtv.playtv as on the 2017/2018 sets)

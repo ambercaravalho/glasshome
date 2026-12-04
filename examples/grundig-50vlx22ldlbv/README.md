@@ -16,7 +16,7 @@ The same platform as [`beko-b43b880b`](../beko-b43b880b/), on an older build (`R
 
 - **`pm disable-user` works** for every package in [`debloat.txt`](debloat.txt). After a reboot, `pm list packages -d`
   is identical, so this firmware re-enables nothing at boot.
-- **The launcher installs** over `pm install` with no verifier prompt. `launcher/build-and-install.sh` detects
+- **The launcher installs** over `pm install` with no verifier prompt. `tvos/build-and-install.sh` detects
   `com.google.android.tvlauncher` by itself. `dumpsys activity activities | grep mFocusedApp` shows the new Home
   in front, also after a reboot.
 - **The Inputs pill** lists HDMI 1–3 and Live TV.

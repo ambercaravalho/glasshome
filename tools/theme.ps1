@@ -1,5 +1,5 @@
 # Windows version of theme.sh: push a theme folder (config.json, and optionally a wallpaper.jpg or a
-# wallpapers/ collection) to the launcher on the TV and restart Home. See themes/README.md for the keys.
+# wallpapers/ collection) to the launcher on the TV and restart Home. See README.md, "Settings and pictures" for the keys.
 #
 # Usage: tools\theme.ps1 -TvHost 192.168.1.50 themes\aurora
 #        tools\theme.ps1 -TvHost 192.168.1.50 -Reset
@@ -137,14 +137,14 @@ if (-not (Test-Path -LiteralPath $config)) {
 }
 try { $themeJson = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json }
 catch {
-    [Console]::Error.WriteLine("$config is not valid JSON, so there is no theme to push (themes/README.md says what the file holds). Nothing was sent to the TV.")
+    [Console]::Error.WriteLine("$config is not valid JSON, so there is no theme to push (README.md, 'Settings and pictures' says what the file holds). Nothing was sent to the TV.")
     exit 2
 }
 # Config.read() answers "no overlay" for anything that is not a JSON object, so an array, a number or a
 # string is a theme the launcher drops - and it replaces the theme the set had with the built-in config.
 # Judged here, before anything is pushed, so "is on the TV" cannot mean the opposite.
 if ($themeJson -isnot [System.Management.Automation.PSCustomObject]) {
-    [Console]::Error.WriteLine("$config is not a JSON object of theme keys, so the launcher would ignore it and the TV would go back to its built-in config (themes/README.md). Nothing was sent to the TV.")
+    [Console]::Error.WriteLine("$config is not a JSON object of theme keys, so the launcher would ignore it and the TV would go back to its built-in config (README.md, 'Settings and pictures'). Nothing was sent to the TV.")
     exit 2
 }
 # The launcher's other limit on the same file, as in theme.sh: Config.read() answers "no overlay" for a
@@ -152,7 +152,7 @@ if ($themeJson -isnot [System.Management.Automation.PSCustomObject]) {
 # while the push would still end "is on the TV". manage.py set and race_calendar.py refuse to write one.
 $configBytes = (Get-Item -LiteralPath $config).Length
 if ($configBytes -gt 65536) {
-    [Console]::Error.WriteLine("$config is $configBytes bytes, and the launcher ignores a config.json larger than 64 KB (65536 bytes) as a whole, so it would put the TV back on its built-in config instead of this theme (themes/README.md). Nothing was sent to the TV.")
+    [Console]::Error.WriteLine("$config is $configBytes bytes, and the launcher ignores a config.json larger than 64 KB (65536 bytes) as a whole, so it would put the TV back on its built-in config instead of this theme (README.md, 'Settings and pictures'). Nothing was sent to the TV.")
     exit 2
 }
 # Every collection name is checked before anything changes on the TV, as in theme.sh: a name refused halfway

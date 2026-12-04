@@ -6,7 +6,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/jvc-4k-smart-tv-elliniko/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (launcher/build-and-install.sh disables it, not this list)
+# Stock launcher: com.google.android.apps.tv.launcherx (tvos/build-and-install.sh disables it, not this list)
 # Live TV:        com.mediatek.tv.oneworld.tvcenter (set it as live_tv_package)
 #
 # Network ADB: Wireless debugging only, port 5555 stays closed. Use tools/native-adb.md (TV_ADB_BINARY).

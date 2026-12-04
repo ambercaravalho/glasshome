@@ -6,7 +6,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.xgimi.home (com.xgimi.module.cellview.home.ui.HomeActivity). It is disabled by
-# launcher/build-and-install.sh, not by this list; the Undo above re-enables it. Install with
+# tvos/build-and-install.sh, not by this list; the Undo above re-enables it. Install with
 # HOME_KEY_SERVICE=1 RESTORE_KEY_SERVICES=1 STOCK_LAUNCHER=com.xgimi.home and set
 # stock_home_redirect=com.xgimi.home: com.xgimi.xrmservice re-enables the stock launcher on its remote
 # keys, and the redirect sends its home screen back to the new launcher.

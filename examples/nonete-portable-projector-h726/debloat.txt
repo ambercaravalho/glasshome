@@ -39,7 +39,7 @@
 # - The only Netflix that signs in here is the phone app (com.netflix.mediaclient), which declares no
 #   leanback entry: name it in library_apps in config.xml and it shows on Home and can sit in the dock.
 #   Netflix for TV (com.netflix.ninja) installs but refuses the device at sign-in.
-# - launcher/build-and-install.sh does not know this stock launcher: run it with STOCK_LAUNCHER=none,
+# - tvos/build-and-install.sh does not know this stock launcher: run it with STOCK_LAUNCHER=none,
 #   and set-home-activity takes Home. With five columns the date is cut beside the clock at this
 #   density; date_below_clock in config.xml fixes it.
 # - com.softwinner.tv.factorymenu shows up as a launcher tile: add it to hidden_apps.

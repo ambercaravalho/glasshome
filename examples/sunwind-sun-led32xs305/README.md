@@ -41,7 +41,7 @@ Kinopoisk, Efir and Yandex Music have no launcher entry of their own: they open 
 Built with `tools/docker-build.sh` and installed with `STOCK_LAUNCHER=none`, as the CVTE rule asks:
 
 ```bash
-SKIP_BUILD=1 STOCK_LAUNCHER=none TV_HOST=<tv ip> launcher/build-and-install.sh
+SKIP_BUILD=1 STOCK_LAUNCHER=none TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tools/theme.sh examples/sunwind-sun-led32xs305
 ```
 

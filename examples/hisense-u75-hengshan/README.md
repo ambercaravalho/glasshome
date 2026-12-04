@@ -76,7 +76,7 @@ What keeps both is leaving launcherx enabled and letting the helper send its hom
    ```json
    { "key_filter": false, "stock_home_redirect": "com.google.android.apps.tv.launcherx" }
    ```
-3. Install the launcher with `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 launcher/build-and-install.sh`, so the script
+3. Install the launcher with `STOCK_LAUNCHER=none HOME_KEY_SERVICE=1 tvos/build-and-install.sh`, so the script
    leaves launcherx on and binds the helper.
 
 launcherx then answers YouTube, Prime Video, Disney+ and the gear (its own dashboard) again, Netflix keeps its own
@@ -244,7 +244,7 @@ In `launcher/app/src/main/res/values/config.xml` (every key here can go in a the
 }
 ```
 
-installed with `HOME_KEY_SERVICE=1 launcher/build-and-install.sh` (`-HomeKeyService` on Windows).
+installed with `HOME_KEY_SERVICE=1 tvos/build-and-install.sh` (`-HomeKeyService` on Windows).
 
 ### The volume ramp
 

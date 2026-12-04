@@ -70,8 +70,8 @@ class Repository:
     def __init__(self):
         self.folder = Path(tempfile.mkdtemp(prefix="cyt-docker-key-"))
         (self.folder / "tools").mkdir()
-        (self.folder / "launcher").mkdir()
-        (self.folder / "launcher" / "settings.gradle").write_text("", encoding="utf-8")
+        (self.folder / "tvos").mkdir()
+        (self.folder / "tvos" / "settings.gradle").write_text("", encoding="utf-8")
         shutil.copy2(SH, self.folder / "tools" / "docker-build.sh")
         self.bin = self.folder / "bin"
         self.bin.mkdir()

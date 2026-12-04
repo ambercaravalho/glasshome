@@ -33,7 +33,7 @@
 #   boot gives <package>=<flags> lines, and Home needs the flag value 4 set (flags & 4). 42 of the 125
 #   entries here have it, com.ts.launcher (511) among them, but only com.thunderstone.idun.dev (511) was
 #   tested. The check is on the package name only, not the signature. tools/theme.sh and
-#   launcher/build-and-install.sh still use com.gathin.tvhome; a theme overlay for this build goes in
+#   tvos/build-and-install.sh still use com.gathin.tvhome; a theme overlay for this build goes in
 #   /sdcard/Android/data/com.thunderstone.idun.dev/files/config.json.
 #   Undo: pm enable com.mitv.tvhome, then remove com.thunderstone.idun.dev like any app you installed
 #   (with both present Home shows the chooser).

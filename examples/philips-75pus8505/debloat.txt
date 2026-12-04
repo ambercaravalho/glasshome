@@ -20,7 +20,7 @@
 # org.droidtv.freeviewplayers entries that this Italian unit also had off out of the box. After one
 # reboot the disabled list was identical, Home resolved to com.gathin.tvhome and the Home and SOURCES
 # keys were pressed on the real remote. Applied on 2026-10-31; not yet lived with for days. The stock
-# launcher was disabled by launcher/build-and-install.ps1, and the TV still boots to Live TV
+# launcher was disabled by tvos/build-and-install.ps1, and the TV still boots to Live TV
 # (org.droidtv.playtv) by itself. Netflix, Prime Video, YouTube, Disney+, Kodi and RaiPlay were
 # installed; the dock was set to YouTube, Kodi, Prime Video and RaiPlay.
 #
@@ -120,7 +120,7 @@ com.google.android.youtube.tvmusic        # YouTube Music
 # preference when the set of HOME apps changes); Home then resolved to com.gathin.tvhome, and both
 # an injected KEYCODE_HOME and the remote's Home key landed there. tvrecommendations also owns the system
 # notification panel, which is gone device-wide afterwards.
-# com.google.android.tvlauncher   # disabled by launcher/build-and-install.sh (or by hand) once the new launcher has started; ~140 MB resident
+# com.google.android.tvlauncher   # disabled by tvos/build-and-install.sh (or by hand) once the new launcher has started; ~140 MB resident
 com.google.android.tvrecommendations      # "Android TV Core Services": recommendation rows, notification panel, ~65 MB
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────

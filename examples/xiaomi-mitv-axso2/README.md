@@ -9,7 +9,7 @@ them for an afternoon, not the several days a list change asks for, so these are
 
 - **Every package stayed disabled across a reboot.** `pm list packages -d` after `reboot` matched what was
   disabled; the firmware re-enabled nothing.
-- **Home handover was clean.** `launcher/build-and-install.sh` found `com.google.android.tvlauncher` as Home,
+- **Home handover was clean.** `tvos/build-and-install.sh` found `com.google.android.tvlauncher` as Home,
   started the new launcher, disabled the stock one and set Home with no `STOCK_LAUNCHER` or `FORCE_HOME`. Only
   `com.android.tv.settings/.system.FallbackHome` claimed HOME besides the new launcher afterwards.
 - **Power-on lands on the new Home.** `logcat -b events` showed `FallbackHome`, then the launcher; Live TV did
@@ -48,7 +48,7 @@ A third unit, a 43" Mi TV 4X sold in India (`L43M4-4AIN`), runs Android 11 (SDK 
   `tools/disable.sh`; the rest disabled cleanly and stayed disabled after a reboot.
 - **Live TV is `com.android.tv`**, as the header says: set `live_tv_package` to it and hide it in
   `launcher/app/src/main/res/values/config.xml`.
-- **Home handover was clean.** `com.google.android.tvlauncher` was Home; `launcher/build-and-install.sh`
+- **Home handover was clean.** `com.google.android.tvlauncher` was Home; `tvos/build-and-install.sh`
   disabled it after the new launcher was confirmed, with no override. The saved Wi-Fi network is owned by the
   system here, not by setupwraith, so nothing was lost.
 - **Unlike the Android 9 unit, the Home key helper costs hold-to-repeat.** With `HOME_KEY_SERVICE=1` (needed for

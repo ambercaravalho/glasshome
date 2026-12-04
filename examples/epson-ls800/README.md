@@ -27,7 +27,7 @@ Android switches Wireless debugging off whenever Wi-Fi drops, so pair again if t
 
 ```bash
 TV_HOST=<projector-ip> tools/disable.sh examples/epson-ls800/debloat.txt
-TV_HOST=<projector-ip> launcher/build-and-install.sh
+TV_HOST=<projector-ip> tvos/build-and-install.sh
 TV_HOST=<projector-ip> tools/theme.sh examples/epson-ls800
 ```
 

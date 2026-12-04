@@ -5,7 +5,7 @@ variables the build takes with a default each, the toolchain the image carries, 
 and the two install commands. Every one of those is written somewhere else as well -
 `tools/docker-build.sh` and `tools/docker-build.ps1` each fall back to a default of their own for
 IMAGE, GRADLE_VOLUME and KEY_DIR and mount HOST_KEY_DIR themselves, `tools/docker/Dockerfile` carries
-the JDK, the compile SDK and the build-tools version, and `launcher/build-and-install.sh` / `.ps1`
+the JDK, the compile SDK and the build-tools version, and `tvos/build-and-install.sh` / `.ps1`
 carry SKIP_BUILD and TV_HOST - and nothing read either side: `grep -rn docker tests/` printed nothing,
 so the page and the three files it describes were the only copies of each value, kept in step by hand.
 
@@ -22,7 +22,7 @@ What it changes`), the `NAME="${NAME:-default}"` lines of the shell twin, the `i
 } else { 'default' }` lines of the PowerShell twin, the `FROM`, `ARG COMPILE_SDK` and `ARG
 BUILD_TOOLS` lines of the Dockerfile, the two `Building the <image> image once (JDK 17, Android SDK
 34, build-tools 34.0.0; ...)` lines the twins print, the page's examples in both code blocks, and the
-two install commands beside `launcher/build-and-install.sh` / `.ps1`. Nothing here runs docker, reads
+two install commands beside `tvos/build-and-install.sh` / `.ps1`. Nothing here runs docker, reads
 a TV or needs one: it is six files of text.
 
 Run from the repository root: python3 -m unittest discover -s tests -v
@@ -36,8 +36,8 @@ GUIDE = ROOT / "tools" / "docker-build.md"
 SH = ROOT / "tools" / "docker-build.sh"
 PS1 = ROOT / "tools" / "docker-build.ps1"
 DOCKERFILE = ROOT / "tools" / "docker" / "Dockerfile"
-INSTALL_SH = ROOT / "launcher" / "build-and-install.sh"
-INSTALL_PS1 = ROOT / "launcher" / "build-and-install.ps1"
+INSTALL_SH = ROOT / "tvos" / "build-and-install.sh"
+INSTALL_PS1 = ROOT / "tvos" / "build-and-install.ps1"
 
 TABLE_HEADER = re.compile(r"^\|\s*Variable\s*\|\s*Default\s*\|\s*What it changes\s*\|\s*$", re.M)
 # A separator row: pipes, dashes and the odd colon, and nothing that names a setting.
@@ -62,8 +62,8 @@ SH_KEY_DIR = re.compile(r"^\s*KEY_DIR=(?P<path>/\S+)\s*$", re.M)
 PS1_MOUNT = re.compile(r"-v', \"\$\(\$env:HOST_KEY_DIR\):(?P<path>[^\"]+)\"")
 PS1_KEY_DIR = re.compile(r"^\s*\$KeyDir = '(?P<path>/\S+)'\s*$", re.M)
 # The two install commands the page gives, one per twin.
-INSTALL_SH_LINE = re.compile(r"^(?P<line>[^\n]*launcher/build-and-install\.sh[^\n]*)$", re.M)
-INSTALL_PS1_LINE = re.compile(r"^(?P<line>[^\n]*launcher\\build-and-install\.ps1[^\n]*)$", re.M)
+INSTALL_SH_LINE = re.compile(r"^(?P<line>[^\n]*tvos/build-and-install\.sh[^\n]*)$", re.M)
+INSTALL_PS1_LINE = re.compile(r"^(?P<line>[^\n]*tvos\\build-and-install\.ps1[^\n]*)$", re.M)
 
 DEFAULTS = "IMAGE GRADLE_VOLUME KEY_DIR HOST_KEY_DIR".split()
 
@@ -137,7 +137,7 @@ def sh_examples(text):
     for match in SH_EXAMPLE.finditer(text):
         rest = match.group("rest").split("#", 1)[0]
         words = rest.split()
-        project = words[0] if words else "launcher"
+        project = words[0] if words else "tvos"
         tasks = tuple(words[1:]) if len(words) > 1 else ("assembleRelease",)
         rows.add((project, tasks))
     return rows
@@ -150,7 +150,7 @@ def ps1_examples(text):
         rest = match.group("rest").split("#", 1)[0]
         project = re.search(r"-Project\s+(?P<project>\S+)", rest)
         tasks = re.search(r"-Tasks\s+(?P<tasks>\S+)", rest)
-        rows.add((project.group("project").replace("\\", "/") if project else "launcher",
+        rows.add((project.group("project").replace("\\", "/") if project else "tvos",
                   tuple(tasks.group("tasks").split(",")) if tasks else ("assembleRelease",)))
     return rows
 
@@ -264,7 +264,7 @@ class DockerBuildGuideTest(unittest.TestCase):
     def test_each_example_on_the_page_has_its_twin_s_form(self):
         shell = sh_examples(self.page)
         windows = ps1_examples(self.page)
-        self.assertGreaterEqual(len(shell), 3, "the page no longer shows three bash examples")
+        self.assertGreaterEqual(len(shell), 2, "the page no longer shows two bash examples")
         self.assertEqual(shell, windows,
                          f"the page shows {sorted(shell)} for tools/docker-build.sh and "
                          f"{sorted(windows)} for tools/docker-build.ps1")
@@ -280,11 +280,11 @@ class DockerBuildGuideTest(unittest.TestCase):
                          f"{sorted(windows_names)}")
         for name in ("SKIP_BUILD", "TV_HOST"):
             self.assertIn(f"${{{name}", install_sh,
-                          f"launcher/build-and-install.sh never reads {name}, which the page sets")
+                          f"tvos/build-and-install.sh never reads {name}, which the page sets")
         self.assertIn("$env:SKIP_BUILD", install_ps1,
-                      "launcher/build-and-install.ps1 never reads SKIP_BUILD, which the page sets")
+                      "tvos/build-and-install.ps1 never reads SKIP_BUILD, which the page sets")
         self.assertIn("$TvHost = $env:TV_HOST", install_ps1,
-                      "launcher/build-and-install.ps1 no longer takes -TvHost")
+                      "tvos/build-and-install.ps1 no longer takes -TvHost")
 
 
 class ReaderTest(unittest.TestCase):
@@ -348,13 +348,13 @@ class ReaderTest(unittest.TestCase):
                 "tools\\docker-build.ps1\n"
                 "tools\\docker-build.ps1 -Project addons\\foo\n"
                 "```\n")
-        self.assertEqual({("launcher", ("assembleRelease",)), ("addons/foo", ("assembleRelease",))},
+        self.assertEqual({("tvos", ("assembleRelease",)), ("addons/foo", ("assembleRelease",))},
                          sh_examples(page))
         self.assertEqual(sh_examples(page), ps1_examples(page))
 
     def test_the_install_reader_sees_both_kinds_of_name(self):
-        page = ("SKIP_BUILD=1 TV_HOST=<tv ip> launcher/build-and-install.sh\n"
-                "$env:SKIP_BUILD = '1'; launcher\\build-and-install.ps1 -TvHost <tv ip>\n")
+        page = ("SKIP_BUILD=1 TV_HOST=<tv ip> tvos/build-and-install.sh\n"
+                "$env:SKIP_BUILD = '1'; tvos\\build-and-install.ps1 -TvHost <tv ip>\n")
         self.assertEqual(({"SKIP_BUILD", "TV_HOST"}, {"SKIP_BUILD", "-TvHost"}),
                          install_commands(page))
 

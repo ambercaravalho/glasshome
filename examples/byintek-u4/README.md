@@ -40,7 +40,7 @@ them alone: they change keystone, focus and panel calibration.
 
 ```bash
 TV_HOST=<projector-ip> tools/disable.sh examples/byintek-u4/debloat.txt
-TV_HOST=<projector-ip> STOCK_LAUNCHER=com.zeasn.whale.saas launcher/build-and-install.sh
+TV_HOST=<projector-ip> STOCK_LAUNCHER=com.zeasn.whale.saas tvos/build-and-install.sh
 TV_HOST=<projector-ip> tools/theme.sh examples/byintek-u4
 ```
 

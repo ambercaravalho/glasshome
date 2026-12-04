@@ -10,7 +10,7 @@
 # Pluto TV and Zapping (a Chilean live-TV app) as user apps, and tunes ISDB-T with Sony's Brazilian tuner service
 # (com.sony.dtv.tvinput.tuner, BrzTunerInputService); it has no HbbTV player and no broadcaster apps.
 # Stock launcher: com.google.android.apps.tv.launcherx (Google TV), HOME priority 2. Pass it to restore.sh as above;
-# launcher/build-and-install.sh disables it, so it is not in this list.
+# tvos/build-and-install.sh disables it, so it is not in this list.
 # Live TV / tuner app: com.sony.dtv.tvx (set it as live_tv_package in the launcher's config.xml and hide it).
 # Keep the com.sony.dtv.tvinput.* services, tvx, tvapi, sonysystemservice, sonyvendorservice, imeproxy,
 # settingsprovider, systemupdate/update, braviasync* and all com.mediatek.*: they drive HDMI, the tuner, the Input

@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Build the launcher or an add-on inside Docker, so this computer needs no JDK or Android SDK.
-# Usage: tools/docker-build.sh [launcher | addons/<name>] [gradle task ...]
+# Build the launcher inside Docker, so this computer needs no JDK or Android SDK.
+# Usage: tools/docker-build.sh [tvos] [gradle task ...]
 #   tools/docker-build.sh                              the launcher, assembleRelease
-#   tools/docker-build.sh addons/weather         an add-on
-#   tools/docker-build.sh launcher testReleaseUnitTest lintRelease assembleRelease
+#   tools/docker-build.sh tvos testReleaseUnitTest lintRelease assembleRelease
 # The APK lands where a native build puts it (<project>/app/build/outputs/apk/release/).
-# Install the launcher with: SKIP_BUILD=1 TV_HOST=<tv ip> launcher/build-and-install.sh
+# Install the launcher with: SKIP_BUILD=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 # Guide, signing key included: tools/docker-build.md
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PROJECT="${1:-launcher}"
+PROJECT="${1:-tvos}"
 [ $# -gt 0 ] && shift
 TASKS=("$@")
 [ ${#TASKS[@]} -gt 0 ] || TASKS=(assembleRelease)
@@ -21,7 +20,7 @@ KEY_DIR="${KEY_DIR:-/gradle/.android}"
 
 PROJECT="${PROJECT%/}"
 if [ ! -f "$ROOT/$PROJECT/settings.gradle" ] && [ ! -f "$ROOT/$PROJECT/settings.gradle.kts" ]; then
-  echo "ERROR: $PROJECT is not a Gradle project in this repository (try launcher or addons/<name>)." >&2
+  echo "ERROR: $PROJECT is not a Gradle project in this repository (try tvos)." >&2
   exit 1
 fi
 command -v docker >/dev/null || { echo "ERROR: docker is not installed or not on PATH." >&2; exit 1; }
@@ -76,7 +75,7 @@ case "$(uname -s)" in
     USER_ARGS=(--user "$(id -u):$(id -g)")
     ;;
 esac
-# The whole repository is mounted: an add-on's gradlew may call ../../launcher/gradlew.
+# The whole repository is mounted, so the build sees the project as it is in the checkout.
 docker run --rm --platform "$PLATFORM" ${USER_ARGS[@]+"${USER_ARGS[@]}"} ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} \
   -v "$SRC:/repo" -v "$GRADLE_VOLUME:/gradle" -w "/repo/$PROJECT" \
   -e ANDROID_USER_HOME="$KEY_DIR" \

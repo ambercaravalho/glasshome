@@ -6,7 +6,7 @@
 # message box. The voice assistant (katniss) and Google Cast (mediashell) are present here and were kept.
 #
 # Tested on one set from 30 October 2026, lived with for two weeks with nothing broken or re-enabled. Applied with
-# tools/disable.sh in four batches with a screenshot after each, then the launcher with launcher/build-and-install.sh
+# tools/disable.sh in four batches with a screenshot after each, then the launcher with tvos/build-and-install.sh
 # (no key helper). Checked afterwards: the remote's Input key panel, HDMI 1 and HDMI 2, the app and Settings
 # buttons on the real remote, the streaming apps, Private DNS on AdGuard. Not checked: Live TV (no aerial),
 # Chromecast, AirPlay and Miracast sessions.

@@ -50,4 +50,4 @@ com.google.android.videos
 com.google.android.play.games
 
 # Stock Google TV launcher, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables this one itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables this one itself, after Home has moved

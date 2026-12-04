@@ -11,7 +11,7 @@
 # Tested on one set: applied in four batches with a screenshot and a Home check after each, then a
 # reboot. Home still opened the stock launcher and ADB came back; the 15 packages below stayed
 # disabled-user. The launcher in launcher/ was installed afterwards and the stock launcher disabled
-# by launcher/build-and-install.sh, not by this list, so Undo does not bring it back: re-enable
+# by tvos/build-and-install.sh, not by this list, so Undo does not bring it back: re-enable
 # com.google.android.tvlauncher by hand if you go back to it.
 #
 # Kept on purpose, do not disable:

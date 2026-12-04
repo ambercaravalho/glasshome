@@ -9,7 +9,7 @@ packages fewer. Despite the name, `examples/sharp-2t-c32gh3000i/` is a different
 
 1. Debloat: `TV_HOST=<tv ip> tools/disable.sh examples/sharp-2t-c43gh3000x/debloat.txt`
 2. Install the repo launcher as Home. The script disables the stock launcher itself once the new one owns Home:
-   `TV_HOST=<tv ip> HOME_KEY_SERVICE=1 launcher/build-and-install.sh`
+   `TV_HOST=<tv ip> HOME_KEY_SERVICE=1 tvos/build-and-install.sh`
 3. The first install stops on setupwraith's RecoveryActivity, as on other Google TV sets. Disable setupwraith
    (the last lines of the list, after the Wi-Fi check in its header), then run the install again.
 

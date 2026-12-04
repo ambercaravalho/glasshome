@@ -35,7 +35,7 @@ anyway; it shows in `dumpsys meminfo` whether or not the menu was opened. Never 
 ## The reference launcher
 
 Install it with the stock launcher left alone:
-`launcher\build-and-install.ps1 -TvHost <tv ip> -StockLauncher none` (or `STOCK_LAUNCHER=none`). It installs,
+`tvos\build-and-install.ps1 -TvHost <tv ip> -StockLauncher none` (or `STOCK_LAUNCHER=none`). It installs,
 starts and becomes the default for plain `HOME`, and since #2219 its HOME filter lists `COMMON_HOME` beside `HOME`,
 so the Home key reaches it on a set with `ro.CVT_EN_COMMON_HOME_INTENT=1` too. Power-on still opens the stock
 launcher, because the launcher's Home activity is not direct-boot-aware.

@@ -10,7 +10,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.apps.tv.launcherx (pass it as STOCK_LAUNCHER; left to
-# launcher/build-and-install.sh, which disables it only after the new Home is set). Live TV:
+# tvos/build-and-install.sh, which disables it only after the new Home is set). Live TV:
 # com.mediatek.wwtv.tvcenter.
 #
 # Before the setupwraith line: the saved Wi-Fi network belonged to it (dumpsys wifi answered
@@ -87,6 +87,6 @@ com.google.android.katniss              # Google Assistant (the mic button stops
 # see the note above.
 com.google.android.tungsten.setupwraith
 
-# Stock launcher, replaced by launcher/. Left to launcher/build-and-install.sh, which disables it only
+# Stock launcher, replaced by launcher/. Left to tvos/build-and-install.sh, which disables it only
 # after the new home is installed and set as default; restore.sh re-enables it.
 # com.google.android.apps.tv.launcherx

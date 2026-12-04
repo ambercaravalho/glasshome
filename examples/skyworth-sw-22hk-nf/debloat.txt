@@ -15,7 +15,7 @@
 # - disable.sh skips com.Smartdevice.emanual and com.mstar.android.tv.disclaimercustomization here: this
 #   firmware's dumpsys gives no permission block for the input-driver check (#321), so they stay enabled
 #   and are commented out below. Both are harmless.
-# - Launcher handover works (launcher/build-and-install.sh, INPUT_KEY_SERVICE=1). The first run rolled back
+# - Launcher handover works (tvos/build-and-install.sh, INPUT_KEY_SERVICE=1). The first run rolled back
 #   because com.google.android.tungsten.setupwraith claimed Home once launcherx was disabled; the saved Wi-Fi
 #   network in use was owned by android.uid.system, so FORCE_SETUPWRAITH=1 was safe, and a second run kept
 #   com.gathin.tvhome as Home through a reboot. Disabling it deleted one stale saved network that setupwraith owned.

@@ -24,7 +24,7 @@
 # joined again in Settings > Network & Internet before batch 3; `dumpsys wifi | grep -o 'cname=[^ ]*'` then
 # named only com.android.tv.settings, and tools/disable.sh disabled setupwraith without FORCE_SETUPWRAITH.
 #
-# Launcher: launcher/build-and-install.sh with INPUT_KEY_SERVICE=1 and the app_keys in config.json. The remote
+# Launcher: tvos/build-and-install.sh with INPUT_KEY_SERVICE=1 and the app_keys in config.json. The remote
 # here is the white TCL one with Netflix and YouTube buttons. Netflix and Settings send the same codes as the
 # 55Q77K's in examples/tcl-g08-us-google-tv/README.md (4062, 83), but YouTube sends 4065 (scancode 245, taken by
 # TCL's TclShortCutKeyManager), not 190, so it needs "4065:com.google.android.youtube.tv". Its TV button (the screen icon right of
@@ -47,7 +47,7 @@
 #   adb shell pm enable --user 0 com.tcl.exhibit
 #
 # 65A300W (AS24), applied 26-27 October 2026 in the same three batches, each confirmed with
-# `pm list packages -d` after a reboot, then the launcher with launcher/build-and-install.sh; 18 packages
+# `pm list packages -d` after a reboot, then the launcher with tvos/build-and-install.sh; 18 packages
 # disabled, Home held through a reboot. Checked: art mode (library, switching artwork), Live TV and HDMI,
 # streaming, Settings, the panel buttons, Home from inside an app, the Assistant.
 # - com.tcl.exhibit: .portal.view.activity.InteractionActivity was the resumed activity while art mode was

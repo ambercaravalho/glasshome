@@ -11,7 +11,7 @@ TV_HOST=<tv ip> tools/restore.sh examples/sony-xbr-x805g-sa/debloat.txt
 ```
 
 Stock Home is `com.google.android.tvlauncher` (priority 2). Install the launcher with
-`launcher/build-and-install.sh`, which disables that package last. After the first Home switch,
+`tvos/build-and-install.sh`, which disables that package last. After the first Home switch,
 reboot once before relying on HDMI: this board can leave the TV HAL without a surface until then.
 
 `config.json` hides Sony's Live TV app and program guide, sets `live_tv_package` to

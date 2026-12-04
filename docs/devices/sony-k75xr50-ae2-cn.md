@@ -48,7 +48,7 @@ disable. The stock Home is Dangbei, whose package name the tooling's stock-launc
 pass it explicitly:
 
 ```sh
-STOCK_LAUNCHER=com.dangbei.TVHomeLauncher launcher/build-and-install.sh
+STOCK_LAUNCHER=com.dangbei.TVHomeLauncher tvos/build-and-install.sh
 ```
 
 The script installs and switches Home with `cmd package set-home-activity com.gathin.tvhome/.MainActivity`.

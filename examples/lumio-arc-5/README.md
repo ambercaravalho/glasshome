@@ -39,10 +39,10 @@ TV_HOST=<tv ip> tools/restore.sh examples/lumio-arc-5/debloat.txt
 
 ## Installing the Launcher
 
-Build and install `com.gathin.tvhome` with `launcher/build-and-install.sh`:
+Build and install `com.gathin.tvhome` with `tvos/build-and-install.sh`:
 
 ```bash
-TV_HOST=<tv ip> launcher/build-and-install.sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 ## Closing ADB Afterwards

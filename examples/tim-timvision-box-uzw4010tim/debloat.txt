@@ -9,7 +9,7 @@
 # Stock launcher: timvision.launcher (com.canal.box.ui.boot.BoxMainActivity) is the TIMVISION app itself.
 # Its HOME filter has priority 2, so on Android 8 `cmd package set-home-activity` prints Success and Home
 # still opens TIMVISION. The new launcher only takes Home with the stock one disabled:
-#   STOCK_LAUNCHER=timvision.launcher TV_HOST=<tv ip> launcher/build-and-install.sh
+#   STOCK_LAUNCHER=timvision.launcher TV_HOST=<tv ip> tvos/build-and-install.sh
 # which disables it after the launcher has started and rolls back if Home does not follow. Only then is
 # TIMVISION gone; a TIMVISION subscriber keeps the stock launcher and the TIMVISION service group below.
 # No other app claims HOME (only com.android.tv.settings/.system.FallbackHome, priority -1000).

@@ -57,7 +57,7 @@ com.android.providers.calendar
 com.google.android.syncadapters.calendar
 
 # Stock launcher, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables it itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables it itself, after Home has moved
 
 # Kept on purpose: com.mediatek.wwtv.tvcenter / tvinput / tv.service / partner.netflix (Live TV, HDMI),
 # com.mediatek.network, com.coocaa.factory, com.google.android.tv.remote.service, Bluetooth, Gboard,

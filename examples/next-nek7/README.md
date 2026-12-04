@@ -15,11 +15,11 @@ below before turning both launchers off.
 
 ```bash
 TV_HOST=<box ip> tools/disable.sh examples/next-nek7/debloat.txt
-TV_HOST=<box ip> launcher/build-and-install.sh
+TV_HOST=<box ip> tvos/build-and-install.sh
 ```
 
 ```bash
-TV_HOST=<box ip> launcher/build-and-install.sh
+TV_HOST=<box ip> tvos/build-and-install.sh
 ```
 
 `com.droidlogic.mboxlauncher` is one of the stock launchers the script recognises by name, so this box's Home
@@ -181,5 +181,5 @@ left enabled deliberately: it is the screen mirroring that still works once AirP
 The dock in this folder's session was four slots: SmartTube, the owner's IPTV app, CloudStream and the
 satellite app (`th.dtv`), which took the fourth slot once the YouTube app was disabled: `fill_dock` puts the
 next grid app there instead of leaving a gap. Change `dock_apps` and `columns` in
-`launcher/app/src/main/res/values/config.xml` before running `launcher/build-and-install.sh` again, or push a
+`launcher/app/src/main/res/values/config.xml` before running `tvos/build-and-install.sh` again, or push a
 theme with `tools/theme.sh`, which does not need a rebuild.

@@ -27,11 +27,11 @@ the command to run, so those lines died too. The setting is `$env:TV_HOST = '<tv
 statement (or the script's own -TvHost), which is the shape the other pages and headers already use.
 
 The same crossing in the other direction is quieter, and it does not fail at all: a PowerShell parameter
-written after the shell script. `launcher/build-and-install.sh -HomeKeyService` takes no argument - the
+written after the shell script. `tvos/build-and-install.sh -HomeKeyService` takes no argument - the
 four shell scripts read their settings from the environment, and this one reads no argument whatsoever -
 so the word is dropped, the launcher is installed without the helper, and the page has described a step
 that did not happen. examples/chiq-m75q10s's README carried that line ("The owner declined
-`launcher/build-and-install.sh -HomeKeyService`"); it names the environment variable now, as its siblings
+`tvos/build-and-install.sh -HomeKeyService`"); it names the environment variable now, as its siblings
 dexp-65uhg2 and rocktek-gb1 do, with `-HomeKeyService` only in front of the .ps1 twin. A shell script's
 own flag is a double dash (`tools/theme.sh --reset`), so one dash and a capital letter after one of these
 scripts is the crossing, and it is what this file reads.
@@ -57,7 +57,7 @@ SKIP_DIRS = {".git", "venv", "node_modules", "build", ".gradle", "__pycache__", 
              "traces", "bench-results", "adbkey"}
 
 SCRIPT_RE = re.compile(r"([A-Za-z0-9_.\\/-]+\.ps1)\b")
-# The shell twin, named in a page: `launcher/build-and-install.sh`, `tools\disable.sh`.
+# The shell twin, named in a page: `tvos/build-and-install.sh`, `tools\disable.sh`.
 SHELL_SCRIPT_RE = re.compile(r"([A-Za-z0-9_.\\/-]+\.sh)\b")
 # What PowerShell binds and a shell script does not read: one dash and a capital letter. `--reset` and
 # `--fix` are the shell tools' own flags, and a lowercase word is not a parameter.
@@ -274,7 +274,7 @@ def shell_invocations(text):
 def shell_parameter_problems(text, resolve):
     """A shell script handed a PowerShell parameter, as human-readable lines.
 
-    `launcher/build-and-install.sh -HomeKeyService` reads as the key helper being enabled, and the run
+    `tvos/build-and-install.sh -HomeKeyService` reads as the key helper being enabled, and the run
     does not fail: the shell script takes no argument at all (it reads `HOME_KEY_SERVICE` from the
     environment), so the word is dropped and the launcher is installed without the helper. Unlike the
     reverse crossing, nothing answers - the page simply describes a step that did not happen.
@@ -358,7 +358,7 @@ class WindowsCommandTest(unittest.TestCase):
             for token, _ in shell_invocations(path.read_text(encoding="utf-8-sig", errors="replace")):
                 if resolve_in_repo(token):
                     seen.add(token.replace("\\", "/"))
-        for name in ("tools/disable.sh", "launcher/build-and-install.sh"):
+        for name in ("tools/disable.sh", "tvos/build-and-install.sh"):
             self.assertIn(name, seen, f"the walk read no command naming {name}: {sorted(seen)}")
 
 
@@ -480,7 +480,7 @@ class ProblemReaderTest(unittest.TestCase):
 
     # The other crossing: the Windows parameter written after the shell script.
 
-    SHELLS = ("launcher/build-and-install.sh", "tools/disable.sh", "tools/theme.sh")
+    SHELLS = ("tvos/build-and-install.sh", "tools/disable.sh", "tools/theme.sh")
 
     def shell_reader(self, text):
         def resolve(token):
@@ -489,7 +489,7 @@ class ProblemReaderTest(unittest.TestCase):
 
     def test_a_powershell_parameter_after_the_shell_script_is_reported(self):
         # The shape examples/chiq-m75q10s's README had: the helper named, the shell script told to take it.
-        found = self.shell_reader("The owner declined `launcher/build-and-install.sh -HomeKeyService` because "
+        found = self.shell_reader("The owner declined `tvos/build-and-install.sh -HomeKeyService` because "
                                   "of the volume-ramp trade.")
         self.assertEqual(1, len(found), found)
         self.assertIn("-HomeKeyService", found[0])
@@ -497,18 +497,18 @@ class ProblemReaderTest(unittest.TestCase):
         self.assertIn(".ps1 twin", found[0])
 
     def test_the_environment_form_is_quiet(self):
-        for text in ("`HOME_KEY_SERVICE=1 launcher/build-and-install.sh`",
-                     "`HOME_KEY_SERVICE=1 STOCK_LAUNCHER=none launcher/build-and-install.sh`",
+        for text in ("`HOME_KEY_SERVICE=1 tvos/build-and-install.sh`",
+                     "`HOME_KEY_SERVICE=1 STOCK_LAUNCHER=none tvos/build-and-install.sh`",
                      "`TV_HOST=<tv ip> tools/theme.sh --reset`",
                      "`TV_HOST=<tv ip> tools/disable.sh examples/acme/debloat.txt`"):
             self.assertEqual([], self.shell_reader(text), text)
 
     def test_the_windows_twin_may_take_the_parameter(self):
-        self.assertEqual([], self.shell_reader("`launcher/build-and-install.ps1 -HomeKeyService`"),
+        self.assertEqual([], self.shell_reader("`tvos/build-and-install.ps1 -HomeKeyService`"),
                          "-HomeKeyService is a parameter of the .ps1 twin")
 
     def test_a_page_that_only_names_the_script_is_quiet(self):
-        self.assertEqual([], self.shell_reader("`launcher/build-and-install.sh` installed it, then "
+        self.assertEqual([], self.shell_reader("`tvos/build-and-install.sh` installed it, then "
                                                "`-HomeKeyService` was enabled by hand."))
 
     def test_a_bare_name_resolves_below_a_folder_named_like_a_skipped_one(self):

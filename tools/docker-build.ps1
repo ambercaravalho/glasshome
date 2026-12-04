@@ -1,13 +1,12 @@
-# Build the launcher or an add-on inside Docker, so this computer needs no JDK or Android SDK.
-# Usage: tools\docker-build.ps1 [-Project launcher | addons\<name>] [-Tasks <gradle task>, ...]
+# Build the launcher inside Docker, so this computer needs no JDK or Android SDK.
+# Usage: tools\docker-build.ps1 [-Project tvos] [-Tasks <gradle task>, ...]
 #   tools\docker-build.ps1
-#   tools\docker-build.ps1 -Project addons\weather
-#   tools\docker-build.ps1 -Project launcher -Tasks testReleaseUnitTest,lintRelease,assembleRelease
+#   tools\docker-build.ps1 -Project tvos -Tasks testReleaseUnitTest,lintRelease,assembleRelease
 # The APK lands where a native build puts it (<project>\app\build\outputs\apk\release\).
-# Install the launcher with: $env:SKIP_BUILD = '1'; launcher\build-and-install.ps1
+# Install the launcher with (Git Bash or WSL): SKIP_BUILD=1 TV_HOST=<tv ip> tvos/build-and-install.sh
 # Guide, signing key included: tools/docker-build.md
 param(
-    [string]$Project = 'launcher',
+    [string]$Project = 'tvos',
     [string[]]$Tasks = @('assembleRelease')
 )
 $ErrorActionPreference = 'Stop'
@@ -20,7 +19,7 @@ $KeyDir = if ($env:KEY_DIR) { $env:KEY_DIR } else { '/gradle/.android' }
 
 if (-not (Test-Path -LiteralPath (Join-Path $Root "$Project/settings.gradle")) -and
     -not (Test-Path -LiteralPath (Join-Path $Root "$Project/settings.gradle.kts"))) {
-    throw "$Project is not a Gradle project in this repository (try launcher or addons/<name>)."
+    throw "$Project is not a Gradle project in this repository (try tvos)."
 }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'docker is not installed or not on PATH.' }
 
@@ -56,7 +55,7 @@ if ($Missing) {
     if ($LASTEXITCODE -ne 0) { throw 'docker build failed' }
 }
 
-# The whole repository is mounted: an add-on's gradlew may call ../../launcher/gradlew.
+# The whole repository is mounted, so the build sees the project as it is in the checkout.
 docker run --rm --platform $Platform @keyArgs -v "${Root}:/repo" -v "${Volume}:/gradle" -w "/repo/$Project" `
     -e "ANDROID_USER_HOME=$KeyDir" $Image sh ./gradlew --no-daemon --console=plain @Tasks
 if ($LASTEXITCODE -ne 0) { throw 'gradle failed in the container' }

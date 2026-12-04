@@ -145,9 +145,9 @@ What happened:
   it again only lasts until the next restart, so it was left enabled.
 - The Home handover needed the stock home disabled: with the reference launcher holding the HOME
   role, the Home button still opened `com.google.android.tvlauncher` until it was disabled, which is
-  what `launcher/build-and-install.sh` does by default. After a reboot Home came back to the new
+  what `tvos/build-and-install.sh` does by default. After a reboot Home came back to the new
   launcher, and it has stayed there since. The launcher on this set is a fork of this repo's (the
-  [CleanYourTV Editorial](../../SHOWCASE.md) row), with the same package and Home handover.
+  CleanYourTV Editorial row), with the same package and Home handover.
 - The Input button kept opening the MediaTek panel after the swap, as described above.
 - Reinstalling only `base.apk` of an app that ships as four split APKs failed with
   `INSTALL_FAILED_VERIFICATION_FAILURE`; installing all four together with `adb install-multiple`

@@ -8,7 +8,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.tvlauncher. The only other HOME claimants are com.realtek.menu
-# (FallbackHome, left enabled) and com.android.tv.settings. launcher/build-and-install.sh took Home
+# (FallbackHome, left enabled) and com.android.tv.settings. tvos/build-and-install.sh took Home
 # with set-home-activity directly: no redirect or key helper was needed.
 # HDMI/AV and Live TV: com.realtek.tv, com.realtek.tv.passthrough, com.realtek.dtv, com.realtek.tv.atv.
 #

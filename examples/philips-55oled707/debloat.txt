@@ -283,5 +283,5 @@ com.boosteroidtv.streaming                # Boosteroid TV cloud gaming
 # Stock launcher and its content engine. Disable the launcher FIRST; see 50PUS8517 for why.
 # Doing it the other way round on this unit force-restarted the launcher and removed the
 # notification panel, exactly as described there.
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables it after Home has moved; 182 MB resident at idle on this unit
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables it after Home has moved; 182 MB resident at idle on this unit
 com.google.android.tvrecommendations      # recommendation rows, channels and the notification panel

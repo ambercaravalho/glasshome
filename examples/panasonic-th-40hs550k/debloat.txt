@@ -55,7 +55,7 @@ com.google.android.katniss                    # Google Assistant / voice search
 com.airoha.ble.ota                            # "RC Upgrade": firmware updater for the Bluetooth remote; pairing still works
 
 # Stock launcher, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 
 # Kept on purpose: com.mediatek.wwtv.tvcenter / com.mediatek.tvinput / com.mediatek.tv.service (Live TV, HDMI),
 # com.mediatek.network (persistent network monitor), com.coocaa.factory (Skyworth factory service; boot

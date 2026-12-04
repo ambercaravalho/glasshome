@@ -13,7 +13,7 @@
 # addresses and the Shield can come back from a reboot on the other one, so reserve an IP in your router.
 #
 # Launcher: the stock launcher is com.google.android.tvlauncher, so the defaults in tools/restore.sh
-# and launcher/build-and-install.sh work. Run build-and-install.sh before this list. The stock
+# and tvos/build-and-install.sh work. Run build-and-install.sh before this list. The stock
 # launcher's Home filter has priority 2 and launcher/'s has 0, so `cmd package set-home-activity`
 # has no effect while the stock launcher is enabled; disabling it (build-and-install.sh does that
 # last) is what hands Home over. launcher/ stayed the default Home across a reboot. With no

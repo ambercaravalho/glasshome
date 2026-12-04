@@ -45,7 +45,7 @@ disabled stayed off across two reboots. One session so far, not yet lived with f
    Android SDK 34 (see the main README):
 
    ```sh
-   TV_HOST=192.168.1.50 HOME_KEY_SERVICE=1 launcher/build-and-install.sh
+   TV_HOST=192.168.1.50 HOME_KEY_SERVICE=1 tvos/build-and-install.sh
    ```
 
 3. Push this folder's [config.json](config.json) (dock, columns, glass dock, Live TV app, remote buttons):

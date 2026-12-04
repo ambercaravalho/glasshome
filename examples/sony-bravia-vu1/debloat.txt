@@ -36,7 +36,7 @@
 #   kept), and Google Home Mini voice control of the TV.
 #
 # Second unit (same product BRAVIA_VU1_UC and build 366.60436, 2026-10-26): every line applied unchanged with
-# tools/disable.sh in three batches, tvrecommendations before the launcher. Then launcher/build-and-install.sh
+# tools/disable.sh in three batches, tvrecommendations before the launcher. Then tvos/build-and-install.sh
 # installed com.gathin.tvhome and disabled the stock launcher with `pm disable-user` (not uninstall):
 # Home resolved to the new launcher, and after a reboot all packages were still disabled and the TV started
 # straight into it (not Live TV). So the last line is now active.
@@ -50,7 +50,7 @@
 #
 # Third unit (KD-65X750H, US/Canada, same product BRAVIA_VU1_UC and build 366.60436, on Ethernet, 2026-10-22):
 # a subset of this list plus four more, applied with tools/disable.sh in three batches with a screenshot and
-# crash-log check after each, then launcher/build-and-install.sh, then a reboot. Lived with for 8 days, nothing
+# crash-log check after each, then tvos/build-and-install.sh, then a reboot. Lived with for 8 days, nothing
 # re-enabled. It kept Assistant (katniss), the Ambient screensaver (backdrop), TTS, tvrecommendations,
 # setupwraith, providers.calendar, gallery3d, htmlviewer and livepicker, and added play.games and the Sony
 # auto-installs config (below) plus YouTube Music and Disney+ (commented out, owner's choice).
@@ -93,4 +93,4 @@ com.google.android.katniss               # Assistant / voice search, ~110-125 MB
 # Launcher handover: install the replacement launcher first and confirm Home, then disable these
 com.google.android.tvrecommendations     # launcher recommendations rows; the SHIELD phone remote also stops without it
 com.google.android.tungsten.setupwraith  # setup wizard; its .MainActivity answers HOME on the first unit (see the Wi-Fi owner check above); also costs phone casting after a reboot (the Cast receiver reads its credentials from setupwraith); the second unit kept it
-# com.google.android.tvlauncher          # stock launcher: launcher/build-and-install.sh disables it with disable-user after the new launcher owns Home (second unit, reboot-checked); do not disable it by hand first
+# com.google.android.tvlauncher          # stock launcher: tvos/build-and-install.sh disables it with disable-user after the new launcher owns Home (second unit, reboot-checked); do not disable it by hand first

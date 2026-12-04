@@ -22,7 +22,7 @@ owns Home (setupwraith goes with it), then the launcher.
 
 ```bash
 TV_HOST=<tv-ip> tools/disable.sh examples/aqua-matrixtv-ee-50/debloat.txt
-HOME_KEY_SERVICE=1 TV_HOST=<tv-ip> launcher/build-and-install.sh
+HOME_KEY_SERVICE=1 TV_HOST=<tv-ip> tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh examples/aqua-matrixtv-ee-50
 ```
 

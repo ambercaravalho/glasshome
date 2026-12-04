@@ -11,7 +11,7 @@
 # com.android.tv.settings/.system.FallbackHome answer HOME.
 # Tested on one set on 5 Nov 2026, the same day and through one reboot, not a multi-day soak. Disabled in two
 # batches with a screenshot between them; every package stayed disabled through the reboot. Then
-# launcher/build-and-install.sh set com.gathin.tvhome as Home (mFocusedApp checked, also after the reboot) and
+# tvos/build-and-install.sh set com.gathin.tvhome as Home (mFocusedApp checked, also after the reboot) and
 # tools/theme.sh pushed config.json. The remote's buttons were pressed on the real remote and worked.
 #
 # KEEP: Google Assistant (com.google.android.katniss), Prime Video, com.homwee.dmt.upgrade and com.homwee.upgrade
@@ -34,6 +34,6 @@ com.google.android.videos               # Google Play Movies & TV
 com.google.android.youtube.tvmusic
 com.google.android.syncadapters.calendar
 
-# Stock launcher, replaced by launcher/. Left to launcher/build-and-install.sh, which disables it only
+# Stock launcher, replaced by launcher/. Left to tvos/build-and-install.sh, which disables it only
 # after the new home is installed and set as default; restore.sh re-enables it.
 # com.google.android.tvlauncher

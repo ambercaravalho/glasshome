@@ -52,7 +52,7 @@ NOTHING_RECORDED = "Nothing was recorded and nothing was sent to the TV."
 # was on, restoring Home to it would leave the stock launcher's Home unused, so restore goes back to the
 # stock one instead. When the stock launcher was already off then, this launcher keeps Home (#1714).
 CUSTOM_LAUNCHER = "com.gathin.tvhome"
-# The stock launchers launcher/build-and-install.sh knows (its KNOWN_STOCK_LAUNCHERS). save() records
+# The stock launchers tvos/build-and-install.sh knows (its KNOWN_STOCK_LAUNCHERS). save() records
 # the state of each one installed, listed or not, so restore turns one back on only when it was on
 # before cleanup (#1714). tests/test_restore_stock_launcher.py keeps the two lists in step.
 STOCK_LAUNCHERS = ("com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx",
@@ -550,7 +550,7 @@ def save(list_path, host):
     targets = packages + ([home_package] if home_package and home_package not in packages else [])
     # So may an installed stock launcher: undo needs its state from before, so that it turns it back
     # on only when it was on (#1714). One the factory had disabled (examples/verizon-stream-tv), or
-    # that launcher/build-and-install.sh had disabled before this list, is recorded as disabled and
+    # that tvos/build-and-install.sh had disabled before this list, is recorded as disabled and
     # stays off.
     targets += [name for name in STOCK_LAUNCHERS if name in installed and name not in targets]
     # A Home that is no launcher (setupwraith's recovery screen, a FallbackHome, a factory test) is not
@@ -658,7 +658,7 @@ def restore_commands(list_path, stock, host):
 
     # The stock launcher comes back only when the record holds it as enabled, which re_enable above
     # already covers (#1714): restore enables what was on before cleanup and nothing else. One the
-    # record holds as disabled was off before this list (the factory, or launcher/build-and-install.sh
+    # record holds as disabled was off before this list (the factory, or tvos/build-and-install.sh
     # before the list), and one it does not hold at all (a record taken before save() noted the stock
     # launchers) cannot be said to have been on, so neither is turned on here.
     fallback = stock or "com.google.android.tvlauncher"

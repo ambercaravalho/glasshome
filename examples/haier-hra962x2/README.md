@@ -12,7 +12,7 @@ until your launcher build answers the firmware's Home intent (below). The full a
 **This firmware intercepts the remote's Home key.** `YunOSTVPolicy` (in the system server)
 does not send the standard HOME broadcast; it reads `settings system currenthome` and starts
 that mode's app directly, sending `yunostv_homeshell://start_home` for mode 3 (the Youku
-home). A stock `launcher/build-and-install.sh` run therefore installs and takes Home fine,
+home). A stock `tvos/build-and-install.sh` run therefore installs and takes Home fine,
 but the remote's Home key then does nothing, because no installed launcher answers that URI.
 
 The mode values on this set: 1 and 4 `com.yunos.tv.homeshell`, 2 a child home, 3 the Youku

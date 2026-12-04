@@ -47,7 +47,7 @@ com.sonypicturescore            # Sony Pictures Core
 
 # Home: do these by hand, in steps, AFTER our launcher is installed (not with this file in one go).
 # com.google.android.tungsten.setupwraith also claims Home, next to launcherx.
-#   1. launcher/build-and-install.sh with STOCK_LAUNCHER=none (Google TV stays Home)
+#   1. tvos/build-and-install.sh with STOCK_LAUNCHER=none (Google TV stays Home)
 #   2. pm disable-user --user 0 com.google.android.tungsten.setupwraith, then watch the TV for 5 minutes
 #   3. pm disable-user --user 0 com.google.android.apps.tv.launcherx
 #      cmd package set-home-activity --user 0 com.gathin.tvhome/.MainActivity

@@ -18,7 +18,7 @@
 # com.android.tv.settings/.system.FallbackHome even though its filter is priority -1000, and the TV
 # shows a black screen: pressing Home does nothing visible, and set-home-activity still reports
 # "Success" while resolve-activity keeps answering FallbackHome. enable--user 0 com.mitv.tvhome and
-# set the preference again to recover. launcher/build-and-install.sh's own handover check catches
+# set the preference again to recover. tvos/build-and-install.sh's own handover check catches
 # this and rolls back to PatchWall (it reported "Home resolves to
 # com.android.tv.settings/.system.FallbackHome" on the first attempt here).
 

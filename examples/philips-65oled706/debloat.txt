@@ -132,5 +132,5 @@ com.google.android.videos                 # Google TV / Play Movies
 com.netflix.ninja                         # owner's choice (no subscription)
 
 # Stock launcher and its content engine, replaced by launcher/. ORDER MATTERS (50PUS8517): the launcher first.
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables it after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables it after Home has moved
 com.google.android.tvrecommendations      # recommendation rows and the system notification panel

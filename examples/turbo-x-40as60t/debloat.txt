@@ -90,4 +90,4 @@ com.google.android.tvrecommendations             # launcher recommendation rows
 com.google.android.backdrop                      # ambient-mode screensaver; the launcher's Clock screensaver replaces it
 
 # Stock launcher, replaced by launcher/
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved

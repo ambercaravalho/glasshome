@@ -27,7 +27,7 @@ The only local change was the dock in `config.xml`, with no Java or permission c
 
 All 14 were applied with `tools/disable.sh` in four batches, with a screenshot after each.
 Disabling them raised no NOCHK or input-driver warning on this firmware.
-All 14 were still disabled after each of the three reboots, the stock launcher (disabled by `launcher/build-and-install.sh`) after the last two, and the firmware re-enabled none of them at boot.
+All 14 were still disabled after each of the three reboots, the stock launcher (disabled by `tvos/build-and-install.sh`) after the last two, and the firmware re-enabled none of them at boot.
 `com.google.android.marvin.talkback` was already disabled when the set arrived.
 
 | Package | Group |
@@ -64,7 +64,7 @@ Before the handover, HOME was claimed only by `com.google.android.tvlauncher/.Ma
 `FallbackHome`. `setupwraith` did not claim HOME, and the saved Wi-Fi belonged to `android.uid.system:1000`.
 The network ran over Wi-Fi, with no USB device attached.
 
-`launcher/build-and-install.sh` (`SKIP_BUILD=1`, no key services) succeeded in one run.
+`tvos/build-and-install.sh` (`SKIP_BUILD=1`, no key services) succeeded in one run.
 `set-home-activity` took effect, and `mFocusedApp` named `com.gathin.tvhome/.MainActivity`. After a cold reboot
 the boot sequence was `FallbackHome`, then the new launcher, then a moment of the factory manager, then the
 launcher again.

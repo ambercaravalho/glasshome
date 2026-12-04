@@ -53,6 +53,6 @@ com.google.android.youtube.tvmusic
 # com.google.android.apps.mediashell   # Chromecast casting from the phone
 # com.google.android.tungsten.setupwraith  # Home works untouched on this tvlauncher firmware;
 #                                           # and disabling it can delete the saved Wi-Fi network
-# com.google.android.tvlauncher        # disabled by launcher/build-and-install.sh only after
+# com.google.android.tvlauncher        # disabled by tvos/build-and-install.sh only after
 #                                       # the new home is installed and set as default
 # com.changhong.inface.net.wfd         # Miracast source, not in the tested lists, left as is

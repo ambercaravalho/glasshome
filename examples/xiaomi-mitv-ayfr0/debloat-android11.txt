@@ -12,7 +12,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # A streaming stick: no HDMI-in or tuner, so leave live_tv_package empty in config.xml.
-# Stock launcher: com.google.android.tvlauncher (disabled by launcher/build-and-install.sh after Home moves).
+# Stock launcher: com.google.android.tvlauncher (disabled by tvos/build-and-install.sh after Home moves).
 # Before disabling the two stock screensavers below, install the launcher and select Clock in the TV's
 # screensaver settings, or run `settings put secure screensaver_components com.gathin.tvhome/.ClockDream`.
 # Otherwise comment out the screensaver package the TV is currently using.

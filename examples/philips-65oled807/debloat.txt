@@ -14,7 +14,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-65oled807/debloat.txt com.google.android.tvlauncher
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (launcher/build-and-install.sh disables it after Home has moved)
+# Stock launcher: com.google.android.tvlauncher (tvos/build-and-install.sh disables it after Home has moved)
 # Live TV app:    org.droidtv.playtv (live_tv_package); the launcher's Inputs menu lists HDMI 1-4 and Live TV.
 #
 # Status: applied 2026-10-22 in six batches with a screenshot after each, then the launcher from launcher/.
@@ -88,7 +88,7 @@ org.droidtv.m7opapp                       # M7 satellite operator promo; keep it
 # Re-enable it before a factory reset.
 com.google.android.tungsten.setupwraith
 
-# Stock launcher content engine. Disable it only after launcher/build-and-install.sh has moved Home and
+# Stock launcher content engine. Disable it only after tvos/build-and-install.sh has moved Home and
 # disabled com.google.android.tvlauncher: tvlauncher holds a provider reference into it. It is also the only
 # handler of the Android TV notification panel, which goes with it.
 com.google.android.tvrecommendations

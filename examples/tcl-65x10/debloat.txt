@@ -79,7 +79,7 @@ com.android.printspooler                    # printing
 com.google.android.syncadapters.calendar    # calendar sync
 com.google.android.syncadapters.contacts    # contacts sync
 
-# 7. After the launcher is installed (launcher/build-and-install.sh)
+# 7. After the launcher is installed (tvos/build-and-install.sh)
 com.tcl.tvweishi                            # TCL "TV Guard" cleaner
 com.tcl.appmarket2                          # TCL app store (Play Store stays)
 com.google.android.backdrop                 # Ambient-mode screensaver (pick another screensaver first)

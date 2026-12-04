@@ -31,7 +31,7 @@
 # Connection: USB debugging alone opens port 5555 on Ethernet. Wireless debugging switches itself back off
 # there: Android only enables it on Wi-Fi. On the 55QM8B, on Wi-Fi, USB debugging alone opened 5555 as well.
 #
-# Launcher, in this order: launcher/build-and-install.sh with STOCK_LAUNCHER=none (installs it, then stops
+# Launcher, in this order: tvos/build-and-install.sh with STOCK_LAUNCHER=none (installs it, then stops
 # with an error because Home stays on launcherx), then this list (setupwraith is listed before launcherx, so the wizard never gets Home;
 # it owned no saved network here), then enable HomeKeyService with the settings command
 # build-and-install.sh runs for HOME_KEY_SERVICE=1.

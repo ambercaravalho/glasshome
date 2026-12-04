@@ -54,6 +54,6 @@ com.cbs.ca                              # Paramount+
 com.spotify.tv.android
 org.videolan.vlc
 
-# Stock launcher, replaced by launcher/. Left to launcher/build-and-install.sh, which disables it only
+# Stock launcher, replaced by launcher/. Left to tvos/build-and-install.sh, which disables it only
 # after the new home is installed and set as default; restore.sh re-enables it.
 # com.google.android.tvlauncher

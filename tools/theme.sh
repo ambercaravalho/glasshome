@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Push a theme (a folder with config.json, and optionally a wallpaper.jpg or a wallpapers/ collection) to the
 # launcher on the TV and restart Home so it picks it up. The launcher reads the files from its external files
-# directory and overlays config.json on its built-in config.xml; see themes/README.md for the keys.
+# directory and overlays config.json on its built-in defaults; see README.md, "Settings and pictures" for the keys.
 #
 # Usage: TV_HOST=192.168.1.50 tools/theme.sh themes/aurora
 #        TV_HOST=192.168.1.50 tools/theme.sh --reset        # remove the overlay, back to config.xml
@@ -192,9 +192,9 @@ else:
 case "$(theme_json_kind "$THEME/config.json")" in
   object) ;;
   "not an object") echo "$THEME/config.json is not a JSON object of theme keys, so the launcher would ignore" \
-    "it and the TV would go back to its built-in config (themes/README.md). Nothing was sent to the TV." >&2
+    "it and the TV would go back to its built-in config (README.md, 'Settings and pictures'). Nothing was sent to the TV." >&2
     exit 2 ;;
-  *) echo "$THEME/config.json is not valid JSON, so there is no theme to push (themes/README.md says what the" \
+  *) echo "$THEME/config.json is not valid JSON, so there is no theme to push (README.md, 'Settings and pictures' says what the" \
     "file holds). Nothing was sent to the TV." >&2; exit 2 ;;
 esac
 # The launcher's other limit on the same file: Config.read() answers "no overlay" for a config.json over 64 KB
@@ -206,7 +206,7 @@ CONFIG_BYTES=$(wc -c < "$THEME/config.json" | tr -d '[:space:]')
 if [ "$CONFIG_BYTES" -gt 65536 ]; then
   echo "$THEME/config.json is $CONFIG_BYTES bytes, and the launcher ignores a config.json larger than 64 KB" \
     "(65536 bytes) as a whole, so it would put the TV back on its built-in config instead of this theme" \
-    "(themes/README.md). Nothing was sent to the TV." >&2
+    "(README.md, 'Settings and pictures'). Nothing was sent to the TV." >&2
   exit 2
 fi
 # Every collection name is checked before anything changes on the TV: a name refused halfway through the push

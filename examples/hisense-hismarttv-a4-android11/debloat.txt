@@ -28,7 +28,7 @@
 # installed but does not claim HOME on this firmware, and the Wi-Fi saved at setup belongs to
 # android.uid.system, so it is not in this list. On the second unit `dumpsys wifi` names setupwraith as
 # the network's owner instead; setupwraith still does not claim HOME there, so it stays enabled and the
-# network is never at risk. launcher/build-and-install.sh worked unchanged and Home survives a reboot.
+# network is never at risk. tvos/build-and-install.sh worked unchanged and Home survives a reboot.
 # Input key: the remote's Input button sends KEYCODE_TV_INPUT (scancode 184). The framework routes it
 # as a global key to com.mediatek.wwtv.tvcenter, which starts com.android.tv.action.VIEW_INPUTS, and
 # the only handler of that action is tvlauncher's InputsPanelActivity. With the stock launcher

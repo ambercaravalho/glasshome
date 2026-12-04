@@ -18,7 +18,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/philips-50pud7406/debloat.txt com.google.android.tvlauncher
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (disabled by launcher/build-and-install.ps1).
+# Stock launcher: com.google.android.tvlauncher (disabled by tvos/build-and-install.ps1).
 # Live TV app:    com.mediatek.wwtv.tvcenter
 # ADB: USB debugging alone opens port 5555 (ro.adb.secure=1, the RSA prompt appears on screen).
 #

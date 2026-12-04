@@ -13,7 +13,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.tvlauncher (HOME priority 2). Not listed here:
-#   launcher/build-and-install.sh installs com.gathin.tvhome and disables it afterwards. The only other
+#   tvos/build-and-install.sh installs com.gathin.tvhome and disables it afterwards. The only other
 #   HOME claimant on this build is com.android.tv.settings/.system.FallbackHome.
 # Live TV app: com.tcl.tv, inputs: com.tcl.tvinput (both kept; set live_tv_package to com.tcl.tv).
 #   TvInputManager lists the tuner plus four passthrough ports (the retail spec has three HDMI).

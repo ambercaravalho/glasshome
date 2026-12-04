@@ -69,4 +69,4 @@ com.google.android.tungsten.setupwraith
 com.google.android.apps.mediashell              # Chromecast built-in, off by choice once setupwraith was gone (casting not retested)
 
 # Stock launcher, replaced by launcher/. Disabling it also kills the remote's Settings-button panel (README.md).
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables it itself, after Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables it itself, after Home has moved

@@ -12,7 +12,7 @@ closes again once USB debugging is off.
 ## Launcher
 
 - The stock Home is `com.bb.launcher2`. Pass `STOCK_LAUNCHER=com.bb.launcher2` to
-  `launcher/build-and-install.sh`, which then disables it once the new launcher is confirmed as Home.
+  `tvos/build-and-install.sh`, which then disables it once the new launcher is confirmed as Home.
 - The preloaded Netflix is the phone build (`com.netflix.mediaclient`, no leanback entry), so the launcher
   does not list it by itself. Add it to `library_apps` in `launcher/app/src/main/res/values/config.xml`
   (the Play Store, `com.android.vending`, is the same) to put it on Home or in the dock.

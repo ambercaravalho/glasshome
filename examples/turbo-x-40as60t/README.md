@@ -33,7 +33,7 @@ In `launcher/app/src/main/res/values/config.xml` (scancodes are only read from `
 </string-array>
 ```
 
-Then install with `HOME_KEY_SERVICE=1 launcher/build-and-install.sh`. Use `HomeKeyService`, not `InputKeyService`:
+Then install with `HOME_KEY_SERVICE=1 tvos/build-and-install.sh`. Use `HomeKeyService`, not `InputKeyService`:
 the Input button already works through `fusion.android.tv.demo`, and `InputKeyService` would take it over. The
 star button can open any app; LiveTV+ (`com.cltv.fast`) was the owner's choice. With the helper on, holding
 Volume+ still ramps the volume on this set.

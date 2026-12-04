@@ -1,0 +1,645 @@
+package com.gathin.tvhome;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Home: the Top Shelf, the app grid on its glass platter, and the time and Inputs pills. */
+public class MainActivity extends Activity implements ControlCenter.Host {
+    /** tvOS's focus ease: quick out of the gate, long settle. */
+    static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.9f, 0.25f, 1f);
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private HomeMetrics m;
+    private Config cfg;
+    private RecyclerView grid;
+    private TextView title, hint;
+    private ImageView lowerBackdrop;
+    private View topBar, inputsPill, timePill;
+    private FocusTrap overlay;
+    private TopShelf shelf;
+    private final AppsAdapter adapter = new AppsAdapter();
+    private final List<Apps.App> apps = new ArrayList<>();
+    private int scrollY;
+    private int row;
+    private String focusedKey;
+    private int loadGeneration;
+    private final Runnable backdropSync = this::syncLowerBackdrop;
+    private static final int FOCUS_FIRST = 1, FOCUS_LAST = 2;
+    private int pendingFocus;
+    private boolean resumed;
+    /** Edit Home Screen: OK opens an app's menu instead of the app. */
+    private boolean editing;
+    /** The position of the app being moved, or -1. */
+    private int moving = -1;
+
+    private final BroadcastReceiver packages = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            reloadApps();
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.activity_main);
+        m = new HomeMetrics(getResources());
+        cfg = Config.load(this);
+
+        grid = findViewById(R.id.grid);
+        title = findViewById(R.id.title);
+        hint = findViewById(R.id.hint);
+        lowerBackdrop = findViewById(R.id.lower_backdrop);
+        topBar = findViewById(R.id.top_bar);
+        inputsPill = findViewById(R.id.inputs_pill);
+        timePill = findViewById(R.id.time_pill);
+        overlay = findViewById(R.id.overlay);
+
+        placeChrome();
+        setUpGrid();
+        shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title, m.screenW, m.screenH,
+                m.titleSp * m.dp, 32 * m.dp);
+        shelf.reload(cfg);
+        GlassBackdrop.addListener(backdropSync);
+
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_PACKAGE_ADDED);
+        f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        f.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        f.addDataScheme("package");
+        registerReceiver(packages, f);
+        reloadApps();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        unregisterReceiver(packages);
+        GlassBackdrop.removeListener(backdropSync);
+        shelf.release();
+        worker.shutdownNow();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        armIdle();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        resumed = false;
+        main.removeCallbacks(idle);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Home pressed on Home goes back to the first app, as tvOS does; coming back from an app or an input
+        // lands on the app that was focused.
+        if (overlay.isOpen()) closeOverlay();
+        if (moving >= 0) endMove();
+        setEditing(false);
+        pendingFocus = resumed ? FOCUS_FIRST : FOCUS_LAST;
+        if (hasWindowFocus()) applyPendingFocus();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyPendingFocus();
+    }
+
+    private void applyPendingFocus() {
+        int p = pendingFocus;
+        pendingFocus = 0;
+        if (p == FOCUS_FIRST) focusPosition(0, row != 0);
+        else if (p == FOCUS_LAST) focusPosition(Math.max(0, indexOf(focusedKey)));
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (overlay.isOpen()) {
+            closeOverlay();
+        } else if (moving >= 0) {
+            endMove();
+        } else if (editing) {
+            setEditing(false);
+        } else if (row != 0) {
+            focusPosition(0, true);
+        } else if (cfg.backOpensScreensaver) {
+            startScreensaver();
+        }
+    }
+
+    private void closeOverlay() {
+        Runnable back = overlay.getOnBack();
+        if (back != null) back.run();
+        overlay.removeAllViews();
+        overlay.setVisibility(View.GONE);
+        overlay.setOnBack(null);
+    }
+
+    // ---- layout ---------------------------------------------------------------------------------
+
+    private void placeChrome() {
+        float dp = getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams tl = (FrameLayout.LayoutParams) title.getLayoutParams();
+        tl.leftMargin = m.titleX;
+        tl.topMargin = m.titleY;
+        title.setLayoutParams(tl);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.titleSp * m.dp);
+        title.setMaxWidth(Math.round(m.screenW * 0.62f));
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+
+        FrameLayout.LayoutParams bl = (FrameLayout.LayoutParams) topBar.getLayoutParams();
+        bl.topMargin = m.pillTop;
+        bl.rightMargin = m.pillRight;
+        bl.height = m.pillH;
+        topBar.setLayoutParams(bl);
+        LinearLayout.LayoutParams il = (LinearLayout.LayoutParams) inputsPill.getLayoutParams();
+        il.rightMargin = m.pillGap;
+        inputsPill.setLayoutParams(il);
+        inputsPill.setBackground(new LiquidGlassDrawable(inputsPill, LiquidGlassDrawable.PILL, LiquidGlassDrawable.SMOKE));
+        timePill.setBackground(new LiquidGlassDrawable(timePill, LiquidGlassDrawable.PILL, LiquidGlassDrawable.SMOKE));
+        inputsPill.setOnClickListener(v -> showInputs(inputsPill));
+        timePill.setOnClickListener(v -> openControlCenter());
+        View.OnKeyListener down = (v, code, e) -> {
+            if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
+                restoreGridFocus();
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_UP) return true;
+            if (code == KeyEvent.KEYCODE_DPAD_RIGHT && v == timePill) return true;
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT && v == inputsPill) return true;
+            return false;
+        };
+        inputsPill.setOnKeyListener(down);
+        timePill.setOnKeyListener(down);
+        lowerBackdrop.setColorFilter(Color.argb(Math.round(cfg.gridDim * 2.55f), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
+        hint.setTranslationY(-4 * dp);
+    }
+
+    private void setUpGrid() {
+        GridLayoutManager lm = new GridLayoutManager(this, HomeMetrics.COLUMNS) {
+            @Override
+            public boolean requestChildRectangleOnScreen(@NonNull RecyclerView parent, @NonNull View child,
+                                                         @NonNull android.graphics.Rect rect, boolean immediate,
+                                                         boolean focusedChildVisible) {
+                return false;
+            }
+
+            @Override
+            protected void calculateExtraLayoutSpace(@NonNull RecyclerView.State s, @NonNull int[] extra) {
+                extra[0] = m.rowPitch * 2;
+                extra[1] = m.rowPitch * 2;
+            }
+        };
+        grid.setLayoutManager(lm);
+        grid.setItemAnimator(null);
+        grid.setHasFixedSize(true);
+        grid.setPadding(m.gridPadH, m.firstRowTop, m.gridPadH, m.screenH);
+        grid.addItemDecoration(new PlatterDecoration(m, getResources().getDisplayMetrics().density));
+        GlassBackdrop.watch(grid);
+        grid.setAdapter(adapter);
+        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                scrollY += dy;
+            }
+        });
+    }
+
+    // ---- apps -----------------------------------------------------------------------------------
+
+    void reloadApps() {
+        final int generation = ++loadGeneration;
+        final Config c = cfg;
+        worker.execute(() -> {
+            List<Apps.App> loaded = Apps.load(this, c, false);
+            main.post(() -> {
+                if (generation != loadGeneration || isDestroyed()) return;
+                boolean first = apps.isEmpty();
+                apps.clear();
+                apps.addAll(loaded);
+                adapter.notifyDataSetChanged();
+                int pos = indexOf(focusedKey);
+                if (first || grid.hasFocus() || getCurrentFocus() == null) {
+                    grid.post(() -> focusPosition(Math.max(0, pos)));
+                }
+            });
+        });
+    }
+
+    private int indexOf(String key) {
+        if (key == null) return -1;
+        for (int i = 0; i < apps.size(); i++) if (apps.get(i).key.equals(key)) return i;
+        return -1;
+    }
+
+    void focusPosition(int pos) {
+        focusPosition(pos, false);
+    }
+
+    void focusPosition(int pos, boolean animate) {
+        if (apps.isEmpty()) return;
+        pos = Math.max(0, Math.min(pos, apps.size() - 1));
+        scrollToRow(pos / HomeMetrics.COLUMNS, animate);
+        final int target = pos;
+        grid.post(() -> {
+            RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(target);
+            if (h != null) h.itemView.requestFocus();
+        });
+    }
+
+    private void restoreGridFocus() {
+        int pos = indexOf(focusedKey);
+        RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(Math.max(0, pos));
+        if (h != null) h.itemView.requestFocus();
+        else focusPosition(Math.max(0, pos));
+    }
+
+    private void onCardFocused(int pos) {
+        Apps.App app = apps.get(pos);
+        focusedKey = app.key;
+        int r = pos / HomeMetrics.COLUMNS;
+        if (r != row) scrollToRow(r, true);
+        if (r == 0) shelf.focus(app);
+    }
+
+    /** Moves the grid so {@code target} sits where tvOS puts it; the lower rows get the blurred backdrop. */
+    private void scrollToRow(int target, boolean animate) {
+        row = target;
+        int dy = m.scrollFor(target) - scrollY;
+        if (dy != 0) {
+            if (animate) grid.smoothScrollBy(0, dy, EASE, 480);
+            else grid.scrollBy(0, dy);
+        }
+        boolean lower = target > 0;
+        long d = animate ? 380 : 0;
+        title.animate().alpha(lower ? 0f : 1f).setDuration(d).start();
+        lowerBackdrop.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
+        adapter.refreshLabels();
+    }
+
+    private void syncLowerBackdrop() {
+        lowerBackdrop.setImageBitmap(GlassBackdrop.get());
+    }
+
+    // ---- top bar ----------------------------------------------------------------------------------
+
+    private void showInputs(View anchor) {
+        List<GlassMenu.Row> rows = new ArrayList<>();
+        for (Inputs.Source s : Inputs.list(this, cfg.liveTvPackage)) {
+            rows.add(new GlassMenu.Row(s.icon, s.label, s.connected, () -> {
+                if (!Inputs.open(this, s, cfg.liveTvPackage)) toast(R.string.not_available);
+            }));
+        }
+        if (rows.isEmpty()) {
+            toast(R.string.no_inputs);
+            return;
+        }
+        boolean pill = anchor == inputsPill;
+        GlassMenu.show(overlay, anchor, rows, !pill, Math.max(anchor.getWidth(), Math.round(170 * m.dp)));
+    }
+
+    void openControlCenter() {
+        ControlCenter.show(overlay, timePill, m, this);
+    }
+
+    @Override
+    public void showInputsFrom(View anchor) {
+        showInputs(anchor);
+    }
+
+    @Override
+    public void startScreensaver() {
+        if (TopShelf.landscapes(this).isEmpty()) return;
+        try {
+            startActivity(new Intent(this, AerialActivity.class));
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        } catch (RuntimeException e) {
+            toast(R.string.not_available);
+        }
+    }
+
+    private final Runnable idle = this::onIdle;
+
+    private void onIdle() {
+        if (resumed && !overlay.isOpen() && moving < 0 && !editing) startScreensaver();
+        else armIdle();
+    }
+
+    /** Restarts the idle countdown: Home left alone for idle_screensaver_minutes starts the screensaver. */
+    private void armIdle() {
+        main.removeCallbacks(idle);
+        if (resumed && cfg.idleScreensaverMinutes > 0) main.postDelayed(idle, cfg.idleScreensaverMinutes * 60_000L);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        armIdle();
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public void editHome() {
+        setEditing(true);
+        restoreGridFocus();
+    }
+
+    @Override
+    public void showHiddenApps(View anchor) {
+        final Config c = cfg;
+        worker.execute(() -> {
+            List<Apps.App> hidden = Apps.loadHidden(this, c);
+            main.post(() -> {
+                if (!overlay.isOpen() || !anchor.isAttachedToWindow()) return;
+                List<GlassMenu.Row> rows = new ArrayList<>();
+                for (Apps.App a : hidden) {
+                    rows.add(new GlassMenu.Row(0, a.label + "  \u00B7  " + getString(R.string.show_app), false, () -> {
+                        Apps.setHidden(this, a.pkg, false);
+                        reloadApps();
+                    }));
+                }
+                if (rows.isEmpty()) rows.add(new GlassMenu.Row(0, getString(R.string.no_hidden_apps), false, null));
+                GlassMenu.show(overlay, anchor, rows, true, anchor.getWidth());
+            });
+        });
+    }
+
+    private void setEditing(boolean on) {
+        editing = on;
+        showHint(on ? getString(R.string.edit_hint) : null);
+    }
+
+    private void showHint(CharSequence text) {
+        hint.animate().cancel();
+        if (text != null) hint.setText(text);
+        hint.animate().alpha(text == null ? 0f : 1f).setDuration(220).start();
+    }
+
+    // ---- app menu and Move --------------------------------------------------------------------------
+
+    private void showAppMenu(Cell cell) {
+        int pos = cell.getBindingAdapterPosition();
+        if (pos == RecyclerView.NO_POSITION) return;
+        Apps.App app = apps.get(pos);
+        List<GlassMenu.Row> rows = new ArrayList<>();
+        rows.add(new GlassMenu.Row(R.drawable.ic_apps, getString(R.string.move), false, () -> startMove(app)));
+        rows.add(new GlassMenu.Row(R.drawable.ic_home_settings, getString(R.string.hide_app), false, () -> {
+            int at = apps.indexOf(app);
+            if (apps.size() > 1 && at >= 0) focusedKey = apps.get(at + 1 < apps.size() ? at + 1 : at - 1).key;
+            Apps.setHidden(this, app.pkg, true);
+            reloadApps();
+        }));
+        rows.add(new GlassMenu.Row(R.drawable.ic_settings, getString(R.string.app_info), false,
+                () -> SystemIntents.open(this, SystemIntents.appInfo(app.pkg))));
+        GlassMenu.show(overlay, cell.itemView, rows, (pos % HomeMetrics.COLUMNS) >= HomeMetrics.COLUMNS / 2,
+                Math.round(180 * m.dp));
+    }
+
+    private void startMove(Apps.App app) {
+        int pos = apps.indexOf(app);
+        if (pos < 0) return;
+        moving = pos;
+        Cell c = cellAt(pos);
+        if (c != null) {
+            c.itemView.requestFocus();
+            c.card.setJiggle(true);
+        }
+        showHint(getString(R.string.moving_hint, app.label));
+    }
+
+    private void moveBy(int delta) {
+        int to = moving + delta;
+        if (to < 0 || to >= apps.size()) {
+            Cell c = cellAt(moving);
+            if (c != null) c.card.nudge(Integer.signum(delta) * (Math.abs(delta) == 1 ? 1 : 0),
+                    Math.abs(delta) == 1 ? 0 : Integer.signum(delta));
+            return;
+        }
+        Apps.App a = apps.remove(moving);
+        apps.add(to, a);
+        adapter.notifyItemMoved(moving, to);
+        moving = to;
+        focusedKey = a.key;
+        int r = to / HomeMetrics.COLUMNS;
+        if (r != row) scrollToRow(r, true);
+        grid.post(() -> {
+            Cell c = cellAt(moving);
+            if (c != null && !c.itemView.isFocused()) c.itemView.requestFocus();
+        });
+    }
+
+    private void endMove() {
+        Cell c = cellAt(moving);
+        if (c != null) c.card.setJiggle(false);
+        moving = -1;
+        List<String> keys = new ArrayList<>();
+        for (Apps.App a : apps) keys.add(a.key);
+        Order.save(Order.file(this), new Order(Order.dockKey(cfg.appsOrder), keys));
+        showHint(editing ? getString(R.string.edit_hint) : null);
+        int pos = indexOf(focusedKey);
+        if (pos >= 0 && pos < HomeMetrics.COLUMNS) shelf.focus(apps.get(pos));
+    }
+
+    private Cell cellAt(int pos) {
+        if (pos < 0) return null;
+        RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(pos);
+        return h instanceof Cell ? (Cell) h : null;
+    }
+
+    void toast(int res) {
+        Toast.makeText(this, res, Toast.LENGTH_SHORT).show();
+    }
+
+    // ---- grid adapter ---------------------------------------------------------------------------
+
+    private final class AppsAdapter extends RecyclerView.Adapter<Cell> {
+        private final List<Cell> bound = new ArrayList<>();
+
+        @Override
+        public int getItemCount() {
+            return apps.size();
+        }
+
+        @NonNull
+        @Override
+        public Cell onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+            return new Cell(parent.getContext());
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Cell h, int pos) {
+            h.bind(apps.get(pos));
+            if (!bound.contains(h)) bound.add(h);
+        }
+
+        @Override
+        public void onViewRecycled(@NonNull Cell h) {
+            bound.remove(h);
+        }
+
+        void refreshLabels() {
+            for (Cell c : bound) c.updateLabel(true);
+        }
+    }
+
+    private final class Cell extends RecyclerView.ViewHolder {
+        final FrameLayout frame;
+        final AppCardView card;
+        final TextView label;
+
+        Cell(Context ctx) {
+            super(new FrameLayout(ctx));
+            frame = (FrameLayout) itemView;
+            frame.setLayoutParams(new RecyclerView.LayoutParams(m.cellW, m.rowPitch));
+            frame.setClipChildren(false);
+            frame.setFocusable(true);
+            card = new AppCardView(ctx);
+            card.setRadius(m.iconRadius);
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(m.iconW, m.iconH, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            frame.addView(card, cl);
+            label = new TextView(ctx);
+            label.setTextColor(0xF2FFFFFF);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, 11 * m.dp);
+            label.setTypeface(ctx.getResources().getFont(R.font.inter_medium));
+            label.setGravity(Gravity.CENTER_HORIZONTAL);
+            label.setSingleLine(true);
+            label.setShadowLayer(6 * m.dp, 0, m.dp, 0x80000000);
+            label.setAlpha(0f);
+            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(m.iconW + m.gap, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            ll.topMargin = m.iconH + Math.round(m.iconH * (HomeMetrics.FOCUS_SCALE - 1f) / 2f) + m.px(6);
+            frame.addView(label, ll);
+
+            frame.setOnFocusChangeListener((v, has) -> {
+                card.setLifted(has, true);
+                frame.setTranslationZ(has ? 1f : 0f);
+                updateLabel(true);
+                int pos = getBindingAdapterPosition();
+                if (has && pos != RecyclerView.NO_POSITION) onCardFocused(pos);
+            });
+            frame.setOnClickListener(v -> {
+                int pos = getBindingAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return;
+                if (moving >= 0) {
+                    endMove();
+                } else if (editing) {
+                    showAppMenu(this);
+                } else if (!Apps.launch(MainActivity.this, apps.get(pos))) {
+                    toast(R.string.not_available);
+                }
+            });
+            frame.setOnLongClickListener(v -> {
+                if (moving < 0) showAppMenu(this);
+                return true;
+            });
+            frame.setOnKeyListener((v, code, e) -> e.getAction() == KeyEvent.ACTION_DOWN && onCardKey(this, code));
+        }
+
+        void bind(Apps.App app) {
+            card.bind(app);
+            card.setJiggle(moving >= 0 && getBindingAdapterPosition() == moving);
+            label.setText(app.label);
+            frame.setContentDescription(app.label);
+            boolean focused = frame.isFocused();
+            card.setLifted(focused, false);
+            updateLabel(false);
+        }
+
+        /** tvOS names the focused app only below the top row. */
+        void updateLabel(boolean animate) {
+            int pos = getBindingAdapterPosition();
+            boolean show = frame.isFocused() && pos >= HomeMetrics.COLUMNS;
+            if (animate) label.animate().alpha(show ? 1f : 0f).setDuration(show ? 220 : 120).start();
+            else label.setAlpha(show ? 1f : 0f);
+        }
+    }
+
+    /** Edges of the grid: a press with nowhere to go tilts the card instead. Up from the top row goes to the pills. */
+    private boolean onCardKey(Cell cell, int code) {
+        int pos = cell.getBindingAdapterPosition();
+        if (pos == RecyclerView.NO_POSITION) return false;
+        int col = pos % HomeMetrics.COLUMNS, n = apps.size();
+        if (code == KeyEvent.KEYCODE_MENU && moving < 0) {
+            showAppMenu(cell);
+            return true;
+        }
+        if (moving >= 0) {
+            switch (code) {
+                case KeyEvent.KEYCODE_DPAD_LEFT: moveBy(-1); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: moveBy(1); return true;
+                case KeyEvent.KEYCODE_DPAD_UP: moveBy(-HomeMetrics.COLUMNS); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: moveBy(HomeMetrics.COLUMNS); return true;
+                default: return false;
+            }
+        }
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (col == 0) {
+                    cell.card.nudge(-1, 0);
+                    return true;
+                }
+                return false;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (col == HomeMetrics.COLUMNS - 1 || pos == n - 1) {
+                    cell.card.nudge(1, 0);
+                    return true;
+                }
+                return false;
+            case KeyEvent.KEYCODE_DPAD_DOWN: {
+                int lastRow = (n - 1) / HomeMetrics.COLUMNS;
+                int r = pos / HomeMetrics.COLUMNS;
+                if (r >= lastRow) {
+                    cell.card.nudge(0, 1);
+                    return true;
+                }
+                focusPosition(Math.min(n - 1, pos + HomeMetrics.COLUMNS), true);
+                return true;
+            }
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (pos < HomeMetrics.COLUMNS) {
+                    (col >= HomeMetrics.COLUMNS / 2 ? timePill : inputsPill).requestFocus();
+                    return true;
+                }
+                focusPosition(pos - HomeMetrics.COLUMNS, true);
+                return true;
+            default:
+                return false;
+        }
+    }
+}

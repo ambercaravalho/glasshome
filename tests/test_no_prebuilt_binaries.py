@@ -28,8 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # about. A font, a screenshot or a theme's wallpaper is a resource the tree means to ship, so it is not here.
 BINARIES = (".apk", ".aab", ".so", ".aar", ".dex", ".class", ".jar", ".zip")
 
-# Gradle's wrapper, which every add-on ships as gradle/wrapper/gradle-wrapper.jar: addons/<name>/gradlew
-# starts it, and tests/test_addons.py's PowerShell twin check names the same file. It is a prebuilt binary
+# Gradle's wrapper, which the launcher ships as tvos/gradle/wrapper/gradle-wrapper.jar: tvos/gradlew starts it. It is a prebuilt binary
 # by design, so the rule passes it - and only it.
 WRAPPER = "gradle/wrapper/gradle-wrapper.jar"
 
@@ -71,9 +70,9 @@ class TheTreeTest(unittest.TestCase):
     """What a clone of this repository gets holds no prebuilt binary but the Gradle wrapper."""
 
     def test_the_walk_reads_a_clone(self):
-        # A walk that read nothing would pass; this clone has ~2,800 tracked files.
+        # A walk that read nothing would pass; this clone has ~1,900 tracked files.
         paths = clone()
-        self.assertGreaterEqual(len(paths), 2000, "the walk read %d paths" % len(paths))
+        self.assertGreaterEqual(len(paths), 1500, "the walk read %d paths" % len(paths))
 
     def test_no_prebuilt_binary_is_committed(self):
         paths = clone()
@@ -81,8 +80,7 @@ class TheTreeTest(unittest.TestCase):
 
     def test_the_wrapper_is_the_one_exception_and_it_still_ships(self):
         wrappers = [p for p in clone() if p.endswith("/" + WRAPPER)]
-        self.assertGreaterEqual(len(wrappers), 20,
-                                "the exceptions read %d wrapper jars; every add-on ships one" % len(wrappers))
+        self.assertIn("tvos/" + WRAPPER, wrappers, "the exceptions no longer read the launcher's wrapper jar")
         self.assertEqual([], problems(wrappers), "the Gradle wrapper is the one binary the rule passes")
         # The exception is the wrapper's path, not "a .jar is fine": a jar anywhere else is reported.
         self.assertEqual(1, len(problems(["addons/quiet-hours/gradle/tool.jar"])))

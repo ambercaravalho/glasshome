@@ -17,7 +17,7 @@ The stock Home is the TIMVISION app (`timvision.launcher`, HOME priority 2). Wit
 launcher took Home at once and kept it across a reboot:
 
 ```bash
-STOCK_LAUNCHER=timvision.launcher TV_HOST=<tv ip> launcher/build-and-install.sh
+STOCK_LAUNCHER=timvision.launcher TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 The remote's Home, Back and volume (held volume keeps repeating) worked without either key helper. The

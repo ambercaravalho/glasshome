@@ -50,7 +50,7 @@ All with `tools/disable.sh`, in small batches; Home worked after each batch and 
 | `com.memoryclean.chijimlee` | Memory cleaner started at boot |
 | `com.chijimlee.cleancacheutil` | Cache cleaner started at boot |
 
-The stock launcher was disabled by `launcher/build-and-install.sh`, not by the list. With the two chijimlee cleaners
+The stock launcher was disabled by `tvos/build-and-install.sh`, not by the list. With the two chijimlee cleaners
 disabled, the built-in AirPlay and EShare receivers were running after each restart; before, the AirPlay service was
 found stopped. That is one observation, not a measured cause.
 
@@ -64,7 +64,7 @@ store `zeasn.open.technical.tv.store.zy.mtkwtv`, which is where the installed Ne
 
 ## Launcher
 
-`STOCK_LAUNCHER=com.zeasn.whale.open.launcher.technical launcher/build-and-install.sh` (the launcher built in Docker,
+`STOCK_LAUNCHER=com.zeasn.whale.open.launcher.technical tvos/build-and-install.sh` (the launcher built in Docker,
 `SKIP_BUILD=1`) installed it, and Home resolved to it after both restarts. On the physical remote Home, Back, Menu,
 the volume keys and Mute worked with no key helper enabled. The remote's key layout (`Vendor_3697_Product_0001.kl`)
 maps two extra buttons to `MOUSE` (664, the remote's own cursor mode) and `SETTING` (677); the firmware handles both.

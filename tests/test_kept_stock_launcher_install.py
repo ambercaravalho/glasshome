@@ -1,6 +1,6 @@
 """A list that keeps its stock launcher enabled does not hand that package to the install script.
 
-`launcher/build-and-install.sh` disables the package STOCK_LAUNCHER names (`pm disable-user --user 0
+`tvos/build-and-install.sh` disables the package STOCK_LAUNCHER names (`pm disable-user --user 0
 $STOCK_LAUNCHER`, once the new launcher has started), and with no STOCK_LAUNCHER it disables the app
 that owns Home when that is one of its `KNOWN_STOCK_LAUNCHERS`. Only `STOCK_LAUNCHER=none` leaves the
 stock launcher enabled (CONTRIBUTING.md, "Add your TV model").
@@ -24,7 +24,7 @@ The checks read the lists rather than naming them:
 Every list a folder ships is read, not only its debloat.txt: eight folders put a second list beside it
 (debloat-keep-cast.txt twice, debloat-75t8c-eu.txt, debloat-32-inch.txt, debloat-extra.txt,
 debloat-display-only.txt twice, debloat-65u7esg.txt) and each is a file an owner applies with the same
-tools/disable.sh and launcher/build-and-install.sh pair. The sweep globbed */debloat.txt, so an install
+tools/disable.sh and tvos/build-and-install.sh pair. The sweep globbed */debloat.txt, so an install
 command on one of those eight could have passed a stock launcher its own note keeps enabled and neither
 rule above would have seen it. None does today: the eight carry no STOCK_LAUNCHER=<package> and the two
 packages they say to keep (TalkBack on the OnePlus 32-inch, com.vewd.core.service on the Sony) are not
@@ -171,7 +171,7 @@ class Readers(unittest.TestCase):
     def test_a_header_that_keeps_and_passes_the_launcher_is_reported(self):
         text = (
             "# Stock launcher: com.mitv.tvhome (HOME activity .MainActivityUserMode) - KEEP IT ENABLED,\n"
-            "# see \"Home\" below. Install with: STOCK_LAUNCHER=com.mitv.tvhome launcher/build-and-install.sh\n"
+            "# see \"Home\" below. Install with: STOCK_LAUNCHER=com.mitv.tvhome tvos/build-and-install.sh\n"
             "#\n"
             "com.miui.analytics\n"
         )
@@ -195,14 +195,14 @@ class Readers(unittest.TestCase):
     def test_none_keeps_it(self):
         text = (
             "# Stock launcher: com.mitv.tvhome - KEEP IT ENABLED. Install with:\n"
-            "# STOCK_LAUNCHER=none launcher/build-and-install.sh\n"
+            "# STOCK_LAUNCHER=none tvos/build-and-install.sh\n"
         )
         self.assertEqual([], passed_packages(text))
         self.assertEqual([], install_problems(text))
 
     def test_left_enabled_until_the_swap_is_quiet(self):
         text = (
-            "# Run launcher/build-and-install.sh with STOCK_LAUNCHER=net.oqee.launcher; it disables OQEE\n"
+            "# Run tvos/build-and-install.sh with STOCK_LAUNCHER=net.oqee.launcher; it disables OQEE\n"
             "# after the swap. setupwraith owns a saved Wi-Fi network here: leave it enabled.\n"
             "\n"
             "# Stock launcher: left enabled here. STOCK_LAUNCHER=net.oqee.launcher makes\n"
@@ -223,7 +223,7 @@ class Readers(unittest.TestCase):
     def test_a_known_launcher_called_unknown_is_reported(self):
         text = (
             "# Stock launcher: com.mitv.tvhome (HOME activity .MainActivityUserMode). It is not in\n"
-            "# KNOWN_STOCK_LAUNCHERS, so install with: STOCK_LAUNCHER=com.mitv.tvhome launcher/build-and-install.sh\n"
+            "# KNOWN_STOCK_LAUNCHERS, so install with: STOCK_LAUNCHER=com.mitv.tvhome tvos/build-and-install.sh\n"
         )
         problems = unknown_claims(text, {"com.mitv.tvhome"})
         self.assertEqual(1, len(problems))
@@ -265,7 +265,7 @@ class TheWalk(unittest.TestCase):
             "x/debloat-keep-cast.txt":
                 "# Stock launcher: com.mitv.tvhome - KEEP IT ENABLED with the stick's own Home, so the\n"
                 "# phone's cast receiver keeps a Home to answer from.\n"
-                "# Install with: STOCK_LAUNCHER=com.mitv.tvhome launcher/build-and-install.sh\n"
+                "# Install with: STOCK_LAUNCHER=com.mitv.tvhome tvos/build-and-install.sh\n"
                 "com.example.one\n",
         })
         lists, second, _, _, failures = sweep(root / "examples")

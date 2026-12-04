@@ -22,7 +22,7 @@
 # Tested the same day on one set, not a multi-day soak. Packages marked
 # "already disabled" shipped that way. The others were disabled in this session
 # and were still disabled after a power cycle, before the new launcher was
-# installed. launcher/build-and-install.sh with INPUT_KEY_SERVICE=1 then set
+# installed. tvos/build-and-install.sh with INPUT_KEY_SERVICE=1 then set
 # com.gathin.tvhome as Home.
 #
 # Checked on that home, by screenshot and by the window in front:
@@ -70,7 +70,7 @@
 #   then com.android.tv.settings/.system.FallbackHome. Disable setupwraith
 #   before launcherx, or Home lands on the setup wizard. The launcher package
 #   is commented out below so disable.sh does not remove Home first;
-#   launcher/build-and-install.sh disables it after the new home is set.
+#   tvos/build-and-install.sh disables it after the new home is set.
 # - The stock screensaver was com.google.android.apps.tv.dreamx/.service.Backdrop.
 #   After dreamx is disabled, com.android.dreams.basic/.Colors is the fallback
 #   until the launcher Clock dream is selected.
@@ -114,7 +114,7 @@ com.google.android.apps.mediashell          # Chromecast built-in
 # First-run wizard. Its RecoveryActivity takes Home once launcherx is gone.
 com.google.android.tungsten.setupwraith
 
-# Stock launcher, replaced by launcher/. Left to launcher/build-and-install.sh,
+# Stock launcher, replaced by launcher/. Left to tvos/build-and-install.sh,
 # which disables it only after the new home is installed and set as default.
 # The Undo command above passes the package so restore.sh brings it back.
 # com.google.android.apps.tv.launcherx

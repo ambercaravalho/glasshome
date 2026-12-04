@@ -28,7 +28,7 @@ profile either.
 - The system Home role reported `com.gathin.tvhome` while Home still opened Google TV, so the role holder is not
   the resolver. What Home does is `cmd package resolve-activity --brief -a android.intent.action.MAIN -c
   android.intent.category.HOME`, which is also what `tools/disable.sh`'s Home guard reads.
-- The handover itself is not broken on this firmware: `launcher/build-and-install.sh`, which starts the new
+- The handover itself is not broken on this firmware: `tvos/build-and-install.sh`, which starts the new
   launcher and disables the stock one, did leave the launcher as the resolved Home. On a CVTE board with no
   tested profile that stock launcher stays enabled ([the JVC set that hung on its boot animation with ADB
   gone, #741](../TROUBLESHOOTING.md)), so `setupwraith` and the stock launcher were both re-enabled and Home

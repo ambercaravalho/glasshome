@@ -7,7 +7,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.apps.tv.launcherx (Google TV). Install the launcher first
-# (launcher/build-and-install.sh): tools/disable.sh refuses to disable launcherx while it still owns Home.
+# (tvos/build-and-install.sh): tools/disable.sh refuses to disable launcherx while it still owns Home.
 # Live TV / input player: com.sony.dtv.tvlin. It also plays the HDMI inputs, so keep it even if you never
 # watch broadcast TV; set it as live_tv_package and in hidden_apps (config.json here). The Inputs menu
 # lists HDMI 1-4 and Live TV, and picking an HDMI port opens tvlin on that input.

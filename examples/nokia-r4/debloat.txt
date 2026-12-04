@@ -2,7 +2,7 @@
 # Android TV 11 (SDK 30), build RTT7.210923.001,
 # fingerprint NOKIA/NOKIA/R4:11/RTT7.210923.001/059:user/release-keys
 #
-# Apply:   launcher/build-and-install.sh first (this list disables the stock launcher), then
+# Apply:   tvos/build-and-install.sh first (this list disables the stock launcher), then
 #          TV_HOST=<tv ip> tools/disable.sh examples/nokia-r4/debloat.txt
 #          The tuner, USB-player and screen-cast entries are commented out (the owner had them off).
 #          They hold TV_INPUT_HARDWARE, so uncomment them only if you never use them, and that run

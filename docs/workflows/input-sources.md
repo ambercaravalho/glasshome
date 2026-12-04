@@ -32,14 +32,10 @@ Write the result of each item in the pull request or the task report, or say why
 Omitting unverified items and then saying "fixed" or "verified" is not acceptable. Unverified items may
 stay, as long as they are visible.
 
-Keys: `input_action`, `input_sources` and `app_keys` entries of the form `input:<input id>` are described in
-[`themes/README.md`](../../themes/README.md).
+The `tvos/` launcher has no `input_action` or `input_sources` keys yet: `Inputs.java` opens each input with the
+standard passthrough channel URI through `live_tv_package`, then without a package. A set that needs a vendor
+action or source numbers needs that added to `Inputs.java`, behind a `config.json` key that is off by default.
 
 Then run the tests with the checkout's venv: `tools/venv/bin/python -m unittest discover -s tests -v`.
 [`README.md`'s by-hand block](../../README.md) builds it, and it is where `tools/requirements.txt` puts the
 `adb_shell` the suite imports - under the system `python3` those checks skip and the run still says OK.
-
-An `input_sources` entry is held by `tests/test_manage_set_input_sources.py`: `tools/manage.py`'s `set` refuses
-one the launcher would skip (`InputSources.mapped()`: no `=`, the `=` first, a `/` in the left half, a right half
-that is neither `-` nor a whole number, or a second entry for an input already mapped), so a mapping that would
-change nothing on the TV is reported before the theme is pushed.

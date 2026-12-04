@@ -29,11 +29,11 @@ NewTV IPTV platform) and `com.tpv.*` (the board itself). There is no `org.droidt
 
 ## The stock home is not in KNOWN_STOCK_LAUNCHERS
 
-`com.bestv.ott` is not in the repo's `KNOWN_STOCK_LAUNCHERS` list, so `launcher/build-and-install.sh`
+`com.bestv.ott` is not in the repo's `KNOWN_STOCK_LAUNCHERS` list, so `tvos/build-and-install.sh`
 needs it named explicitly, or it refuses the list and changes nothing on the TV:
 
 ```bash
-STOCK_LAUNCHER=com.bestv.ott TV_HOST=<tv ip> launcher/build-and-install.sh
+STOCK_LAUNCHER=com.bestv.ott TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 `tools/restore.sh` takes it the same way, as its second argument.

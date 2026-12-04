@@ -38,9 +38,20 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_accessibility_flag_note import section  # noqa: E402
 from test_adb_closed import check  # noqa: E402
 from test_sabrina_cast_restart_note import bullets  # noqa: E402
+
+
+def section(text, heading):
+    """The body under a `## ` heading, up to the next `## `."""
+    lines = text.split("\n")
+    start = next(i for i, line in enumerate(lines) if line.startswith(heading))
+    out = []
+    for line in lines[start + 1:]:
+        if line.startswith("## "):
+            break
+        out.append(line)
+    return "\n".join(out)
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")

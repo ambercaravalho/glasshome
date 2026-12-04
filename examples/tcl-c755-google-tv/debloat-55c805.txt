@@ -84,7 +84,7 @@ com.google.android.youtube.tvmusic     # YouTube Music, as in debloat.txt: on th
 # Batch 5: for the new launcher. setupwraith's RecoveryActivity claims HOME once launcherx is gone.
 # It owned the saved 2.4 GHz network; that network was forgotten first (cmd wifi forget-network <id>),
 # the 5 GHz one the TV uses belongs to android.uid.system. launcherx is disabled by
-# launcher/build-and-install.sh.
+# tvos/build-and-install.sh.
 com.google.android.tungsten.setupwraith
 
 # Batch 6: Google's ambient screensaver, after screensaver_components and screensaver_default_component were
@@ -111,6 +111,6 @@ com.tcl.dashboard                      # TCL Home: messages, promos, account and
 # With all of this batch off, as on this set, TCL's boot control (TclAppBoot, in system_server) refused to start a
 # screensaver add-on and an add-on's Bluetooth and boot receivers ("callee_does't_have_OP_AUTO_START_permission" in
 # the log); guard on again and a restart did not change that, so ttvs is the likely cause. The fix is the one
-# launcher/build-and-install.sh makes for the launcher itself:
+# tvos/build-and-install.sh makes for the launcher itself:
 # TV_HOST=<tv ip> tools/tv.py 'appops set <package> AUTO_START allow', then
 # 'appops write-settings'. See which apps are refused: tools/tv.py 'logcat -d' | grep TclAppBootInfo

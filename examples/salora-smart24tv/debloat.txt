@@ -65,10 +65,10 @@ com.mediatek.tv.freeviewplay                    # UK Freeview Play integration, 
 # com.google.android.apps.mediashell              # Chromecast built-in
 # com.mediatek.wwtv.mediaplayer                   # USB media player
 
-# --- Stock launcher content, disabled after launcher/build-and-install.sh took Home ---
+# --- Stock launcher content, disabled after tvos/build-and-install.sh took Home ---
 com.google.android.tvrecommendations            # recommendation rows for the stock launcher
 com.google.android.leanbacklauncher.partnercustomizer  # partner/sponsored rows for the stock launcher
 com.google.android.backdrop                     # ambient photo screensaver (launcher's clock replaces it)
 
 # --- Stock launcher: tools/disable.sh skips it until another app answers HOME ---
-com.google.android.tvlauncher                   # disable LAST, after launcher/build-and-install.sh
+com.google.android.tvlauncher                   # disable LAST, after tvos/build-and-install.sh

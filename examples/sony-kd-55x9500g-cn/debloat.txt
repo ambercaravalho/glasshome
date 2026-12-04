@@ -6,7 +6,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.dangbei.TVHomeLauncher, left enabled as a fallback after the new launcher became Home.
-# Use STOCK_LAUNCHER=none with launcher/build-and-install.sh to keep the original launcher enabled.
+# Use STOCK_LAUNCHER=none with tvos/build-and-install.sh to keep the original launcher enabled.
 # Live TV: com.sony.dtv.tvx; set live_tv_package to this package in config.xml or a theme.
 # Keep TVX: it also handles HDMI playback. Keep com.sony.dtv.tvinput.*, com.sony.dtv.braviasync*,
 # remote/Bluetooth, keyboards, networking and firmware updaters.

@@ -41,4 +41,4 @@ number was not noted. Cleaned in six batches on 2026-10-22, reboot-checked, then
 - Port 5555 opened with USB debugging alone, and came back after a reboot.
 - Screenshots work.
 - Home stayed with the new launcher across reboots; the stock launcher was disabled by
-  `launcher/build-and-install.sh` once Home had moved.
+  `tvos/build-and-install.sh` once Home had moved.

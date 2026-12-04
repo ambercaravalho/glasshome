@@ -9,7 +9,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # A streaming stick: no HDMI-in or tuner, so leave live_tv_package empty in config.xml.
-# Stock launcher: com.google.android.tvlauncher (disabled by launcher/build-and-install.sh).
+# Stock launcher: com.google.android.tvlauncher (disabled by tvos/build-and-install.sh).
 #
 # Notes from this stick:
 # - HOME claimants on stock: com.google.android.tvlauncher/.MainActivity and

@@ -33,7 +33,7 @@ com.google.android.backdrop                  # ambient screensaver; screensaver_
 
 # Stock home. Disable only after the new launcher is installed and set as home.
 com.google.android.tvrecommendations         # recommendation rows for the stock launcher
-# com.google.android.tvlauncher   # launcher/build-and-install.sh disables the stock launcher itself, after Home has moved
+# com.google.android.tvlauncher   # tvos/build-and-install.sh disables the stock launcher itself, after Home has moved
 
 # Kept on purpose: com.mediatek.wwtv.tvcenter / com.mediatek.tvinput / com.mediatek.tv.service (Live TV,
 # HDMI), com.mediatek.autopair (remote pairing at boot), com.smartdevice.global.service (remote keys),

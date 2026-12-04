@@ -153,7 +153,7 @@ of use.
 - **Factory state differs again:** `com.tcl.smartalexa`, `smartconnect.tv` and Netflix
   (`com.netflix.ninja`) came disabled from the factory on this unit, as did Stan, Rakuten, `com.tcl.gallery`
   and 15 `uk.co.freeview.*` apps. `pm list packages -d` held 41 packages in all after the list.
-- **Launcher:** installed with `launcher/build-and-install.sh`; `com.google.android.tvlauncher` was the only
+- **Launcher:** installed with `tvos/build-and-install.sh`; `com.google.android.tvlauncher` was the only
   stock Home, and Home resolved to the new launcher on the first try. The Inputs menu listed HDMI 1-3, AV
   and Live TV with no `source_panel_service`.
 - **After one reboot** (with `sync` and the 15 s wait first): all 41 still disabled, nothing re-enabled,

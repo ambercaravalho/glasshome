@@ -46,7 +46,12 @@ EXAMPLES = ROOT / "examples"
 
 # The folders a path has to start with to be about this checkout. `examples/README.md` and the docs
 # pages are read elsewhere; this is the folder README half.
-ANCHORED = ("tools/", "docs/", "examples/", "themes/", "addons/", "tests/", "launcher/", ".github/")
+ANCHORED = ("tools/", "docs/", "examples/", "themes/", "addons/", "tests/", "launcher/", "tvos/", ".github/")
+# What the original CleanYourTV shipped and this fork replaced with tvos/. A list folder's note that names one
+# of these describes the original launcher, as examples/README.md says; it is not a claim about this tree.
+UPSTREAM = ("launcher", "themes", "addons", "SHOWCASE.md", "docs/launcher.md", "docs/switches.md",
+            "docs/switches", "docs/app-library.md", "docs/modules.md", "docs/specs", "docs/sky.md",
+            "docs/watch-next.md", "tools/manage.py", "tools/race_calendar.py")
 CODE = re.compile(r"(`+)(.+?)\1")
 FENCE = re.compile(r"`{3,}")             # the ``` that open and close a command block
 PLACEHOLDER = re.compile(r"[<>*{}$%]")   # <your tv>, examples/<brand>-<model>/, $TV_HOST, a trailing %2F
@@ -84,7 +89,7 @@ def folder_readmes(root=ROOT):
 
 def missing(root=ROOT):
     """(readme, path) for each repository path a list folder's README names and this tree lacks."""
-    ignored = ignored_prefixes()
+    ignored = ignored_prefixes() + list(UPSTREAM)
     problems = []
     for readme in folder_readmes(root):
         for path in named_paths(readme.read_text(encoding="utf-8")):
@@ -195,7 +200,7 @@ class TheReaderTest(unittest.TestCase):
 
     def test_trailing_punctuation_comes_off(self):
         self.assertEqual(["tools/theme.sh"], named_paths("Re-run `tools/theme.sh`."))
-        self.assertEqual(["launcher/build-and-install.sh"], named_paths("(see `launcher/build-and-install.sh`),"))
+        self.assertEqual(["tvos/build-and-install.sh"], named_paths("(see `tvos/build-and-install.sh`),"))
 
     def test_a_ghost_path_in_a_stand_in_tree_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -204,8 +209,8 @@ class TheReaderTest(unittest.TestCase):
             (root / "tools").mkdir()
             (root / "tools" / "theme.sh").write_text("", encoding="utf-8")
             (root / "examples" / "demo-1" / "README.md").write_text(
-                "Run `tools/theme.sh examples/demo-1` then `launcher/build-and-install`.\n", encoding="utf-8")
-            self.assertEqual([("examples/demo-1/README.md", "launcher/build-and-install")], missing(root))
+                "Run `tools/theme.sh examples/demo-1` then `tvos/build-and-install`.\n", encoding="utf-8")
+            self.assertEqual([("examples/demo-1/README.md", "tvos/build-and-install")], missing(root))
 
     def test_a_file_argument_is_reported(self):
         # hy320's page handed theme.sh examples/hy320/config.json: a file where the script reads a folder.

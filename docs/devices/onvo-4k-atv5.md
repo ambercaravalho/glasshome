@@ -70,7 +70,7 @@ To keep the saved network and Cast without the rejoin, launcherx and setupwraith
 Home through the redirect in [`examples/sony-bravia-vu3/README.md`](../../examples/sony-bravia-vu3/README.md):
 `stock_home_redirect` set to launcherx, `key_filter` false, `restore_key_services` true, plus `live_tv_package`
 above. It was installed with
-`STOCK_LAUNCHER=none RESTORE_KEY_SERVICES=1 HOME_KEY_SERVICE=1` [`launcher/build-and-install.sh`](../../launcher/build-and-install.sh).
+`STOCK_LAUNCHER=none RESTORE_KEY_SERVICES=1 HOME_KEY_SERVICE=1` [`tvos/build-and-install.sh`](../../tvos/build-and-install.sh).
 
 - `cmd package set-home-activity` printed `Success` and Home kept resolving to launcherx, as on the Tesla. The
   script stopped at its Home check, as the VU3 notes expect, before it enables the helper. `HomeKeyService` was then

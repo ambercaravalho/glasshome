@@ -9,7 +9,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-32s6200/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (HOME priority 2; launcher/build-and-install.sh
+# Stock launcher: com.google.android.tvlauncher (HOME priority 2; tvos/build-and-install.sh
 # disables it after Home has moved). Live TV app: com.tcl.tv. Inputs: com.tcl.tvinput (HDMI 1,
 # HDMI 2, AV, tuner).
 #

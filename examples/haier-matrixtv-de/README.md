@@ -24,7 +24,7 @@ Check the Wi-Fi note in `debloat.txt` first, then the list while Google TV's hom
 
 ```bash
 TV_HOST=<tv-ip> tools/disable.sh examples/haier-matrixtv-de/debloat.txt
-TV_HOST=<tv-ip> launcher/build-and-install.sh
+TV_HOST=<tv-ip> tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh examples/haier-matrixtv-de
 ```
 

@@ -5,7 +5,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/sharp-2t-c43gh3000x/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED for user 0, never uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.apps.tv.launcherx (launcher/build-and-install.sh disables it once the new
+# Stock launcher: com.google.android.apps.tv.launcherx (tvos/build-and-install.sh disables it once the new
 # launcher owns Home). Setup wizard: com.google.android.tungsten.setupwraith (claims HOME).
 # Live TV and inputs: com.mediatek.wwtv.tvcenter, com.mediatek.tvinput.
 # Port 5555 was open out of the box (Network debugging), no Wireless debugging pairing needed; turn

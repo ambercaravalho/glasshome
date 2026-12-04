@@ -12,7 +12,7 @@
 # Stock launcher: com.google.android.apps.tv.launcherx. On this unit it stays ENABLED on purpose, so it keeps
 # answering the remote's app buttons, while HomeKeyService sends its home screen on to the launcher
 # ("key_filter": false and "stock_home_redirect"): README.md, "65U7ESG", has the setup and why. With the usual
-# setup instead (launcherx disabled by launcher/build-and-install.sh), leave the launcherx argument off check.py.
+# setup instead (launcherx disabled by tvos/build-and-install.sh), leave the launcherx argument off check.py.
 # Live TV and HDMI: com.vt.tv.tvcenter (live_tv_package).
 #
 # Differences from debloat.txt: VIDAA Channels Plus (net.vidaatv.hisense.android.tv) and the VIDAA content tab

@@ -47,6 +47,7 @@ Run from the repository root: python3 -m unittest discover -s tests -v
 """
 import contextlib
 import errno
+import importlib.util
 import io
 import os
 import re
@@ -63,7 +64,11 @@ sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_tables  # noqa: E402  (main(), judged in-process for an error this filesystem may not give)
 import test_gen_tables as helper  # noqa: E402  (its tree() writes the three files the script rewrites)
-from test_card_font_argument import HAVE_PIL, LAUNCHER_FONT, shadow_dir  # noqa: E402
+from test_gen_tables import shadow_dir  # noqa: E402
+
+HAVE_PIL = importlib.util.find_spec("PIL") is not None
+# The launcher's own font is the one font file this checkout carries: a real font the scripts must accept.
+LAUNCHER_FONT = ROOT / "tvos" / "app" / "src" / "main" / "res" / "font" / "inter.ttf"
 
 SCRIPT = ROOT / "tools" / "gen_tables.py"
 # A card script stub: the STATS line render() rewrites (so a count moved and the redraw is reached), then the

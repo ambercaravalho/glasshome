@@ -6,7 +6,7 @@
 # Apply:   TV_HOST=<tv ip> tools/disable.sh examples/sampo-oled-55zw8212/debloat.txt
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/sampo-oled-55zw8212/debloat.txt com.google.android.apps.tv.launcherx
 # Everything is DISABLED, not uninstalled.
-# Launcher: HOME_KEY_SERVICE=1 STOCK_LAUNCHER=com.google.android.apps.tv.launcherx launcher/build-and-install.sh
+# Launcher: HOME_KEY_SERVICE=1 STOCK_LAUNCHER=com.google.android.apps.tv.launcherx tvos/build-and-install.sh
 # (setupwraith must be disabled first, see batch 4); dock and remote keys are in config.json beside this list.
 #
 # Already disabled by the firmware before this debloat (restore.sh leaves them disabled):
@@ -71,7 +71,7 @@ com.mediatek.androidbox                         # Miracast sink (WFDSinkTest), s
 # (set-home-activity said Success, Home still resolved to it). Wi-Fi checked first: owned by
 # android.uid.system, not by the wizard. Trade-off: casting may stop on some Google TV builds.
 com.google.android.tungsten.setupwraith
-# com.google.android.apps.tv.launcherx   # launcher/build-and-install.sh disables it once Home has moved
+# com.google.android.apps.tv.launcherx   # tvos/build-and-install.sh disables it once Home has moved
 
 # Batch 5: ambient mode screensaver (owner opted out). Point the screensaver at the launcher's clock first,
 # which drifts across the screen (OLED panel):

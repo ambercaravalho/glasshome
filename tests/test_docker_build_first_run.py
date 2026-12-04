@@ -174,7 +174,7 @@ class PowerShellFirstRunTest(unittest.TestCase):
         self.assertEqual(["build", "--platform", "linux/amd64", "-t", IMAGE, str(DOCKERFILE_DIR)], calls[1],
                          "the build #2890 never reached")
         self.assertEqual("run", calls[2][0], calls)
-        self.assertIn("/repo/launcher", calls[2])
+        self.assertIn("/repo/tvos", calls[2])
         self.assertIn(IMAGE, calls[2])
         self.assertEqual(3, len(calls), calls)
 

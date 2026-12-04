@@ -44,7 +44,7 @@ com.tcl.smartalexa                     # Alexa
 com.tcl.airplay2                       # AirPlay
 com.mediatek.AirplayAPK                # AirPlay
 
-# Batch 5 - with the launcher in this repo installed (launcher/build-and-install.sh disables launcherx)
+# Batch 5 - with the launcher in this repo installed (tvos/build-and-install.sh disables launcherx)
 com.google.android.tungsten.setupwraith # first-run wizard; owns saved Wi-Fi networks and claims HOME.
                                         # Disable only while connected over Ethernet; re-enable before
                                         # a factory reset (restore.sh does it).

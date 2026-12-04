@@ -8,7 +8,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-50c725k/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher; launcher/build-and-install.sh disables it, it is not listed.
+# Stock launcher: com.google.android.tvlauncher; tvos/build-and-install.sh disables it, it is not listed.
 # Live TV app: com.tcl.tv (kept; set live_tv_package to it in launcher config.xml). Inputs: com.tcl.tvinput (kept).
 # Never disable (same platform as examples/tcl-43c645): com.tcl.providers.config com.tcl.initsetup
 # com.tcl.system.server com.tcl.tcl_bt_rcu_service com.tcl.autopair com.tcl.tvinput com.tcl.tv com.tcl.settings

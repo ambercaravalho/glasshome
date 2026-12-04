@@ -8,7 +8,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: com.google.android.tvlauncher (classic Android TV home). It is not in this list:
-# launcher/build-and-install.sh disables it once the new launcher is Home. setupwraith does not claim HOME
+# tvos/build-and-install.sh disables it once the new launcher is Home. setupwraith does not claim HOME
 # on this set, but it owns a Wi-Fi network saved during first setup, so leave it enabled.
 # Live TV, HDMI and the source menu: com.mediatek.wwtv.tvcenter (the launcher's default live_tv_package).
 # Every remote button (app buttons, Input, Settings) works with the new launcher and no key service.

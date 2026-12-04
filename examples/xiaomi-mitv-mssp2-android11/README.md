@@ -6,7 +6,7 @@ Wi-Fi. The list for the same model on Android 9 is in `examples/xiaomi-mitv-mssp
 has a different set of Xiaomi packages, so it has its own folder.
 
 **Status:** applied 2026-11-05 in three batches (telemetry; PatchWall and content rows; preloads), with a
-screenshot of Home after each, then `launcher/build-and-install.sh` with the dock set to Netflix, Prime Video,
+screenshot of Home after each, then `tvos/build-and-install.sh` with the dock set to Netflix, Prime Video,
 YouTube and Disney+. Two reboots: Home came up as `com.gathin.tvhome` straight after the boot screen, with no
 Live TV in between. On the real remote: Home, the Netflix button, Input and an HDMI port, Settings and the
 Google Assistant voice search all worked with the stock launcher disabled, with no key helper switched on.

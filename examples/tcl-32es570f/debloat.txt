@@ -9,7 +9,7 @@
 # Undo:    TV_HOST=<tv ip> tools/restore.sh examples/tcl-32es570f/debloat.txt
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
-# Stock launcher: com.google.android.tvlauncher (disabled by launcher/build-and-install.sh).
+# Stock launcher: com.google.android.tvlauncher (disabled by tvos/build-and-install.sh).
 # Live TV app: com.tcl.tv (also plays HDMI). Inputs come from com.tcl.tvinput.
 #
 # Unit-specific notes:

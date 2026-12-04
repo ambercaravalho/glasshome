@@ -25,7 +25,7 @@
 
 # Google TV home and setup
 com.google.android.tungsten.setupwraith
-# com.google.android.apps.tv.launcherx  # launcher/build-and-install.sh disables it after the new launcher starts
+# com.google.android.apps.tv.launcherx  # tvos/build-and-install.sh disables it after the new launcher starts
 
 # TCL telemetry and crash reporting
 com.tcl.guard

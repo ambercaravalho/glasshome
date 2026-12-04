@@ -29,7 +29,7 @@ Home guard), which is what you want here.
 
 ```bash
 FORCE_SETUPWRAITH=1 TV_HOST=<tv-ip> tools/disable.sh examples/tcl-55c745/debloat.txt
-INPUT_KEY_SERVICE=1 TV_HOST=<tv-ip> launcher/build-and-install.sh
+INPUT_KEY_SERVICE=1 TV_HOST=<tv-ip> tvos/build-and-install.sh
 TV_HOST=<tv-ip> tools/theme.sh examples/tcl-55c745
 ```
 

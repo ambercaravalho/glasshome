@@ -6,7 +6,7 @@
 # Everything is DISABLED, not uninstalled. Comment out any line you want to keep.
 #
 # Stock launcher: ru.sberdevices.starlauncher. This is a CVTE board, so it stays ENABLED and is not in this list:
-# install with STOCK_LAUNCHER=none launcher/build-and-install.sh, which makes the new launcher Home with
+# install with STOCK_LAUNCHER=none tvos/build-and-install.sh, which makes the new launcher Home with
 # set-home-activity. Home and ADB came back after a reboot. Unlike at30a6, Developer options open the usual way
 # here (OK on the build number seven times).
 #

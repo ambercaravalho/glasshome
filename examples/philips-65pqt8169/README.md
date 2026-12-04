@@ -14,7 +14,7 @@ launcher half, as it ran on this set:
    ```
 
 3. Build and install with the helper that reads it:
-   `HOME_KEY_SERVICE=1 TV_HOST=<tv ip> launcher/build-and-install.sh`. The handover held on the first run:
+   `HOME_KEY_SERVICE=1 TV_HOST=<tv ip> tvos/build-and-install.sh`. The handover held on the first run:
    launcherx was disabled, and `dumpsys activity activities | grep mFocusedApp` named the new launcher.
 4. Keep held volume ramping with the helper bound: push a theme whose `config.json` has
    `"volume_pauses_filter": true` with `TV_HOST=<tv ip> tools/theme.sh <theme folder>` (or set the same bool in

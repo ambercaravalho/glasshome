@@ -36,7 +36,7 @@ allowlist. The sequence that works, in this order, is the one in
 [the device notes](../../docs/devices/xiaomi-mitv-astr0-blueplanet.md):
 
 1. Build the launcher as the allowlisted identity:
-   `-PlauncherApplicationId=com.ts.launcher`, with `launcher/build-and-install.sh`'s preflight
+   `-PlauncherApplicationId=com.ts.launcher`, with `tvos/build-and-install.sh`'s preflight
    checks (the Android 8.0 minimum, `pm install` accepted).
 2. Install it and start `com.ts.launcher/com.gathin.tvhome.MainActivity`.
 3. Set that component Home and confirm with

@@ -27,7 +27,7 @@ appear to share this `QV151E` software. The label is the model to trust.
 | `dpm set-device-owner` (with no accounts on the TV, `device_provisioned` briefly 0) | `Can't set package ... as device owner`: `pm list features` has no `android.software.device_admin`, so the device policy service is a no-op and `setApplicationHidden` is out of reach |
 
 Unlike the [XGIMI H1](xgimi-h1.md) on the same Android version, `pm hide` is closed too, so `tools/disable.sh`
-has nothing to call. `launcher/build-and-install.sh` stops at the SDK check (the launcher needs Android 8.0).
+has nothing to call. `tvos/build-and-install.sh` stops at the SDK check (the launcher needs Android 8.0).
 
 ## What does work: the Settings app's own Disable button
 

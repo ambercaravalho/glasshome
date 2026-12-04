@@ -17,7 +17,7 @@ found four open ones (1790, 5877, 7100, 8121); only 5877 answered the ADB handsh
 TV_HOST=<tv ip> TV_PORT=5877 tools/tv.py --probe
 ```
 
-`TV_PORT` works for every tool here (`disable.sh`, `restore.sh`, `theme.sh`, `launcher/build-and-install.sh`), since
+`TV_PORT` works for every tool here (`disable.sh`, `restore.sh`, `theme.sh`, `tvos/build-and-install.sh`), since
 they all go through `tools/tv.py`. Once connected, `getprop service.adb.tcp.port` confirms the port.
 
 `ro.adb.secure=0`: there is no "Allow USB debugging?" prompt, and anyone on the LAN who finds the port gets a shell.
@@ -27,7 +27,7 @@ Close it the usual way and check the right port: `tools/adb-closed.py <tv ip> 58
 
 - Stock launcher: `com.zeasn.whale.saas` (Zeasn Whale, a banner carousel and sponsored rows). The only other HOME
   claimant is `com.android.tv.settings`.
-- `launcher/build-and-install.sh` does not know this launcher, so install with `STOCK_LAUNCHER=none`, confirm
+- `tvos/build-and-install.sh` does not know this launcher, so install with `STOCK_LAUNCHER=none`, confirm
   `com.gathin.tvhome` is resumed after Home, then disable `com.zeasn.whale.saas` with `tools/disable.sh`; Home and
   ADB came back after a reboot. Pass `com.zeasn.whale.saas` to `tools/restore.sh` when undoing.
 - The preinstalled Kinopoisk TV app is `ru.kinopoisk.zeasn.tv`. The phone app `ru.kinopoisk` from an app store has
