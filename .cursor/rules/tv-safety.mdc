@@ -1,0 +1,28 @@
+---
+description: Safety rules for anything that touches the user's real TV over ADB
+globs:
+alwaysApply: true
+---
+
+# Working on the real TV
+
+Only touch the TV when the user asks for it in this conversation.
+
+- Never `pm uninstall`, root, or flash anything. Disabling (`pm disable-user --user 0`) is the most this repo
+  does, one package per shell call, and only after the user agrees to that package.
+- Never start a factory or test package (`com.cvte.tv.hkcfac`, `mediatek.factorymenu.ui` and the like), not even to
+  look. On some boards that sets a factory-mode flag the shell cannot undo.
+- Leave alone what the TV needs to work: the TV app and input services behind HDMI and the tuner, the input/source
+  menu, remote and Bluetooth pairing, the on-screen keyboard, Play Store and Play Services. Leave Android's core
+  packages alone too: `android`, `com.android.systemui`, `com.android.settings`, `com.android.tv.settings`,
+  `com.android.shell`, `com.android.phone`, `com.android.providers.*`, the permission controller and the package
+  installer. On this user's TV, never disable the tuner.
+- Make the launcher Home only through `tvos/build-and-install.sh`. Its Home guard disables the stock launcher only
+  once the new launcher is confirmed as Home, and rolls back otherwise. Don't disable a launcher by hand. On
+  Google TV, check `dumpsys wifi | grep -o 'cname=[^ ]*'` before disabling setupwraith: if it owns the saved
+  Wi-Fi network, disabling it drops the TV off Wi-Fi and ADB.
+- Do not switch off ADB, Network debugging or Wireless debugging, and do not revoke authorisations, unless the
+  user asks. They use ADB to keep working on the TV.
+- An injected key (`input keyevent`) is not proof that a real remote button works. Ask the user to press it.
+- When the TV refuses something (`pm disable-user` refused, a sideload that fails verification, an SDK below 26),
+  stop and say so. Don't retry in a loop, and don't lower `minSdk`.

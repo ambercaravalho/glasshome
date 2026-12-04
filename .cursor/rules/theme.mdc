@@ -1,0 +1,34 @@
+---
+description: The launcher's config.json keys and the wallpapers folder
+globs: **/config.json,**/wallpapers/**
+alwaysApply: false
+---
+
+# Themes
+
+A theme is a folder with `config.json` and, optionally, `wallpapers/`. Push it with
+`TV_HOST=<tv ip> tools/theme.sh <folder>`, and go back to the built-in defaults with
+`TV_HOST=<tv ip> tools/theme.sh --reset`. Keep the user's themes in `work/`, which git ignores.
+
+`config.json` must be a JSON object of 64 KB or less. Every key is optional:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `apps_order` | this TV's apps | Packages that come first, in order; the rest follow alphabetically. |
+| `hidden_apps` | `com.vt.tv.ai_sense`, `com.vt.tv.singlelisten` | Packages left off Home. |
+| `labels` | none | Package to the name shown instead of the app's own. |
+| `live_tv_package` | `com.vt.tv.tvcenter` | The Live TV app that HDMI and the tuner open through. |
+| `shelf_rotation_minutes` | 15 | How often the fallback landscape changes; 0 keeps one. |
+| `idle_screensaver_minutes` | 3 | Idle time before the screensaver; 0 is off. |
+| `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
+| `grid_dim` | 45 | Percent of black over the blur behind the lower rows. |
+
+In `wallpapers/`:
+
+- `shelf-<package>.jpg` is that app's Top Shelf image: 1920x1080, with no text or logo, since the launcher draws the
+  name.
+- Every other picture is a landscape for the fallback shelf and the screensaver.
+- `captions.txt` has one line per picture, `file<TAB>Place - credit`.
+- File names use only letters, digits, `.`, `_` and `-`; `b64push.py` refuses anything else.
+
+Keep the README's "Settings and pictures" table in step with `Config.java` when a key changes.
