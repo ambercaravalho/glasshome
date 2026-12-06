@@ -69,7 +69,7 @@ The second command must name `io.github.ambercaravalho.glasshome/.MainActivity`.
 [`release.yml`](../.github/workflows/release.yml) then runs the same checks as CI through the [shared build action](../.github/actions/build/action.yml), which fails if the tag doesn't match `versionName`. It signs the APK with the release key and fails if the APK came out debug-signed. It publishes a [GitHub Release](https://github.com/ambercaravalho/glasshome/releases) titled `glasshome <version>` with `glasshome-<version>.apk` and its `.sha256`. The notes are the changelog section, an Install block, the SHA-256, and a **Full Changelog** link to the previous release. A tag with a suffix, such as `v1.1.0-rc1`, becomes a pre-release.
 
 > [!IMPORTANT]
-> The first release built by CI is signed with a different key from v1.0.0, which was built locally with a debug key. Say so in its changelog section and link [Switching to release builds](setup.md#switching-to-release-builds).
+> v1.0.0 first shipped as a debug-signed APK built locally and was republished by CI with the release key on 6 December 2026. TVs that installed the earlier APK need [Switching to release builds](setup.md#switching-to-release-builds) once; every release since is signed with the same key.
 
 ### The release key
 

@@ -79,7 +79,7 @@ jobs:
           ### Install
 
           - **From a clone of this repository:** download \`$ASSET\` and run \`APK=<path to $ASSET> TV_HOST=<tv ip> tvos/build-and-install.sh\`. The script installs it, makes it Home, and disables the stock launcher only once glasshome is confirmed as Home; see [Setup](https://github.com/$REPO/blob/main/docs/setup.md).
-          - Needs Android 8.0 (SDK 26) or newer. The APK is signed with the glasshome release key, so a TV that has v1.0.0 or a build made from source needs the [switch to release builds](https://github.com/$REPO/blob/main/docs/setup.md#switching-to-release-builds) first.
+          - Needs Android 8.0 (SDK 26) or newer. The APK is signed with the glasshome release key, so a TV that has a build made from source, or the debug-signed v1.0.0 published before 6 December 2026, needs the [switch to release builds](https://github.com/$REPO/blob/main/docs/setup.md#switching-to-release-builds) first.
 
           SHA-256 of \`$ASSET\`: \`$SHA256\`
           EOF

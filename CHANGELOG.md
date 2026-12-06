@@ -19,5 +19,5 @@ The first release of glasshome, an Android TV and Google TV home screen in the s
 ### Notes
 
 - Needs Android 8.0 (SDK 26) or newer. The app has no network permission. It asks for location only so that Control Center can show the Wi-Fi network's name.
-- The APK is signed with a debug key. If the TV has a glasshome build from another machine, uninstall that one first.
+- The APK is signed with the glasshome release key. It replaces the debug-signed APK this release first shipped with on 4 December 2026: a TV that has that one, or a build from source, needs the [switch to release builds](https://github.com/ambercaravalho/glasshome/blob/main/docs/setup.md#switching-to-release-builds) once.
 - The app ID is now `io.github.ambercaravalho.glasshome`. A TV that has the launcher from before the rename (`com.gathin.tvhome`) gets this one beside it: once glasshome is Home, uninstall the old one from the TV's app settings and push your theme again.

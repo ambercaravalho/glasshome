@@ -26,3 +26,4 @@ alwaysApply: false
 - Use `<tv ip>` or `192.168.1.50` for addresses, never a real one.
 - `CHANGELOG.md`: each `## v<version>` section becomes that GitHub Release's notes (`release.yml` fails without
   one). Open it with a one-line summary, then `### Added`, `### Changed`, `### Fixed`. Don't rewrite past releases.
+  Use absolute GitHub URLs for links in it: relative ones break in the release notes.

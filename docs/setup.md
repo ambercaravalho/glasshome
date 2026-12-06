@@ -77,7 +77,7 @@ Run the same command again with the new APK, or with a fresh checkout when you b
 
 ## Switching to release builds
 
-Use this once to go from v1.0.0 (signed with a debug key) or a build from source to the release APKs, or the other way round. It removes glasshome and installs it again, so your theme has to be pushed again afterwards.
+Use this once to go from a build from source, or the debug-signed v1.0.0 APK published before 6 December 2026, to the release APKs, or the other way round. It removes glasshome and installs it again, so your theme has to be pushed again afterwards.
 
 > [!WARNING]
 > Don't uninstall glasshome while the stock launcher is disabled: the TV would be left with no Home. Bring the stock launcher back first.
