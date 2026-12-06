@@ -17,3 +17,7 @@ work/
 # The launcher is built from source; no APKs in the repo.
 *.apk
 *.aab
+# The release signing key lives in GitHub secrets and your own backup, never here.
+*.jks
+*.keystore
+dist/

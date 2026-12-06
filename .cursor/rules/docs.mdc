@@ -1,0 +1,28 @@
+---
+description: Style and structure for README, docs/, and CHANGELOG
+globs: "**/*.md"
+alwaysApply: false
+---
+
+# Docs
+
+- One line per paragraph or list item; no hard wrapping.
+- Open each doc with a one-sentence summary and a table of contents.
+- Use GitHub-flavored Markdown where it helps: alerts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`),
+  tables for enumerable facts, `<details>` for troubleshooting entries, Mermaid for flows, and task lists for
+  checklists.
+- Link to official sources instead of restating them: Android developer docs, the Android SDK and `adb`, Apple's
+  Human Interface Guidelines, and upstream CleanYourTV for debloating and restoring a TV.
+- Describe what the code actually does. Anything the launcher doesn't do belongs in `docs/user-guide.md` "Known
+  limitations", not in feature lists.
+- Where things live: `README.md` (pitch, quickstart, features, docs index), `docs/setup.md` (install, update,
+  switching signing keys, troubleshooting), `docs/user-guide.md` (remote, Home, Control Center, themes and the
+  `config.json` keys table), `docs/architecture.md` (classes, glass, theme path), `docs/development.md` (build, test,
+  release, release key).
+- Keep the anchors other files link to: `docs/setup.md#switching-to-release-builds` (from `release.yml` and
+  `build-and-install.sh`) and `docs/user-guide.md#known-limitations` and `#configjson-keys`.
+- The README's screenshot table stays commented out until its images exist in `docs/images/`. Screenshots must not
+  show a Wi-Fi name, account avatar or any other identifier.
+- Use `<tv ip>` or `192.168.1.50` for addresses, never a real one.
+- `CHANGELOG.md`: each `## v<version>` section becomes that GitHub Release's notes (`release.yml` fails without
+  one). Open it with a one-line summary, then `### Added`, `### Changed`, `### Fixed`. Don't rewrite past releases.

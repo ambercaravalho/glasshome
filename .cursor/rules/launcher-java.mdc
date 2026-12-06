@@ -19,7 +19,7 @@ alwaysApply: false
 - Decode bitmaps off the main thread, on the class's single-thread executor. Downsample them to the screen with
   `inSampleSize`, decode as `RGB_565`, and catch `OutOfMemoryError`.
 - Make anything specific to one TV a `config.json` key read in `Config`, defaulting to the stock behaviour, and
-  add it to the README's key table and to `ConfigTest`. `Config` refuses files over 64 KB.
+  add it to the key table in `docs/user-guide.md` and to `ConfigTest`. `Config` refuses files over 64 KB.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
   and its permissions. No `INTERNET` permission, services, alarms or polling.
 - Keep `minSdk` 26. Guard newer APIs with `Build.VERSION.SDK_INT` checks.

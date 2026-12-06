@@ -8,14 +8,16 @@ alwaysApply: true
 
 This repo is glasshome, a launcher-only fork of CleanYourTV. Its one product is the home screen in `tvos/`
 (package `io.github.ambercaravalho.glasshome`), made to look as close as possible to the Apple tvOS 27 home screen.
-It also keeps the few tools that install the launcher and push its settings. Debloat lists, restore tooling and the docs are gone; send people
-to the upstream project (https://github.com/Gathin23/cleanyourtv) for those.
+It also keeps the few tools that install the launcher and push its settings. Debloat lists and restore tooling are
+gone; send people to the upstream project (https://github.com/Gathin23/cleanyourtv) for those.
 
 ## Map
 
 | Path | What it is |
 |---|---|
-| `tvos/build-and-install.sh` | Builds, installs and makes the launcher Home, with the Home guard and rollback. |
+| `README.md`, `docs/`, `CHANGELOG.md` | The pitch and docs index, the guides (setup, user guide, architecture, development) and the release notes. |
+| `.github/actions/build/`, `.github/workflows/` | The shared build action, CI on pushes and pull requests, and the release on a `v*` tag. |
+| `tvos/build-and-install.sh` | Builds (or takes `APK=`), installs and makes the launcher Home, with the Home guard and rollback. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `OrderTest`, `ThemeFilesTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
@@ -53,7 +55,8 @@ These are the launcher classes:
 
 - No network in the launcher: no `INTERNET` permission, no analytics, no background services or polling.
 - Keep `minSdk` 26 and the launcher's permissions as they are.
-- No prebuilt APKs or binaries in the repo. The launcher is built from source; built APKs go only on GitHub releases.
+- No prebuilt APKs or binaries in the repo. The launcher is built from source; built APKs go only on GitHub releases,
+  which `release.yml` builds and signs with the release key (see `ci-release.mdc`). Never commit a keystore.
 - No secrets or identifiers in commits: no IP addresses, Wi-Fi names, account emails, serial numbers, Android IDs,
   MAC addresses or ADB keys. Use `<tv ip>` or `192.168.1.50` in files.
 - Never commit `backup/`, `shots/`, `work/` or `tools/adbkey/`; they are in `.gitignore`.

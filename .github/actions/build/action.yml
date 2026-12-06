@@ -1,0 +1,46 @@
+name: Build and test the launcher
+description: Installs JDK 17 and the Android SDK, then runs the unit tests, lint and the release build in tvos/.
+
+inputs:
+  release-tag:
+    description: Tag being released; it must be v<versionName> from tvos/app/build.gradle, optionally with a pre-release suffix (v1.1.0-rc1).
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Tag matches versionName
+      if: inputs.release-tag != ''
+      shell: bash
+      env:
+        RELEASE_TAG: ${{ inputs.release-tag }}
+      run: |
+        VERSION=$(sed -n "s/^[[:space:]]*versionName[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" tvos/app/build.gradle | head -n 1)
+        if [ -z "$VERSION" ]; then
+          echo "FAIL: no versionName in tvos/app/build.gradle" >&2
+          exit 1
+        fi
+        case "$RELEASE_TAG" in
+          "v$VERSION"|"v$VERSION"-*) echo "Tag $RELEASE_TAG matches versionName $VERSION" ;;
+          *)
+            echo "FAIL: tag $RELEASE_TAG does not match versionName $VERSION in tvos/app/build.gradle" >&2
+            exit 1
+            ;;
+        esac
+
+    - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+      with:
+        distribution: temurin
+        java-version: "17"
+    - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      with:
+        packages: platforms;android-34 build-tools;34.0.0
+    - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+    - name: Unit tests, lint and release build
+      shell: bash
+      working-directory: tvos
+      run: |
+        chmod +x gradlew
+        ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease

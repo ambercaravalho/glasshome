@@ -34,4 +34,4 @@ In `wallpapers/`:
 - `captions.txt` has one line per picture, `file<TAB>Place - credit`.
 - File names use only letters, digits, `.`, `_` and `-`; `b64push.py` refuses anything else.
 
-Keep the README's "Settings and pictures" table in step with `Config.java` when a key changes.
+Keep the keys table in `docs/user-guide.md` ("config.json keys") in step with `Config.java` when a key changes.

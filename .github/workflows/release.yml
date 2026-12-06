@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign and publish release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GLASSHOME_KEYSTORE_PASSWORD: ${{ secrets.GLASSHOME_KEYSTORE_PASSWORD }}
+      GLASSHOME_KEY_ALIAS: ${{ secrets.GLASSHOME_KEY_ALIAS }}
+      GLASSHOME_KEY_PASSWORD: ${{ secrets.GLASSHOME_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Without the release key Gradle falls back to the runner's debug key, which changes on every run.
+      - name: Release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GLASSHOME_KEYSTORE_BASE64 }}
+        run: |
+          for name in KEYSTORE_BASE64 GLASSHOME_KEYSTORE_PASSWORD GLASSHOME_KEY_ALIAS GLASSHOME_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "FAIL: the $name secret is not set; see Releasing in docs/development.md." >&2
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "GLASSHOME_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/build
+        with:
+          release-tag: ${{ github.ref_name }}
+
+      - name: Signed with the release key
+        run: |
+          CERTS=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs tvos/app/build/outputs/apk/release/app-release.apk)
+          echo "$CERTS"
+          if printf '%s' "$CERTS" | grep -q 'CN=Android Debug'; then
+            echo "FAIL: the APK is signed with a debug key." >&2
+            exit 1
+          fi
+
+      - name: Release assets
+        id: pkg
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          ASSET="glasshome-${RELEASE_TAG#v}.apk"
+          mkdir -p dist
+          cp tvos/app/build/outputs/apk/release/app-release.apk "dist/$ASSET"
+          (cd dist && sha256sum "$ASSET" > "$ASSET.sha256")
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cut -d' ' -f1 "dist/$ASSET.sha256")" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          ASSET: ${{ steps.pkg.outputs.asset }}
+          SHA256: ${{ steps.pkg.outputs.sha256 }}
+          REPO: ${{ github.repository }}
+        run: |
+          awk -v h="## $TAG" '$0 == h { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no '## $TAG' section; write the release notes first." >&2
+            exit 1
+          fi
+          cat >> notes.md <<EOF
+
+          ### Install
+
+          - **From a clone of this repository:** download \`$ASSET\` and run \`APK=<path to $ASSET> TV_HOST=<tv ip> tvos/build-and-install.sh\`. The script installs it, makes it Home, and disables the stock launcher only once glasshome is confirmed as Home; see [Setup](https://github.com/$REPO/blob/main/docs/setup.md).
+          - Needs Android 8.0 (SDK 26) or newer. The APK is signed with the glasshome release key, so a TV that has v1.0.0 or a build made from source needs the [switch to release builds](https://github.com/$REPO/blob/main/docs/setup.md#switching-to-release-builds) first.
+
+          SHA-256 of \`$ASSET\`: \`$SHA256\`
+          EOF
+          PREVIOUS=$(gh api "repos/$REPO/releases" --jq "[.[] | select((.draft | not) and .tag_name != \"$TAG\")][0].tag_name // empty")
+          if [ -n "$PREVIOUS" ]; then
+            printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "$REPO" "$PREVIOUS" "$TAG" >> notes.md
+          fi
+          PRERELEASE=""
+          case "$TAG" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$TAG" "dist/$ASSET" "dist/$ASSET.sha256" \
+            --title "glasshome ${TAG#v}" \
+            --notes-file notes.md \
+            $PRERELEASE

@@ -1,0 +1,28 @@
+---
+description: CI workflows, the shared build action, release signing and the release steps
+globs: .github/**,tvos/build-and-install.sh,tvos/app/build.gradle
+alwaysApply: false
+---
+
+# CI and releases
+
+- `ci.yml` and `release.yml` share `.github/actions/build`: JDK 17, platform 34 and build-tools 34.0.0, then
+  `./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease` in `tvos/`. With `release-tag` set it first
+  checks the tag is `v<versionName>`, optionally with a `-suffix`. Change build steps there, not in the workflows.
+- Pin every third-party action to a full commit SHA with its version in a comment, as today. Dependabot updates
+  them, and Gradle, weekly.
+- Releasing: bump `versionName` and `versionCode` in `tvos/app/build.gradle`, add a `## v<versionName>` section to
+  `CHANGELOG.md`, then push tag `v<versionName>`. Never change `applicationId`; installed TVs key on it.
+- `release.yml` publishes `glasshome-<version>.apk` and `glasshome-<version>.apk.sha256` under the title
+  `glasshome <version>`. Its notes are the changelog section, the Install block, the SHA-256 and the Full Changelog
+  link. A tag with a `-` is a pre-release.
+- Signing: `build.gradle` uses the release key when `GLASSHOME_KEYSTORE` is set (with `GLASSHOME_KEYSTORE_PASSWORD`,
+  `GLASSHOME_KEY_ALIAS`, `GLASSHOME_KEY_PASSWORD`) and the debug key otherwise. `release.yml` builds them from the
+  `GLASSHOME_KEYSTORE_BASE64` and password secrets, fails if any is missing, and fails if `apksigner` shows
+  `CN=Android Debug`. Never publish a debug-signed release, and never weaken those checks.
+- Never commit a keystore (`*.jks`, `*.keystore` are ignored), print a secret, or put the keystore anywhere but
+  `$RUNNER_TEMP`. Don't create, rotate or set the signing secrets for the user; they hold the key.
+- Don't tag, release or edit a published release unless the user asks in this conversation.
+- `build-and-install.sh`: `APK=<path>` installs that APK and implies `SKIP_BUILD=1`. A signature mismatch
+  (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) stops before the stock launcher is touched and points to
+  `docs/setup.md#switching-to-release-builds`.

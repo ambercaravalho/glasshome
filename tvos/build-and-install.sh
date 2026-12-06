@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Build the tvOS-style launcher APK and install it on the TV as the default home screen.
 set -euo pipefail
+# APK=<path> installs that APK (a downloaded release) instead of building one. Made absolute before the cd
+# below, in Windows form on Git Bash, as TOOLS is.
+if [ -n "${APK:-}" ]; then
+  [ -f "$APK" ] || { echo "ERROR: APK=$APK is not a file." >&2; exit 1; }
+  APK="$(cd "$(dirname "$APK")" && (pwd -W 2>/dev/null || pwd))/$(basename "$APK")"
+fi
 cd "$(dirname "$0")"
 : "${TV_HOST:?set TV_HOST to the TV IP address, e.g. TV_HOST=192.168.1.50 $0}"
 TOOLS="$(cd ../tools && (pwd -W 2>/dev/null || pwd))"   # absolute (Windows form on Git Bash, for Windows Python), so the venv's Python doesn't warn about "../" in its prefix
@@ -20,7 +26,8 @@ if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ] && [ "$TV_SDK" -lt "$MIN_SDK" ]; then
   echo "This launcher needs Android 8.0 (SDK 26) or newer." >&2
   exit 1
 fi
-# SKIP_BUILD=1 installs the APK already built, without running Gradle.
+# SKIP_BUILD=1 installs the APK already built, and APK= implies it; neither runs Gradle.
+if [ -n "${APK:-}" ]; then SKIP_BUILD=1; else APK=app/build/outputs/apk/release/app-release.apk; fi
 if [ "${SKIP_BUILD:-}" != 1 ]; then
 # macOS: java_home or Homebrew; Linux: the java on PATH.
 # `/usr/libexec/java_home -v 17` means "17 or newer", so on a Mac whose only JDK is newer it prints
@@ -54,8 +61,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # syntax is incorrect"), and the file is only written when missing. Forward slashes work everywhere.
 [ -f local.properties ] || echo "sdk.dir=$(printf '%s' "$ANDROID_HOME" | tr '\\' '/')" > local.properties
 ./gradlew assembleRelease -q --console=plain
-elif [ ! -f app/build/outputs/apk/release/app-release.apk ]; then
-  echo "ERROR: SKIP_BUILD=1 but there is no app/build/outputs/apk/release/app-release.apk; build it first (run without SKIP_BUILD)." >&2
+elif [ ! -f "$APK" ]; then
+  echo "ERROR: SKIP_BUILD=1 but there is no $APK; build it first (run without SKIP_BUILD)." >&2
   exit 1
 fi
 # Which app owns Home differs by build (com.google.android.tvlauncher on Android TV,
@@ -122,7 +129,6 @@ echo "Stock launcher: $STOCK_LAUNCHER"
 HOME_QUERY='cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME'
 if [ "$STOCK_LAUNCHER" = none ]; then DISABLE_STOCK="echo stock launcher left alone"
 else DISABLE_STOCK="pm disable-user --user 0 $STOCK_LAUNCHER"; fi
-APK=app/build/outputs/apk/release/app-release.apk
 "$PY" -I ../tools/b64push.py "$APK" /data/local/tmp/tvhome.apk
 # Install on its own: in the batch below a failed install (e.g. "not enough space" on a full /data)
 # would not stop the stock launcher from being disabled.
@@ -135,6 +141,12 @@ case "$OUT" in
     # name the real cause instead of leaving the raw Failure line to be read as an ADB problem.
     echo "ERROR: pm install refused the APK as too new for this set (INSTALL_FAILED_OLDER_SDK): the TV runs an older SDK than the launcher's minSdk ${MIN_SDK:-in app/build.gradle}." >&2
     echo "The stock launcher was left untouched. Read both numbers." >&2
+    exit 1 ;;
+  *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
+    # Release APKs carry the glasshome release key and local builds the build machine's debug key, and
+    # Android only updates an app with an APK signed by the same key.
+    echo "ERROR: the TV has a glasshome signed with a different key (INSTALL_FAILED_UPDATE_INCOMPATIBLE), so this APK cannot update it." >&2
+    echo "The stock launcher was left untouched. To change over, follow \"Switching to release builds\" in docs/setup.md." >&2
     exit 1 ;;
   *) echo "ERROR: pm install failed; the stock launcher was left untouched." >&2; exit 1 ;;
 esac

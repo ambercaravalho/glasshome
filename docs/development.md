@@ -1,0 +1,115 @@
+# Development
+
+Building, testing, and releasing glasshome. How the pieces fit is in [Architecture](architecture.md); agent and editor rules live in [`.cursor/rules/`](../.cursor/rules).
+
+- [Prerequisites](#prerequisites)
+- [Build and test](#build-and-test)
+- [Running on a TV](#running-on-a-tv)
+- [Releasing](#releasing)
+  - [The release key](#the-release-key)
+- [Conventions](#conventions)
+- [Licensing](#licensing)
+
+## Prerequisites
+
+| Tool | Version | Notes |
+| --- | --- | --- |
+| JDK | 17 | [Temurin](https://adoptium.net) or Homebrew's `openjdk@17`. `build-and-install.sh` finds a JDK 17 on macOS by itself |
+| [Android SDK](https://developer.android.com/studio#command-tools) | platform 34, build-tools 34.0.0 | `sdkmanager "platforms;android-34" "build-tools;34.0.0"` |
+| [Python](https://www.python.org/downloads/) | 3 | For the tools in [`tools/`](../tools), in a venv: `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt` |
+
+## Build and test
+
+In `tvos/`:
+
+```sh
+./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
+```
+
+That runs the JVM unit tests, lint (which must stay at zero errors), and the release build, which lands in `tvos/app/build/outputs/apk/release/app-release.apk`. Without the release key it is signed with your machine's debug key.
+
+| Test | Covers |
+| --- | --- |
+| `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, and clamping numbers |
+| `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
+| `ThemeFilesTest` | The files `ThemeProvider` may write, shelf image names, captions and title text |
+| `GlassRecipeTest` | The glass mix: shares that add up, the layer alphas that reproduce them, materialising and adapting |
+| `SmoothCornerTest` | Continuous-corner geometry: where corners start and end, symmetry, smoothness, and when they fit |
+| `LensTest` | The lens profile and the mesh built from it |
+
+For the scripts:
+
+```sh
+bash -n tvos/build-and-install.sh
+bash -n tools/theme.sh
+tools/venv/bin/python -I tools/tv.py --help
+```
+
+## Running on a TV
+
+```sh
+TV_HOST=<tv ip> tvos/build-and-install.sh
+TV_HOST=<tv ip> tools/venv/bin/python tools/tv.py "dumpsys activity activities | grep mFocusedApp"
+```
+
+The second command must name `io.github.ambercaravalho.glasshome/.MainActivity`. [Setup](setup.md) covers the script's variables and errors. An injected key (`input keyevent`) doesn't prove a remote button works: press it on the real remote.
+
+> [!WARNING]
+> Never disable the TV's input, tuner, keyboard, remote-pairing, Play Store or core Android packages, and don't disable a launcher by hand: let the script's Home guard do it. On Google TV, check who owns the saved Wi-Fi network before touching setupwraith ([why](setup.md#troubleshooting)).
+
+## Releasing
+
+1. In [`tvos/app/build.gradle`](../tvos/app/build.gradle), bump `versionName` and increase `versionCode` by one. Never change `applicationId`; installed TVs key on it.
+2. Add a `## v<versionName>` section to the top of [`CHANGELOG.md`](../CHANGELOG.md). Open it with a one-line summary, then `### Added`, `### Changed` and `### Fixed` as needed; it becomes the release notes. Don't rewrite past sections.
+3. Commit, tag `v<versionName>`, and push the tag:
+   ```sh
+   git tag v1.1.0 && git push origin v1.1.0
+   ```
+
+[`release.yml`](../.github/workflows/release.yml) then runs the same checks as CI through the [shared build action](../.github/actions/build/action.yml), which fails if the tag doesn't match `versionName`. It signs the APK with the release key and fails if the APK came out debug-signed. It publishes a [GitHub Release](https://github.com/ambercaravalho/glasshome/releases) titled `glasshome <version>` with `glasshome-<version>.apk` and its `.sha256`. The notes are the changelog section, an Install block, the SHA-256, and a **Full Changelog** link to the previous release. A tag with a suffix, such as `v1.1.0-rc1`, becomes a pre-release.
+
+> [!IMPORTANT]
+> The first release built by CI is signed with a different key from v1.0.0, which was built locally with a debug key. Say so in its changelog section and link [Switching to release builds](setup.md#switching-to-release-builds).
+
+### The release key
+
+The release key is a keystore kept outside the repository and stored in the repository's GitHub Actions secrets. `.gitignore` refuses `*.jks` and `*.keystore`. Make it once, and back it up somewhere safe: without it, no later release can update the TVs that installed an earlier one.
+
+```sh
+keytool -genkeypair -v -keystore ~/glasshome-release.jks -alias glasshome \
+  -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then add the four secrets (each `gh secret set` without `--body` prompts for the value):
+
+```sh
+base64 -i ~/glasshome-release.jks | gh secret set GLASSHOME_KEYSTORE_BASE64 -R ambercaravalho/glasshome
+gh secret set GLASSHOME_KEYSTORE_PASSWORD -R ambercaravalho/glasshome
+gh secret set GLASSHOME_KEY_ALIAS -R ambercaravalho/glasshome --body glasshome
+gh secret set GLASSHOME_KEY_PASSWORD -R ambercaravalho/glasshome
+```
+
+On Linux, use `base64 -w0 ~/glasshome-release.jks` instead of `base64 -i`. `keytool` makes a PKCS12 keystore, whose key password is the keystore password, so both password secrets get the same value.
+
+| Secret | What it is |
+| --- | --- |
+| `GLASSHOME_KEYSTORE_BASE64` | The keystore, base64-encoded |
+| `GLASSHOME_KEYSTORE_PASSWORD` | The keystore's password |
+| `GLASSHOME_KEY_ALIAS` | The key's alias (`glasshome` above) |
+| `GLASSHOME_KEY_PASSWORD` | The key's password |
+
+[`build.gradle`](../tvos/app/build.gradle) signs with the release key whenever `GLASSHOME_KEYSTORE` (the keystore's path) is set, along with `GLASSHOME_KEYSTORE_PASSWORD`, `GLASSHOME_KEY_ALIAS` and `GLASSHOME_KEY_PASSWORD`, and with the debug key otherwise. The release workflow sets them from the secrets.
+
+## Conventions
+
+Definition of done, also run by [CI](../.github/workflows/ci.yml):
+
+- [ ] `./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease` in `tvos/`, with lint at zero errors
+- [ ] `bash -n` on the shell scripts you changed
+- [ ] Docs updated: a new `config.json` key goes into `Config`, `ConfigTest`, and the [keys table](user-guide.md#configjson-keys)
+
+The launcher keeps `minSdk` 26, plain Java, no new libraries, and no network access. Its permissions stay as they are, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
+
+## Licensing
+
+glasshome's code is MIT ([`LICENSE`](../LICENSE)). The Inter typeface in `tvos/app/src/main/res/font/` is under the SIL Open Font License ([`tvos/FONT-LICENSE-INTER-OFL.txt`](../tvos/FONT-LICENSE-INTER-OFL.txt)).

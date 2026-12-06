@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /tvos
+    schedule:
+      interval: weekly
+    groups:
+      launcher-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/build]
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

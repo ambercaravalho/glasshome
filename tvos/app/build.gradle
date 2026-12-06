@@ -14,13 +14,25 @@ android {
         versionName '1.0.0'
     }
 
+    signingConfigs {
+        if (System.getenv('GLASSHOME_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('GLASSHOME_KEYSTORE'))
+                storePassword System.getenv('GLASSHOME_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('GLASSHOME_KEY_ALIAS')
+                keyPassword System.getenv('GLASSHOME_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Signed with the build machine's debug key, so an APK built elsewhere cannot update it.
-            signingConfig signingConfigs.debug
+            // Without GLASSHOME_KEYSTORE this is the build machine's debug key, so a release-signed APK
+            // and a local build cannot update each other.
+            signingConfig System.getenv('GLASSHOME_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
         }
     }
 

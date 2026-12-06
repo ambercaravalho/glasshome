@@ -1,0 +1,128 @@
+# User guide
+
+What each part of glasshome does, which remote buttons drive it, and how to change its settings and pictures with a theme.
+
+- [The remote](#the-remote)
+- [Home](#home)
+- [Control Center](#control-center)
+- [Arranging apps](#arranging-apps)
+- [Screensaver](#screensaver)
+- [Themes](#themes)
+  - [config.json keys](#configjson-keys)
+  - [Pictures](#pictures)
+- [Accessibility](#accessibility)
+- [Known limitations](#known-limitations)
+
+## The remote
+
+| Button | On Home |
+| --- | --- |
+| **D-pad** | Moves focus. Up from the top row goes to the status pill; a press with nowhere to go tilts the focused app instead. |
+| **OK** | Opens the focused app, or the pill's menu. |
+| **Hold OK** or **Menu** | Opens the app menu for the focused app. |
+| **Back** | Closes an overlay, puts down an app you're moving, leaves Edit Home Screen, or returns to the top row. On the top row it starts the screensaver, unless `back_opens_screensaver` is false. |
+| **Home** | Brings you back to glasshome from any app. |
+
+## Home
+
+- **Top Shelf.** The focused top-row app's key image fills the screen, with its name, or its title art, at the top left. An app without a key image shows a landscape photo, titled with its caption, that changes every `shelf_rotation_minutes`. Pictures cross-fade.
+- **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow and a light rim, then sways gently; a glare follows the D-pad across it.
+- **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
+- **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
+
+Apps come in the order of `apps_order`, then alphabetically, and the ones in `hidden_apps` are left out. An app's card shows its TV banner, or its icon when it has none.
+
+## Control Center
+
+Select the time in the status pill to open Control Center, which grows out of it.
+
+| Item | What it does |
+| --- | --- |
+| Time and date | Shown at the top. |
+| Network | The Wi-Fi network's name or Ethernet; opens the network settings. |
+| **Inputs** | The same list as in the status pill. |
+| **Picture** | The TV's picture settings. |
+| **Screensaver** | Starts the screensaver now. |
+| **Settings** | The TV's settings. |
+| **Edit Home Screen** | Select an app, then choose Move or Hide. Back leaves editing. |
+| **Hidden Apps** | The apps hidden from Home; select one to show it again. |
+
+> [!NOTE]
+> The Wi-Fi network's name needs the location permission on Android 10 and newer, which the install script grants. glasshome uses it for nothing else.
+
+## Arranging apps
+
+Hold OK, or press Menu, on an app:
+
+- **Move:** the app jiggles; the arrows carry it, and OK or Back puts it down.
+- **Hide from Home:** the app goes to **Hidden Apps** in Control Center.
+- **App Info:** the TV's page for the app.
+
+An order you set on the TV overrides `apps_order` until the theme's list changes. Hiding and showing apps on the TV updates the hidden list.
+
+## Screensaver
+
+The landscape photos with a slow pan and zoom and a long cross-fade, with the place name and the time. It starts after `idle_screensaver_minutes` on Home, from Control Center, or with Back on the top row. Any button ends it.
+
+## Themes
+
+A theme is a folder with a `config.json` and, optionally, a `wallpapers/` folder. Keep yours in `work/`, which git ignores, and push it from the repository root:
+
+```sh
+TV_HOST=<tv ip> tools/theme.sh work/mytheme     # push a theme folder and restart Home
+TV_HOST=<tv ip> tools/theme.sh --reset          # back to the built-in defaults
+```
+
+`theme.sh` checks the folder before it sends anything and says what it refused. A theme lives in glasshome's own folder on the TV, so uninstalling glasshome removes it; push it again after a reinstall.
+
+### config.json keys
+
+`config.json` must be a JSON object of 64 KB or less. Every key is optional:
+
+| Key | Default | What it changes |
+| --- | --- | --- |
+| `apps_order` | this TV's apps | Packages in the order they come first; the rest follow alphabetically. Moving an app on the TV overrides it until the list changes. |
+| `hidden_apps` | `com.vt.tv.ai_sense`, `com.vt.tv.singlelisten` | Packages left off Home. Hide and Show on the TV adjust it. |
+| `labels` | none | Package to the name shown instead of the app's own. |
+| `live_tv_package` | `com.vt.tv.tvcenter` | The TV's Live TV app, which HDMI and the tuner open through. |
+| `shelf_rotation_minutes` | 15 | How often the fallback landscape changes; 0 keeps one. |
+| `idle_screensaver_minutes` | 3 | Idle time on Home before the screensaver; 0 is off. |
+| `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
+| `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
+| `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
+
+For example:
+
+```json
+{
+  "apps_order": ["com.netflix.ninja", "com.google.android.youtube.tv"],
+  "labels": { "com.google.android.youtube.tv": "YouTube" },
+  "idle_screensaver_minutes": 10
+}
+```
+
+### Pictures
+
+In `wallpapers/`:
+
+| File | What it is |
+| --- | --- |
+| `shelf-<package>.jpg` | That app's Top Shelf key image: 1920x1080, with no text or logo, since the launcher draws the name. |
+| `title-<package>.png` | Optional title art drawn instead of the app's name: a transparent wordmark, shown at up to 40% of the screen's width and 20% of its height. |
+| Any other picture | A landscape for the fallback Top Shelf and the screensaver. |
+| `captions.txt` | One line per landscape, `file<TAB>Place - credit`. |
+
+File names use only letters, digits, `.`, `_` and `-`; `theme.sh` refuses anything else. A theme with no landscapes in `wallpapers/` can instead have one `wallpaper.jpg` beside its `config.json`.
+
+## Accessibility
+
+- With Android's **Animator duration scale** off (Developer options), Home doesn't animate: no springs, sway or morphs.
+- With **High contrast text** on (Accessibility settings), the glass is frosted and more opaque.
+
+## Known limitations
+
+- **Top Shelf images come only from your theme.** glasshome has no network access, so it can't fetch artwork, and it doesn't show apps' own content rows or recommendations. An app without a `shelf-<package>.jpg` gets a landscape.
+- **Settings come from `config.json`.** Apart from moving and hiding apps, there is no settings screen on the TV; change the rest with `theme.sh`.
+- **No search or voice.** Use the TV's own assistant button or app.
+- **English only.**
+- **The defaults suit one TV.** `hidden_apps` and `live_tv_package` default to packages on the TV glasshome was made on; set them for yours.
