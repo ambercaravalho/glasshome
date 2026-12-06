@@ -13,18 +13,58 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * The Top Shelf picture as Liquid Glass sees it. Each picture is blurred once, when it is decoded, into a copy
- * an eighth of the screen's size that maps onto the screen exactly as the picture's centre crop does. Glass
- * surfaces draw their slice of it stretched back up (LiquidGlassDrawable), so there is no blur work per frame.
+ * What Liquid Glass sees behind it. Each picture is turned once, when it is decoded, into two small copies that map
+ * onto the screen exactly as the picture's centre crop does: a lightly softened one a quarter of the screen's size
+ * (the share of the backdrop glass shows as it is) and a wide blur an eighth of the size. Glass surfaces draw their
+ * slice of both stretched back up (LiquidGlassDrawable), so there is no blur work per frame.
  */
 final class GlassBackdrop {
-    static final int SCALE = 8;
+    /** The Top Shelf picture: the platter and anything else in front of it. */
+    static final int WALLPAPER = 0;
+    /** Home as drawn (picture, vignette, grid), without the pills: what the pills sit on. */
+    static final int HOME = 1;
+    /** Home as drawn under an open Control Center or menu. */
+    static final int OVERLAY = 2;
+
+    static final int SHARP_SCALE = 4;
+    static final int BLUR_SCALE = 8;
     private static final int RADIUS = 4;
     private static final float SATURATION = 1.25f;
-    /** Mixed toward white so the glass reads lighter than the picture behind it. */
-    private static final float LIFT = 0.10f;
 
-    private static Bitmap current;
+    /** One backdrop's two copies, both covering the whole screen. */
+    static final class Layers {
+        final Bitmap sharp, blurred;
+        private final int[] blurredPx;
+        private final int bw, bh;
+
+        Layers(Bitmap sharp, Bitmap blurred, int[] blurredPx) {
+            this.sharp = sharp;
+            this.blurred = blurred;
+            this.blurredPx = blurredPx;
+            this.bw = blurred.getWidth();
+            this.bh = blurred.getHeight();
+        }
+
+        /** The mean luminance (0 to 1, of the gamma-encoded colour) of the blurred copy under a screen rectangle. */
+        float luminance(float left, float top, float right, float bottom) {
+            if (screenW <= 0 || screenH <= 0) return 0.3f;
+            int x0 = clampInt((int) (left * bw / screenW), 0, bw - 1), x1 = clampInt((int) (right * bw / screenW), x0 + 1, bw);
+            int y0 = clampInt((int) (top * bh / screenH), 0, bh - 1), y1 = clampInt((int) (bottom * bh / screenH), y0 + 1, bh);
+            int stepX = Math.max(1, (x1 - x0) / 24), stepY = Math.max(1, (y1 - y0) / 8);
+            float sum = 0f;
+            int n = 0;
+            for (int y = y0; y < y1; y += stepY) {
+                for (int x = x0; x < x1; x += stepX) {
+                    int p = blurredPx[y * bw + x];
+                    sum += 0.2126f * Color.red(p) + 0.7152f * Color.green(p) + 0.0722f * Color.blue(p);
+                    n++;
+                }
+            }
+            return n == 0 ? 0.3f : sum / (n * 255f);
+        }
+    }
+
+    private static final Layers[] sources = new Layers[3];
     private static int screenW, screenH;
     private static final List<WeakReference<View>> watchers = new ArrayList<>();
     private static final List<Runnable> listeners = new ArrayList<>();
@@ -32,52 +72,85 @@ final class GlassBackdrop {
     private GlassBackdrop() {
     }
 
-    /** The blurred copy of a decoded (software) picture for a screenW × screenH screen, or null when it fails. */
-    static Bitmap make(Bitmap picture, int screenW, int screenH) {
+    /** Both copies of a decoded (software) picture for a screenW x screenH screen, or null when it fails. */
+    static Layers make(Bitmap picture, int screenW, int screenH) {
         try {
-            int w = Math.max(1, screenW / SCALE), h = Math.max(1, screenH / SCALE);
-            // The centre crop ImageView.CENTER_CROP shows, so the copy lines up with the wallpaper on screen.
+            int w = Math.max(1, screenW / SHARP_SCALE), h = Math.max(1, screenH / SHARP_SCALE);
+            // The centre crop ImageView.CENTER_CROP shows, so the copies line up with the picture on screen.
             int pw = picture.getWidth(), ph = picture.getHeight();
             float scale = Math.max(screenW / (float) pw, screenH / (float) ph);
             int cw = Math.round(screenW / scale), ch = Math.round(screenH / scale);
             Rect crop = new Rect((pw - cw) / 2, (ph - ch) / 2, (pw - cw) / 2 + cw, (ph - ch) / 2 + ch);
-            // Halve a few times with filtering first: one 8× step would skip most of the pixels.
+            // Halve with filtering first: one big step would skip most of the pixels.
             Bitmap step = Bitmap.createBitmap(w * 2, h * 2, Bitmap.Config.ARGB_8888);
             new Canvas(step).drawBitmap(picture, crop, new Rect(0, 0, w * 2, h * 2), new Paint(Paint.FILTER_BITMAP_FLAG));
             Bitmap small = Bitmap.createScaledBitmap(step, w, h, true);
             if (small != step) step.recycle();
-            int[] px = new int[w * h];
-            small.getPixels(px, 0, w, 0, 0, w, h);
-            for (int pass = 0; pass < 3; pass++) {
-                px = boxBlur(px, w, h, RADIUS, true);
-                px = boxBlur(px, w, h, RADIUS, false);
-            }
-            lift(px);
-            Bitmap out = small.isMutable() ? small : small.copy(Bitmap.Config.ARGB_8888, true);
-            if (out != small) small.recycle();
-            out.setPixels(px, 0, w, 0, 0, w, h);
-            out.setHasAlpha(false);
-            return out;
+            return fromQuarter(small);
         } catch (Exception | OutOfMemoryError failure) {
             return null;
         }
     }
 
-    /** Puts a new blurred copy in place (main thread) and redraws every glass surface. */
-    static void set(Bitmap blurred, int screenW, int screenH) {
-        current = blurred;
+    /** Both copies from a quarter-size picture of the screen, which this takes over. */
+    static Layers fromQuarter(Bitmap quarter) {
+        int w = quarter.getWidth(), h = quarter.getHeight();
+        int[] px = new int[w * h];
+        quarter.getPixels(px, 0, w, 0, 0, w, h);
+        px = boxBlur(boxBlur(px, w, h, 1, true), w, h, 1, false);
+        Bitmap sharp = quarter.isMutable() ? quarter : quarter.copy(Bitmap.Config.ARGB_8888, true);
+        if (sharp != quarter) quarter.recycle();
+        sharp.setPixels(px, 0, w, 0, 0, w, h);
+        sharp.setHasAlpha(false);
+
+        int bw = Math.max(1, w * SHARP_SCALE / BLUR_SCALE), bh = Math.max(1, h * SHARP_SCALE / BLUR_SCALE);
+        Bitmap small = Bitmap.createScaledBitmap(sharp, bw, bh, true);
+        int[] b = new int[bw * bh];
+        small.getPixels(b, 0, bw, 0, 0, bw, bh);
+        for (int pass = 0; pass < 3; pass++) {
+            b = boxBlur(b, bw, bh, RADIUS, true);
+            b = boxBlur(b, bw, bh, RADIUS, false);
+        }
+        saturate(b);
+        Bitmap blurred = small.isMutable() && small != sharp ? small : small.copy(Bitmap.Config.ARGB_8888, true);
+        if (blurred != small && small != sharp) small.recycle();
+        blurred.setPixels(b, 0, bw, 0, 0, bw, bh);
+        blurred.setHasAlpha(false);
+        return new Layers(sharp, blurred, b);
+    }
+
+    /** Puts the Top Shelf picture's copies in place (main thread) and redraws every glass surface. */
+    static void set(Layers wallpaper, int screenW, int screenH) {
         GlassBackdrop.screenW = screenW;
         GlassBackdrop.screenH = screenH;
+        sources[WALLPAPER] = wallpaper;
+        changed();
+        for (Runnable r : new ArrayList<>(listeners)) r.run();
+    }
+
+    /** Puts a snapshot of Home in place for {@link #HOME} or {@link #OVERLAY}, or clears it with null. */
+    static void setSnapshot(int source, Layers layers) {
+        if (source == WALLPAPER) return;
+        sources[source] = layers;
+        changed();
+    }
+
+    private static void changed() {
         for (Iterator<WeakReference<View>> it = watchers.iterator(); it.hasNext(); ) {
             View v = it.next().get();
             if (v == null) it.remove();
             else v.invalidate();
         }
-        for (Runnable r : new ArrayList<>(listeners)) r.run();
     }
 
-    static Bitmap get() {
-        return current;
+    /**
+     * What a surface sampling {@code source} sees: its snapshot when there is one; until then, an overlay sees the
+     * Home snapshot, and either sees the picture.
+     */
+    static Layers get(int source) {
+        Layers l = sources[source];
+        if (l == null && source == OVERLAY) l = sources[HOME];
+        return l != null ? l : sources[WALLPAPER];
     }
 
     static int screenWidth() {
@@ -88,7 +161,7 @@ final class GlassBackdrop {
         return screenH;
     }
 
-    /** Redraw this view whenever the picture behind the glass changes. */
+    /** Redraw this view whenever what is behind the glass changes. */
     static void watch(View view) {
         for (WeakReference<View> ref : watchers) if (ref.get() == view) return;
         watchers.add(new WeakReference<>(view));
@@ -102,13 +175,13 @@ final class GlassBackdrop {
         listeners.remove(listener);
     }
 
-    private static void lift(int[] px) {
+    private static void saturate(int[] px) {
         for (int i = 0; i < px.length; i++) {
             int p = px[i];
             int r = Color.red(p), g = Color.green(p), b = Color.blue(p);
             float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-            float rr = lum + (r - lum) * SATURATION, gg = lum + (g - lum) * SATURATION, bb = lum + (b - lum) * SATURATION;
-            px[i] = Color.rgb(clamp(rr + (255 - rr) * LIFT), clamp(gg + (255 - gg) * LIFT), clamp(bb + (255 - bb) * LIFT));
+            px[i] = Color.rgb(clamp(lum + (r - lum) * SATURATION), clamp(lum + (g - lum) * SATURATION),
+                    clamp(lum + (b - lum) * SATURATION));
         }
     }
 
@@ -116,8 +189,12 @@ final class GlassBackdrop {
         return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
     }
 
+    private static int clampInt(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
     /** One box blur pass along rows (horizontal) or columns, edges clamped, as a running sum. */
-    private static int[] boxBlur(int[] src, int w, int h, int radius, boolean horizontal) {
+    static int[] boxBlur(int[] src, int w, int h, int radius, boolean horizontal) {
         int[] dst = new int[src.length];
         int lines = horizontal ? h : w, length = horizontal ? w : h, span = 2 * radius + 1;
         for (int line = 0; line < lines; line++) {

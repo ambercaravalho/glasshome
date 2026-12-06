@@ -8,7 +8,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -20,6 +19,10 @@ import android.widget.TextView;
  * Inputs, Picture and the screensaver, then Settings, Edit Home Screen and Hidden Apps. Back or Home closes it.
  */
 final class ControlCenter {
+    /** Tiles and rows sit on the panel's glass, so they are fills, not glass of their own. */
+    static final int FILL = 0x1FFFFFFF, FILL_FOCUSED = 0xF2FFFFFF;
+    /** The dimming between Home and the panel; Home's snapshot for the panel's glass is darkened to match. */
+    static final int SCRIM = 0x66000000;
 
     interface Host {
         void showInputsFrom(View anchor);
@@ -33,19 +36,21 @@ final class ControlCenter {
     private final LinearLayout panel;
     private final View anchor;
     private final Runnable previousBack;
+    private final GlassMorph morph;
 
-    private ControlCenter(FocusTrap overlay, View scrim, LinearLayout panel, View anchor) {
+    private ControlCenter(FocusTrap overlay, View scrim, LinearLayout panel, View anchor, GlassMorph morph) {
         this.overlay = overlay;
         this.scrim = scrim;
         this.panel = panel;
         this.anchor = anchor;
+        this.morph = morph;
         this.previousBack = overlay.getOnBack();
     }
 
     static ControlCenter show(FocusTrap overlay, View anchor, HomeMetrics m, Host host) {
         Context ctx = overlay.getContext();
         View scrim = new View(ctx);
-        scrim.setBackgroundColor(0x66000000);
+        scrim.setBackgroundColor(SCRIM);
         scrim.setAlpha(0f);
         overlay.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -54,9 +59,14 @@ final class ControlCenter {
         panel.setOrientation(LinearLayout.VERTICAL);
         int pad = m.px(14);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackground(new LiquidGlassDrawable(panel, m.px(28), LiquidGlassDrawable.SMOKE));
+        LiquidGlassDrawable glass = new LiquidGlassDrawable(panel, m.px(28));
+        glass.painter.setLarge(true);
+        glass.painter.setSource(GlassBackdrop.OVERLAY);
+        panel.setBackground(glass);
         panel.setElevation(m.px(16));
-        ControlCenter cc = new ControlCenter(overlay, scrim, panel, anchor);
+        panel.post(glass::adaptShadow);
+        GlassMorph morph = new GlassMorph(panel, glass, anchor, m.px(28)).setListener(scrim::setAlpha);
+        ControlCenter cc = new ControlCenter(overlay, scrim, panel, anchor, morph);
 
         // The time and date.
         TextClock time = new TextClock(ctx);
@@ -120,14 +130,7 @@ final class ControlCenter {
         lp.rightMargin = m.pillRight;
         overlay.addView(panel, lp);
         overlay.setVisibility(View.VISIBLE);
-        panel.setPivotX(w);
-        panel.setPivotY(0);
-        panel.setScaleX(0.86f);
-        panel.setScaleY(0.86f);
-        panel.setAlpha(0f);
-        panel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260)
-                .setInterpolator(new DecelerateInterpolator(1.8f)).start();
-        scrim.animate().alpha(1f).setDuration(260).start();
+        morph.open();
         wifi.requestFocus();
         overlay.setOnBack(() -> cc.dismiss(true));
         return cc;
@@ -140,12 +143,14 @@ final class ControlCenter {
 
     /** Closes the panel; focus goes back to the time pill when {@code restoreFocus}. */
     void dismiss(boolean restoreFocus) {
-        if (panel.getParent() == null) return;
+        if (panel.getParent() == null || morph.isClosing()) return;
         overlay.setOnBack(previousBack);
-        overlay.removeView(panel);
-        overlay.removeView(scrim);
-        if (overlay.getChildCount() == 0) overlay.setVisibility(View.GONE);
         if (restoreFocus && anchor.isAttachedToWindow()) anchor.requestFocus();
+        morph.close(() -> {
+            overlay.removeView(panel);
+            overlay.removeView(scrim);
+            if (overlay.getChildCount() == 0) overlay.setVisibility(View.GONE);
+        });
     }
 
     private LinearLayout tileRow(Context ctx, HomeMetrics m) {
@@ -165,8 +170,10 @@ final class ControlCenter {
         t.setPadding(m.px(12), m.px(8), m.px(10), m.px(8));
         t.setFocusable(true);
         t.setClickable(true);
-        t.setBackground(new LiquidGlassDrawable(t, m.px(18)));
-        t.setOnClickListener(click);
+        t.setBackground(new VibrantFill(m.px(18), FILL, FILL_FOCUSED));
+        t.setOnClickListener(v -> {
+            if (!morph.isClosing()) click.onClick(v);
+        });
         ColorStateList ink = ctx.getColorStateList(R.color.glass_ink);
         ImageView i = new ImageView(ctx);
         i.setImageResource(icon);
@@ -196,8 +203,10 @@ final class ControlCenter {
         r.setPadding(m.px(12), 0, m.px(12), 0);
         r.setFocusable(true);
         r.setClickable(true);
-        r.setBackground(new LiquidGlassDrawable(r, m.px(14)));
-        r.setOnClickListener(click);
+        r.setBackground(new VibrantFill(m.px(14), FILL, FILL_FOCUSED));
+        r.setOnClickListener(v -> {
+            if (!morph.isClosing()) click.onClick(v);
+        });
         ColorStateList ink = ctx.getColorStateList(R.color.glass_ink);
         ImageView i = new ImageView(ctx);
         i.setImageResource(icon);

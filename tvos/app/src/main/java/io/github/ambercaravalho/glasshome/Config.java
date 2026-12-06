@@ -41,9 +41,12 @@ final class Config {
     final boolean backOpensScreensaver;
     /** Percent of black over the blurred backdrop behind the lower rows. */
     final int gridDim;
+    /** The Inputs button in the status pill beside the time. Apple has none; Control Center has Inputs too. */
+    final boolean inputsPill;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
-                   int shelfRotationMinutes, int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim) {
+                   int shelfRotationMinutes, int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim,
+                   boolean inputsPill) {
         this.appsOrder = Collections.unmodifiableList(appsOrder);
         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
         this.labels = Collections.unmodifiableMap(labels);
@@ -52,6 +55,7 @@ final class Config {
         this.idleScreensaverMinutes = idleScreensaverMinutes;
         this.backOpensScreensaver = backOpensScreensaver;
         this.gridDim = gridDim;
+        this.inputsPill = inputsPill;
     }
 
     /** The defaults: this TV's apps (Hisense hengshan, Google TV 12). */
@@ -60,7 +64,7 @@ final class Config {
                 new ArrayList<>(Arrays.asList("io.gh.reisxd.tizentube.cobalt", "app.stremioorigin.tv",
                         "com.spotify.tv.android", "com.vt.tv.tvcenter")),
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
-                new HashMap<>(), "com.vt.tv.tvcenter", 15, 3, true, 45);
+                new HashMap<>(), "com.vt.tv.tvcenter", 15, 3, true, 45, true);
     }
 
     static File dir(Context ctx) {
@@ -100,7 +104,8 @@ final class Config {
                 clamp(json.optInt("shelf_rotation_minutes", d.shelfRotationMinutes), 0, 24 * 60),
                 clamp(json.optInt("idle_screensaver_minutes", d.idleScreensaverMinutes), 0, 120),
                 json.optBoolean("back_opens_screensaver", d.backOpensScreensaver),
-                clamp(json.optInt("grid_dim", d.gridDim), 0, 90));
+                clamp(json.optInt("grid_dim", d.gridDim), 0, 90),
+                json.optBoolean("inputs_pill", d.inputsPill));
     }
 
     private static List<String> strings(JSONObject json, String key, List<String> fallback) {

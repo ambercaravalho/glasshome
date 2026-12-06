@@ -39,6 +39,17 @@ public class ThemeFilesTest {
     }
 
     @Test
+    public void titleArtIsNeitherShelfNorLandscape() {
+        assertEquals("wallpapers/title-com.spotify.tv.android.png",
+                ThemeFiles.path(Arrays.asList("wallpapers", "title-com.spotify.tv.android.png")));
+        assertEquals("com.spotify.tv.android", ThemeFiles.titlePackage("title-com.spotify.tv.android.png"));
+        assertNull(ThemeFiles.titlePackage("shelf-com.spotify.tv.android.jpg"));
+        assertNull(ThemeFiles.shelfPackage("title-com.spotify.tv.android.png"));
+        assertNull(ThemeFiles.titlePackage("title-.png"));
+        assertFalse(ThemeFiles.landscape("title-app.stremioorigin.tv.png"));
+    }
+
+    @Test
     public void captionsAndPlaceNames() {
         Map<String, String> c = Captions.parse(Arrays.asList("# comment", "", "a.jpg\tMisty valley, Laos - Someone, CC BY",
                 "no tab here", "b.jpg\t  "));

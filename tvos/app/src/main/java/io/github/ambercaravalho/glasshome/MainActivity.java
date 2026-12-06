@@ -10,6 +10,7 @@ import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -18,7 +19,6 @@ import android.view.ViewGroup;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Home: the Top Shelf, the app grid on its glass platter, and the time and Inputs pills. */
+/** Home: the Top Shelf, the app grid on its glass platter, and the status pill with the time and Inputs. */
 public class MainActivity extends Activity implements ControlCenter.Host {
     /** tvOS's focus ease: quick out of the gate, long settle. */
     static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.9f, 0.25f, 1f);
@@ -42,10 +42,14 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private Config cfg;
     private RecyclerView grid;
     private TextView title, hint;
+    private View titleBox;
     private ImageView lowerBackdrop;
+    private ScrollEdge scrollEdge;
     private View topBar, inputsPill, timePill;
     private FocusTrap overlay;
     private TopShelf shelf;
+    private HomeSnapshot snapshot;
+    private final Runnable homeCapture = this::captureHome;
     private final AppsAdapter adapter = new AppsAdapter();
     private final List<Apps.App> apps = new ArrayList<>();
     private int scrollY;
@@ -74,19 +78,28 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         setContentView(R.layout.activity_main);
         m = new HomeMetrics(getResources());
         cfg = Config.load(this);
+        LiquidGlassDrawable.Painter.frosted = highTextContrast();
 
         grid = findViewById(R.id.grid);
         title = findViewById(R.id.title);
+        titleBox = findViewById(R.id.title_box);
         hint = findViewById(R.id.hint);
         lowerBackdrop = findViewById(R.id.lower_backdrop);
         topBar = findViewById(R.id.top_bar);
         inputsPill = findViewById(R.id.inputs_pill);
         timePill = findViewById(R.id.time_pill);
         overlay = findViewById(R.id.overlay);
+        scrollEdge = findViewById(R.id.scroll_edge);
+        snapshot = new HomeSnapshot(findViewById(R.id.root), worker, main);
+        overlay.setOnClosed(() -> {
+            snapshot.clear(GlassBackdrop.OVERLAY);
+            scheduleHomeCapture(300);
+        });
 
         placeChrome();
         setUpGrid();
-        shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title, m.screenW, m.screenH,
+        shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title,
+                findViewById(R.id.title_art), m.screenW, m.screenH,
                 m.titleSp * m.dp, 32 * m.dp);
         shelf.reload(cfg);
         GlassBackdrop.addListener(backdropSync);
@@ -100,11 +113,21 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         reloadApps();
     }
 
+    /** Android's high-contrast text, its nearest to Increase Contrast: the glass turns frosted and more opaque. */
+    private boolean highTextContrast() {
+        try {
+            return Settings.Secure.getInt(getContentResolver(), "high_text_contrast_enabled", 0) == 1;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
         unregisterReceiver(packages);
         GlassBackdrop.removeListener(backdropSync);
+        main.removeCallbacks(homeCapture);
         shelf.release();
         worker.shutdownNow();
     }
@@ -175,10 +198,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     private void placeChrome() {
         float dp = getResources().getDisplayMetrics().density;
-        FrameLayout.LayoutParams tl = (FrameLayout.LayoutParams) title.getLayoutParams();
+        FrameLayout.LayoutParams tl = (FrameLayout.LayoutParams) titleBox.getLayoutParams();
         tl.leftMargin = m.titleX;
         tl.topMargin = m.titleY;
-        title.setLayoutParams(tl);
+        titleBox.setLayoutParams(tl);
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.titleSp * m.dp);
         title.setMaxWidth(Math.round(m.screenW * 0.62f));
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -188,11 +211,16 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         bl.rightMargin = m.pillRight;
         bl.height = m.pillH;
         topBar.setLayoutParams(bl);
-        LinearLayout.LayoutParams il = (LinearLayout.LayoutParams) inputsPill.getLayoutParams();
-        il.rightMargin = m.pillGap;
-        inputsPill.setLayoutParams(il);
-        inputsPill.setBackground(new LiquidGlassDrawable(inputsPill, LiquidGlassDrawable.PILL, LiquidGlassDrawable.SMOKE));
-        timePill.setBackground(new LiquidGlassDrawable(timePill, LiquidGlassDrawable.PILL, LiquidGlassDrawable.SMOKE));
+        // One glass capsule for the status area, as tvOS has; the time and Inputs are segments of it that light up
+        // when focused, not glass of their own.
+        LiquidGlassDrawable glass = new LiquidGlassDrawable(topBar, LiquidGlassDrawable.PILL);
+        glass.painter.setSource(GlassBackdrop.HOME);
+        topBar.setBackground(glass);
+        topBar.setElevation(m.px(3));
+        for (View pill : new View[] {inputsPill, timePill}) {
+            pill.setBackground(new VibrantFill(m.pillH / 2f, 0, ControlCenter.FILL_FOCUSED));
+        }
+        inputsPill.setVisibility(cfg.inputsPill ? View.VISIBLE : View.GONE);
         inputsPill.setOnClickListener(v -> showInputs(inputsPill));
         timePill.setOnClickListener(v -> openControlCenter());
         View.OnKeyListener down = (v, code, e) -> {
@@ -203,13 +231,24 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             }
             if (code == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (code == KeyEvent.KEYCODE_DPAD_RIGHT && v == timePill) return true;
-            if (code == KeyEvent.KEYCODE_DPAD_LEFT && v == inputsPill) return true;
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT && v == firstPill()) return true;
             return false;
         };
         inputsPill.setOnKeyListener(down);
         timePill.setOnKeyListener(down);
-        lowerBackdrop.setColorFilter(Color.argb(Math.round(cfg.gridDim * 2.55f), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
+        lowerBackdrop.setColorFilter(Color.argb(gridDim(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
         hint.setTranslationY(-4 * dp);
+        ViewGroup.LayoutParams el = scrollEdge.getLayoutParams();
+        el.height = m.pillTop + m.pillH + m.px(30);
+        scrollEdge.setLayoutParams(el);
+    }
+
+    private View firstPill() {
+        return inputsPill.getVisibility() == View.VISIBLE ? inputsPill : timePill;
+    }
+
+    private int gridDim() {
+        return Math.round(cfg.gridDim * 2.55f);
     }
 
     private void setUpGrid() {
@@ -239,7 +278,50 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
                 scrollY += dy;
             }
+
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView rv, int state) {
+                if (state == RecyclerView.SCROLL_STATE_IDLE) scheduleHomeCapture(120);
+            }
         });
+    }
+
+    // ---- what the glass sees ----------------------------------------------------------------------
+
+    /** Retakes the picture of Home the pills sit on once things have settled for {@code delayMs}. */
+    private void scheduleHomeCapture(long delayMs) {
+        main.removeCallbacks(homeCapture);
+        main.postDelayed(homeCapture, delayMs);
+    }
+
+    private void captureHome() {
+        if (isDestroyed()) return;
+        if (overlay.isOpen()) return;
+        snapshot.capture(GlassBackdrop.HOME, 0, this::adaptPills, topBar, overlay);
+    }
+
+    /** Takes the picture of Home an overlay's glass sits on, unless one is open already (a menu over a menu). */
+    private void captureOverlay(int scrim) {
+        if (!overlay.isOpen()) snapshot.capture(GlassBackdrop.OVERLAY, scrim, null, overlay);
+    }
+
+    /** The status pill flips between dark and light glass with what is under it, its glyphs with it. */
+    private void adaptPills() {
+        if (!(topBar.getBackground() instanceof LiquidGlassDrawable)) return;
+        LiquidGlassDrawable glass = (LiquidGlassDrawable) topBar.getBackground();
+        if (glass.adaptAppearance()) {
+            ink(topBar, getColorStateList(glass.painter.isLight() ? R.color.glass_ink_on_light : R.color.glass_ink));
+        }
+        glass.adaptShadow();
+    }
+
+    private static void ink(View v, android.content.res.ColorStateList ink) {
+        if (v instanceof TextView) ((TextView) v).setTextColor(ink);
+        else if (v instanceof ImageView) ((ImageView) v).setImageTintList(ink);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) ink(g.getChildAt(i), ink);
+        }
     }
 
     // ---- apps -----------------------------------------------------------------------------------
@@ -255,6 +337,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
                 apps.clear();
                 apps.addAll(loaded);
                 adapter.notifyDataSetChanged();
+                scheduleHomeCapture(400);
                 int pos = indexOf(focusedKey);
                 if (first || grid.hasFocus() || getCurrentFocus() == null) {
                     grid.post(() -> focusPosition(Math.max(0, pos)));
@@ -304,18 +387,24 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         row = target;
         int dy = m.scrollFor(target) - scrollY;
         if (dy != 0) {
-            if (animate) grid.smoothScrollBy(0, dy, EASE, 480);
+            if (animate && Motion.on()) grid.smoothScrollBy(0, dy, EASE, 480);
             else grid.scrollBy(0, dy);
         }
         boolean lower = target > 0;
         long d = animate ? 380 : 0;
-        title.animate().alpha(lower ? 0f : 1f).setDuration(d).start();
+        titleBox.animate().alpha(lower ? 0f : 1f).setDuration(d).start();
         lowerBackdrop.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
+        scrollEdge.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
         adapter.refreshLabels();
+        scheduleHomeCapture(animate ? 560 : 60);
     }
 
     private void syncLowerBackdrop() {
-        lowerBackdrop.setImageBitmap(GlassBackdrop.get());
+        GlassBackdrop.Layers g = GlassBackdrop.get(GlassBackdrop.WALLPAPER);
+        lowerBackdrop.setImageBitmap(g == null ? null : g.blurred);
+        scrollEdge.set(g == null ? null : g.blurred, gridDim());
+        // Once the new picture has finished fading in; the pills adapt to it then.
+        scheduleHomeCapture(700);
     }
 
     // ---- top bar ----------------------------------------------------------------------------------
@@ -332,10 +421,12 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             return;
         }
         boolean pill = anchor == inputsPill;
+        captureOverlay(0);
         GlassMenu.show(overlay, anchor, rows, !pill, Math.max(anchor.getWidth(), Math.round(170 * m.dp)));
     }
 
     void openControlCenter() {
+        captureOverlay(ControlCenter.SCRIM >>> 24);
         ControlCenter.show(overlay, timePill, m, this);
     }
 
@@ -371,6 +462,15 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         armIdle();
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            switch (event.getKeyCode()) {
+                case KeyEvent.KEYCODE_DPAD_LEFT: AppCardView.pointed(-1, 0); break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: AppCardView.pointed(1, 0); break;
+                case KeyEvent.KEYCODE_DPAD_UP: AppCardView.pointed(0, -1); break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: AppCardView.pointed(0, 1); break;
+                default: break;
+            }
+        }
         return super.dispatchKeyEvent(event);
     }
 
@@ -427,6 +527,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }));
         rows.add(new GlassMenu.Row(R.drawable.ic_settings, getString(R.string.app_info), false,
                 () -> SystemIntents.open(this, SystemIntents.appInfo(app.pkg))));
+        captureOverlay(0);
         GlassMenu.show(overlay, cell.itemView, rows, (pos % HomeMetrics.COLUMNS) >= HomeMetrics.COLUMNS / 2,
                 Math.round(180 * m.dp));
     }
@@ -633,7 +734,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             }
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (pos < HomeMetrics.COLUMNS) {
-                    (col >= HomeMetrics.COLUMNS / 2 ? timePill : inputsPill).requestFocus();
+                    (col >= HomeMetrics.COLUMNS / 2 ? timePill : firstPill()).requestFocus();
                     return true;
                 }
                 focusPosition(pos - HomeMetrics.COLUMNS, true);

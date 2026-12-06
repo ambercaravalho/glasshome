@@ -10,10 +10,11 @@ The launcher is in [`tvos/`](tvos/): plain Java, package `io.github.ambercaraval
 
 | Part | What it does |
 |---|---|
-| **Top Shelf** | The focused top-row app's key image fills the screen, with its name as the title at the top left. An app without one shows a landscape photo, titled with its caption, that changes every `shelf_rotation_minutes`. Pictures cross-fade. |
-| **Glass platter** | The top row sits on one Liquid Glass platter, tinted by a blur of the picture behind it. A focused app springs up to 1.2x with a shadow, a light rim and one sweep of shine; a press toward an edge tilts it. |
-| **More rows** | Down scrolls the next row up to the top and blurs the picture behind it; the focused app's name shows under it. |
-| **Time and Inputs pills** | Top right. Inputs lists the HDMI ports under the names given in the TV's settings, AV and Live TV. OK on the time opens Control Center. |
+| **Top Shelf** | The focused top-row app's key image fills the screen, with its name (or its title art) at the top left. An app without one shows a landscape photo, titled with its caption, that changes every `shelf_rotation_minutes`. Pictures cross-fade. |
+| **Liquid Glass** | Glass shows what is behind it, partly sharp and partly blurred under a grey tint, and bends it inward at the edge. Its rim is lit from above, and its corners are Apple's continuous ones. The status pill and the overlays see Home as drawn, and the pill turns light or dark with what is under it. |
+| **Glass platter** | The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow and a light rim, then sways gently; a glare follows the D-pad across it, and a press toward an edge tilts it. |
+| **More rows** | Down scrolls the next row up to the top and blurs the picture behind it; the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill. |
+| **Status pill** | Top right: the time and, unless `inputs_pill` is false, Inputs, which lists the HDMI ports under the names given in the TV's settings, AV and Live TV. OK on the time opens Control Center, which grows out of it. |
 | **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, Settings, Edit Home Screen and Hidden Apps. |
 | **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, App Info. |
 | **Screensaver** | The landscape photos with a slow pan and zoom and a long cross-fade, the place name and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
@@ -70,10 +71,16 @@ is optional:
 | `idle_screensaver_minutes` | 3 | Idle time on Home before the screensaver; 0 is off. |
 | `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
+| `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
 
 `config.json` must be a JSON object of 64 KB or less. In `wallpapers/`, `shelf-<package>.jpg` is that app's Top
-Shelf image (1920x1080, no text or logo: the launcher draws the name). Every other picture is a landscape for the
-fallback and the screensaver, named in `captions.txt` as `file<TAB>Place - credit`.
+Shelf image (1920x1080, no text or logo: the launcher draws the name), and `title-<package>.png` is optional title
+art drawn instead of the name (a transparent wordmark, shown at up to 40% of the screen's width and 20% of its
+height). Every other picture is a landscape for the fallback and the screensaver, named in `captions.txt` as
+`file<TAB>Place - credit`.
+
+With Android's animator duration scale off, Home doesn't animate: no springs, sway or morphs. With high-contrast
+text on, the glass is frosted and more opaque.
 
 ```sh
 TV_HOST=<tv ip> tools/theme.sh work/mytheme     # push a theme folder

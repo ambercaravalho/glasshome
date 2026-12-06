@@ -8,8 +8,9 @@ import android.util.DisplayMetrics;
  *
  * <pre>
  *   title       x 45, baseline box at y 36, 44 sp bold
- *   pills       28 tall, 32 from the top, 30 from the right; Inputs 10 left of the time
- *   platter     28 from each side, top at y 394, radius 28, 20 above and below the icons
+ *   status pill 28 tall, 32 from the top, 30 from the right; Inputs, when shown, is a segment of it
+ *   platter     28 from each side, top at y 394, 20 above and below the icons; its corners are concentric with the
+ *               focused icon's (about 30), which is what the screenshot shows
  *   icons       6 a row, 24 apart and 24 in from the platter's ends, 5:3, corners 12% of the width
  *   next row    peeks 20 below the platter; rows are an icon plus 40 apart
  * </pre>
@@ -26,7 +27,7 @@ final class HomeMetrics {
     /** Where a lower row's icons sit once the grid scrolls: below the pills, with the row above off screen. */
     final int scrolledRowTop;
     final int titleX, titleY, titleSp;
-    final int pillTop, pillRight, pillH, pillGap;
+    final int pillTop, pillRight, pillH;
 
     HomeMetrics(Resources res) {
         DisplayMetrics m = res.getDisplayMetrics();
@@ -41,8 +42,8 @@ final class HomeMetrics {
         iconH = Math.round(iconW * 0.6f);
         iconRadius = Math.round(iconW * 0.12f);
         platterTop = Math.round(screenH * (394f / 540f));
-        platterRadius = px(28);
         platterInsetV = px(20);
+        platterRadius = Math.round(iconRadius * FOCUS_SCALE + platterInsetV - iconH * (FOCUS_SCALE - 1f) / 2f);
         rowPitch = iconH + 2 * platterInsetV;
         cellW = iconW + gap;
         gridPadH = sideMargin + platterPad - gap / 2;
@@ -54,7 +55,6 @@ final class HomeMetrics {
         pillTop = px(32);
         pillRight = px(30);
         pillH = px(28);
-        pillGap = px(10);
     }
 
     int px(float dps) {

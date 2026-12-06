@@ -22,11 +22,14 @@ A theme is a folder with `config.json` and, optionally, `wallpapers/`. Push it w
 | `idle_screensaver_minutes` | 3 | Idle time before the screensaver; 0 is off. |
 | `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
 | `grid_dim` | 45 | Percent of black over the blur behind the lower rows. |
+| `inputs_pill` | true | Inputs in the status pill beside the time; Control Center has Inputs either way. |
 
 In `wallpapers/`:
 
 - `shelf-<package>.jpg` is that app's Top Shelf image: 1920x1080, with no text or logo, since the launcher draws the
   name.
+- `title-<package>.png` is optional title art for that app, a transparent wordmark drawn instead of its name, at
+  up to 40% of the screen's width and 20% of its height.
 - Every other picture is a landscape for the fallback shelf and the screensaver.
 - `captions.txt` has one line per picture, `file<TAB>Place - credit`.
 - File names use only letters, digits, `.`, `_` and `-`; `b64push.py` refuses anything else.

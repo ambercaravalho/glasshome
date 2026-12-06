@@ -19,7 +19,7 @@ final class PlatterDecoration extends RecyclerView.ItemDecoration {
 
     PlatterDecoration(HomeMetrics m, float density) {
         this.m = m;
-        this.painter = new LiquidGlassDrawable.Painter(density, LiquidGlassDrawable.SMOKE);
+        this.painter = new LiquidGlassDrawable.Painter(density, LiquidGlassDrawable.CLEAR);
     }
 
     @Override
@@ -38,6 +38,8 @@ final class PlatterDecoration extends RecyclerView.ItemDecoration {
         if (top + m.rowPitch < 0) return;
         rect.set(m.sideMargin, top, parent.getWidth() - m.sideMargin, top + m.rowPitch);
         parent.getLocationOnScreen(location);
-        painter.paint(c, rect, m.platterRadius, location[0], location[1], false, false);
+        float lum = painter.luminance(rect, location[0], location[1]);
+        painter.drawShadow(c, rect, m.platterRadius, GlassRecipe.shadowAlpha(lum));
+        painter.paint(c, rect, m.platterRadius, location[0], location[1], false);
     }
 }

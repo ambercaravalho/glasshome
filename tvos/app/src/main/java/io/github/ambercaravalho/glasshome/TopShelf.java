@@ -17,14 +17,16 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * The full-screen picture behind Home. A focused app with a key image (wallpapers/shelf-&lt;package&gt;.jpg) shows
  * it, titled with the app's name, as tvOS apps without dynamic content do; any other app shows the landscape of the
- * moment, titled with its caption, changing every shelf_rotation_minutes. Pictures cross-fade, and each one's
- * blurred copy becomes the backdrop of the Liquid Glass in front of it.
+ * moment, titled with its caption, changing every shelf_rotation_minutes. An app's title can be art instead of
+ * text (wallpapers/title-&lt;package&gt;.png, a transparent wordmark), as Apple's Top Shelf titles are. Pictures
+ * cross-fade, and each one's blurred copy becomes the backdrop of the Liquid Glass in front of it.
  */
 final class TopShelf {
     private static final long SETTLE_MS = 260;
@@ -33,19 +35,21 @@ final class TopShelf {
     private final Context ctx;
     private final ImageView[] layers;
     private final TextView title;
-    private final int screenW, screenH;
+    private final ImageView art;
+    private final int screenW, screenH, artW, artH;
     private final float titlePx, longTitlePx;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
     private final LruCache<String, Picture> cache = new LruCache<>(4);
-    private Map<String, File> shelves = Collections.emptyMap();
+    private Map<String, File> shelves = Collections.emptyMap(), titles = Collections.emptyMap();
     private List<File> landscapes = Collections.emptyList();
     private Map<String, String> captions = Collections.emptyMap();
     private int landscape;
     private int front;
     private String shownPath;
-    private String wantedPath;
+    private String wantedPath, wantedArt;
     private CharSequence wantedTitle;
+    private Bitmap shownArt;
     private long rotationMs;
     private boolean landscapeShown;
     private final Runnable settle = this::load;
@@ -61,38 +65,50 @@ final class TopShelf {
     };
 
     static final class Picture {
-        final Bitmap image, blurred;
+        final Bitmap image, art;
+        final GlassBackdrop.Layers glass;
 
-        Picture(Bitmap image, Bitmap blurred) {
+        Picture(Bitmap image, GlassBackdrop.Layers glass, Bitmap art) {
             this.image = image;
-            this.blurred = blurred;
+            this.glass = glass;
+            this.art = art;
         }
     }
 
-    TopShelf(Context ctx, ImageView a, ImageView b, TextView title, int screenW, int screenH,
+    TopShelf(Context ctx, ImageView a, ImageView b, TextView title, ImageView art, int screenW, int screenH,
              float titlePx, float longTitlePx) {
         this.ctx = ctx;
         this.titlePx = titlePx;
         this.longTitlePx = longTitlePx;
         this.layers = new ImageView[] {a, b};
         this.title = title;
+        this.art = art;
         this.screenW = screenW;
         this.screenH = screenH;
+        this.artW = Math.round(screenW * 0.4f);
+        this.artH = Math.round(screenH * 0.2f);
+        art.setAdjustViewBounds(true);
+        art.setMaxWidth(artW);
+        art.setMaxHeight(artH);
     }
 
     /** Rescans the wallpapers folder (after a theme push or a resume). */
     void reload(Config cfg) {
         File dir = Config.wallpapers(ctx);
-        Map<String, File> s = new HashMap<>();
+        Map<String, File> s = new HashMap<>(), t = new HashMap<>();
         List<File> l = landscapes(ctx);
         File[] files = dir == null ? null : dir.listFiles();
         if (files != null) {
             for (File f : files) {
+                if (!f.isFile()) continue;
                 String pkg = ThemeFiles.shelfPackage(f.getName());
-                if (pkg != null && f.isFile()) s.put(pkg, f);
+                if (pkg != null) s.put(pkg, f);
+                String titled = ThemeFiles.titlePackage(f.getName());
+                if (titled != null) t.put(titled, f);
             }
         }
         shelves = s;
+        titles = t;
         landscapes = l;
         captions = Captions.read(dir);
         if (landscape >= l.size()) landscape = 0;
@@ -130,17 +146,17 @@ final class TopShelf {
             return;
         }
         landscapeShown = false;
-        request(f, app.label);
+        request(f, app.label, titles.get(app.pkg));
     }
 
     void showLandscape() {
         landscapeShown = true;
         if (landscapes.isEmpty()) {
-            request(null, null);
+            request(null, null, null);
             return;
         }
         File f = landscapes.get(landscape);
-        request(f, place(captions.get(f.getName())));
+        request(f, place(captions.get(f.getName())), null);
     }
 
     /** A caption's place name, without the " - photographer, licence" credit after it. */
@@ -150,37 +166,58 @@ final class TopShelf {
         return (dash > 0 ? caption.substring(0, dash) : caption).trim();
     }
 
-    private void request(File f, CharSequence name) {
+    private void request(File f, CharSequence name, File titleArt) {
         wantedPath = f == null ? null : f.getAbsolutePath();
+        wantedArt = titleArt == null ? null : titleArt.getAbsolutePath();
         wantedTitle = name;
         main.removeCallbacks(settle);
         main.postDelayed(settle, shownPath == null ? 0 : SETTLE_MS);
     }
 
     private void load() {
-        final String path = wantedPath;
+        final String path = wantedPath, artPath = wantedArt;
         final CharSequence name = wantedTitle;
         if (path == null) {
-            setTitle(name);
+            setTitle(name, null);
             return;
         }
-        if (path.equals(shownPath)) {
-            setTitle(name);
+        final String key = artPath == null ? path : path + "\n" + artPath;
+        Picture cached = cache.get(key);
+        if (key.equals(shownPath)) {
+            setTitle(name, cached == null ? null : cached.art);
             return;
         }
-        Picture cached = cache.get(path);
         if (cached != null) {
-            present(path, cached, name);
+            present(key, cached, name);
             return;
         }
         decoder.execute(() -> {
             Picture p = decode(path, screenW, screenH);
+            Bitmap a = artPath == null || p == null ? null : decodeArt(artPath, artW, artH);
+            Picture withArt = p == null || a == null ? p : new Picture(p.image, p.glass, a);
             main.post(() -> {
-                if (p == null) return;
-                cache.put(path, p);
-                if (path.equals(wantedPath)) present(path, p, name);
+                if (withArt == null) return;
+                cache.put(key, withArt);
+                if (path.equals(wantedPath) && Objects.equals(artPath, wantedArt)) present(key, withArt, name);
             });
         });
+    }
+
+    /** Title art, downsampled to the box it is shown in; it keeps its alpha, so it is not RGB_565. */
+    static Bitmap decodeArt(String path, int maxW, int maxH) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, o);
+            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+            int sample = 1;
+            while (o.outWidth / (sample * 2) >= maxW && o.outHeight / (sample * 2) >= maxH) sample *= 2;
+            BitmapFactory.Options d = new BitmapFactory.Options();
+            d.inSampleSize = sample;
+            return BitmapFactory.decodeFile(path, d);
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
     }
 
     static Picture decode(String path, int screenW, int screenH) {
@@ -196,7 +233,7 @@ final class TopShelf {
             d.inPreferredConfig = Bitmap.Config.RGB_565;
             Bitmap image = BitmapFactory.decodeFile(path, d);
             if (image == null) return null;
-            return new Picture(image, GlassBackdrop.make(image, screenW, screenH));
+            return new Picture(image, GlassBackdrop.make(image, screenW, screenH), null);
         } catch (OutOfMemoryError e) {
             return null;
         }
@@ -217,21 +254,30 @@ final class TopShelf {
             if (path.equals(shownPath)) out.setImageDrawable(null);
         }).start();
         out.animate().alpha(0f).setDuration(FADE_MS).start();
-        if (p.blurred != null) GlassBackdrop.set(p.blurred, screenW, screenH);
-        setTitle(name);
+        if (p.glass != null) GlassBackdrop.set(p.glass, screenW, screenH);
+        setTitle(name, p.art);
     }
 
-    private void setTitle(CharSequence name) {
+    /** Cross-fades the title to {@code name}, drawn as {@code titleArt} when there is some. */
+    private void setTitle(CharSequence name, Bitmap titleArt) {
         CharSequence now = title.getText();
         boolean same = name == null ? now.length() == 0 : name.toString().contentEquals(now);
-        if (same) return;
+        if (same && titleArt == shownArt) return;
+        shownArt = titleArt;
+        View out = art.getVisibility() == View.VISIBLE ? art : title;
         title.animate().cancel();
-        title.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+        art.animate().cancel();
+        out.animate().alpha(0f).setDuration(160).withEndAction(() -> {
             title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
                     name != null && name.length() > 18 ? longTitlePx : titlePx);
             title.setText(name == null ? "" : name);
-            title.setVisibility(name == null ? View.INVISIBLE : View.VISIBLE);
-            title.animate().alpha(1f).setDuration(320).start();
+            title.setVisibility(titleArt != null ? View.GONE : name == null ? View.INVISIBLE : View.VISIBLE);
+            art.setImageBitmap(titleArt);
+            art.setContentDescription(name);
+            art.setVisibility(titleArt != null ? View.VISIBLE : View.GONE);
+            View in = titleArt != null ? art : title;
+            in.setAlpha(0f);
+            in.animate().alpha(1f).setDuration(320).start();
         }).start();
     }
 

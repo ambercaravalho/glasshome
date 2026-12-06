@@ -9,7 +9,7 @@ import android.widget.FrameLayout;
 
 /** Home's overlay layer for menus and Control Center: D-pad focus never leaves it, and Back closes what is open. */
 public final class FocusTrap extends FrameLayout {
-    private Runnable onBack;
+    private Runnable onBack, onClosed;
 
     public FocusTrap(Context ctx) {
         super(ctx);
@@ -29,6 +29,17 @@ public final class FocusTrap extends FrameLayout {
 
     boolean isOpen() {
         return getVisibility() == VISIBLE && getChildCount() > 0;
+    }
+
+    /** Runs whenever the layer is hidden, once everything in it has closed. */
+    void setOnClosed(Runnable r) {
+        onClosed = r;
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (changedView == this && visibility != VISIBLE && onClosed != null) onClosed.run();
     }
 
     @Override

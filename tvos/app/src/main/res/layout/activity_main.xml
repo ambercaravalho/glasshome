@@ -40,18 +40,33 @@
         android:importantForAccessibility="no"
         android:scaleType="fitXY" />
 
-    <TextView
-        android:id="@+id/title"
+    <!-- The Top Shelf title: the app's name, or its title art when the theme has some. -->
+    <FrameLayout
+        android:id="@+id/title_box"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="@font/inter_bold"
-        android:includeFontPadding="false"
-        android:letterSpacing="-0.02"
-        android:maxLines="1"
-        android:shadowColor="#80000000"
-        android:shadowDy="2"
-        android:shadowRadius="12"
-        android:textColor="#FFFFFF" />
+        android:layout_height="wrap_content">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_bold"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:maxLines="1"
+            android:shadowColor="#80000000"
+            android:shadowDy="2"
+            android:shadowRadius="12"
+            android:textColor="#FFFFFF" />
+
+        <ImageView
+            android:id="@+id/title_art"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@null"
+            android:scaleType="fitStart"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/grid"
@@ -61,6 +76,13 @@
         android:clipToPadding="false"
         android:overScrollMode="never"
         android:scrollbars="none" />
+
+    <io.github.ambercaravalho.glasshome.ScrollEdge
+        android:id="@+id/scroll_edge"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:alpha="0"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:id="@+id/top_bar"

@@ -7,6 +7,7 @@ import java.util.Arrays;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 public class ConfigTest {
 
@@ -18,6 +19,7 @@ public class ConfigTest {
         assertEquals(d.hiddenApps, c.hiddenApps);
         assertEquals(d.liveTvPackage, c.liveTvPackage);
         assertEquals(d.idleScreensaverMinutes, c.idleScreensaverMinutes);
+        assertTrue(c.inputsPill);
     }
 
     @Test
@@ -30,7 +32,8 @@ public class ConfigTest {
     public void readsEveryKey() {
         Config c = Config.parse("{\"apps_order\":[\"a\",\" b \",\"a\",\"\"],\"hidden_apps\":[\"h\"],"
                 + "\"labels\":{\"a\":\"Alpha\",\"x\":\"\"},\"live_tv_package\":\"tv\",\"shelf_rotation_minutes\":5,"
-                + "\"idle_screensaver_minutes\":0,\"back_opens_screensaver\":false,\"grid_dim\":30}", Config.defaults());
+                + "\"idle_screensaver_minutes\":0,\"back_opens_screensaver\":false,\"grid_dim\":30,"
+                + "\"inputs_pill\":false}", Config.defaults());
         assertEquals(Arrays.asList("a", "b"), c.appsOrder);
         assertEquals(Arrays.asList("h"), c.hiddenApps);
         assertEquals("Alpha", c.labels.get("a"));
@@ -40,6 +43,7 @@ public class ConfigTest {
         assertEquals(0, c.idleScreensaverMinutes);
         assertFalse(c.backOpensScreensaver);
         assertEquals(30, c.gridDim);
+        assertFalse(c.inputsPill);
     }
 
     @Test

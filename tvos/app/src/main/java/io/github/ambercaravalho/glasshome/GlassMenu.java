@@ -3,12 +3,10 @@ package io.github.ambercaravalho.glasshome;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -39,13 +37,15 @@ final class GlassMenu {
     private final FocusTrap overlay;
     private final LinearLayout panel;
     private final View restoreFocus;
+    private final GlassMorph morph;
     private Runnable onDismiss;
     private Runnable previousBack;
 
-    private GlassMenu(FocusTrap overlay, LinearLayout panel, View restoreFocus) {
+    private GlassMenu(FocusTrap overlay, LinearLayout panel, View restoreFocus, GlassMorph morph) {
         this.overlay = overlay;
         this.panel = panel;
         this.restoreFocus = restoreFocus;
+        this.morph = morph;
     }
 
     /**
@@ -59,9 +59,13 @@ final class GlassMenu {
         panel.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(6 * dp);
         panel.setPadding(pad, pad, pad, pad);
-        panel.setBackground(new LiquidGlassDrawable(panel, 20 * dp));
+        LiquidGlassDrawable glass = new LiquidGlassDrawable(panel, 20 * dp);
+        glass.painter.setLarge(true);
+        glass.painter.setSource(GlassBackdrop.OVERLAY);
+        panel.setBackground(glass);
         panel.setElevation(12 * dp);
-        GlassMenu menu = new GlassMenu(overlay, panel, anchor);
+        panel.post(glass::adaptShadow);
+        GlassMenu menu = new GlassMenu(overlay, panel, anchor, new GlassMorph(panel, glass, anchor, 20 * dp));
         for (Row r : rows) panel.addView(menu.row(ctx, r, dp));
 
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
@@ -84,13 +88,7 @@ final class GlassMenu {
         overlay.addView(panel, lp);
         overlay.setVisibility(View.VISIBLE);
 
-        panel.setPivotX(alignEnd ? w : 0);
-        panel.setPivotY(above ? h : 0);
-        panel.setScaleX(0.9f);
-        panel.setScaleY(0.9f);
-        panel.setAlpha(0f);
-        panel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200)
-                .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+        menu.morph.open();
         if (panel.getChildCount() > 0) panel.getChildAt(0).requestFocus();
         menu.previousBack = overlay.getOnBack();
         overlay.setOnBack(menu::dismiss);
@@ -103,12 +101,13 @@ final class GlassMenu {
     }
 
     void dismiss() {
-        if (panel.getParent() == null) return;
+        if (panel.getParent() == null || morph.isClosing()) return;
         overlay.setOnBack(previousBack);
-        panel.animate().cancel();
-        overlay.removeView(panel);
-        if (overlay.getChildCount() == 0) overlay.setVisibility(View.GONE);
         if (restoreFocus != null && restoreFocus.isAttachedToWindow()) restoreFocus.requestFocus();
+        morph.close(() -> {
+            overlay.removeView(panel);
+            if (overlay.getChildCount() == 0) overlay.setVisibility(View.GONE);
+        });
         if (onDismiss != null) onDismiss.run();
     }
 
@@ -121,7 +120,7 @@ final class GlassMenu {
         row.setMinimumHeight(Math.round(36 * dp));
         row.setFocusable(true);
         row.setClickable(true);
-        row.setBackground(rowBackground(14 * dp));
+        row.setBackground(new VibrantFill(14 * dp, 0, ControlCenter.FILL_FOCUSED));
         ColorStateList ink = ctx.getColorStateList(R.color.glass_ink);
         if (r.icon != 0) {
             ImageView icon = new ImageView(ctx);
@@ -153,18 +152,10 @@ final class GlassMenu {
             row.addView(dot, lp);
         }
         row.setOnClickListener(v -> {
+            if (morph.isClosing()) return;
             dismiss();
             if (r.action != null) r.action.run();
         });
         return row;
-    }
-
-    static StateListDrawable rowBackground(float radius) {
-        GradientDrawable focused = new GradientDrawable();
-        focused.setColor(0xF5FFFFFF);
-        focused.setCornerRadius(radius);
-        StateListDrawable s = new StateListDrawable();
-        s.addState(new int[] {android.R.attr.state_focused}, focused);
-        return s;
     }
 }

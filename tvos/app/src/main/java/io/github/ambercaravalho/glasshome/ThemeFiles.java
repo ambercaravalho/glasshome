@@ -8,6 +8,8 @@ final class ThemeFiles {
     static final String WALLPAPERS = "wallpapers";
     /** A Top Shelf image for one app: wallpapers/shelf-&lt;package&gt;.jpg. Not part of the landscape collection. */
     static final String SHELF_PREFIX = "shelf-";
+    /** An app's title art, a transparent wordmark drawn instead of its name: wallpapers/title-&lt;package&gt;.png. */
+    static final String TITLE_PREFIX = "title-";
     private static final Pattern IMAGE = Pattern.compile("[A-Za-z0-9_.-]+\\.(jpg|jpeg|png|webp)",
             Pattern.CASE_INSENSITIVE);
 
@@ -37,15 +39,24 @@ final class ThemeFiles {
         return name != null && !name.startsWith(".") && IMAGE.matcher(name).matches();
     }
 
-    /** A landscape photo of the collection: an image that is not an app's Top Shelf image. */
+    /** A landscape photo of the collection: an image that is not an app's Top Shelf image or title art. */
     static boolean landscape(String name) {
-        return image(name) && !name.startsWith(SHELF_PREFIX);
+        return image(name) && !name.startsWith(SHELF_PREFIX) && !name.startsWith(TITLE_PREFIX);
     }
 
     /** The package a Top Shelf image belongs to, or null when the name is not one. */
     static String shelfPackage(String name) {
-        if (!image(name) || !name.startsWith(SHELF_PREFIX)) return null;
-        String rest = name.substring(SHELF_PREFIX.length());
+        return packageAfter(SHELF_PREFIX, name);
+    }
+
+    /** The package a title art image belongs to, or null when the name is not one. */
+    static String titlePackage(String name) {
+        return packageAfter(TITLE_PREFIX, name);
+    }
+
+    private static String packageAfter(String prefix, String name) {
+        if (!image(name) || !name.startsWith(prefix)) return null;
+        String rest = name.substring(prefix.length());
         int dot = rest.lastIndexOf('.');
         return dot > 0 ? rest.substring(0, dot) : null;
     }
