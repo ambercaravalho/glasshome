@@ -92,4 +92,34 @@ public class ConfigTest {
         String none = Config.withLabel("{\"labels\":{\"a\":\"Alpha\"}}", "a", null);
         assertFalse(new JSONObject(none).has(Config.LABELS));
     }
+
+    @Test
+    public void readsShelfConnectors() {
+        assertTrue(Config.defaults().shelfConnectors.isEmpty());
+        assertTrue(Config.parse("{}", Config.defaults()).shelfConnectors.isEmpty());
+        Config c = Config.parse("{\"shelf_connectors\":{\"a\":\"sample\",\"b\":\" \",\"c\":\" videos \"}}",
+                Config.defaults());
+        assertEquals("sample", c.shelfConnectors.get("a"));
+        assertFalse(c.shelfConnectors.containsKey("b"));
+        assertEquals("videos", c.shelfConnectors.get("c"));
+        Config badType = Config.parse("{\"shelf_connectors\":[\"sample\"]}", Config.defaults());
+        assertTrue(badType.shelfConnectors.isEmpty());
+    }
+
+    @Test
+    public void withShelfConnectorSetsAndClearsOneApp() throws Exception {
+        String json = "{\"grid_dim\":30,\"shelf_connectors\":{\"x\":\"sample\"}}";
+        String set = Config.withShelfConnector(json, "a", "sample");
+        Config c = Config.parse(set, Config.defaults());
+        assertEquals("sample", c.shelfConnectors.get("a"));
+        assertEquals("sample", c.shelfConnectors.get("x"));
+        assertEquals(30, c.gridDim);
+
+        Config cleared = Config.parse(Config.withShelfConnector(set, "a", null), Config.defaults());
+        assertFalse(cleared.shelfConnectors.containsKey("a"));
+        assertEquals("sample", cleared.shelfConnectors.get("x"));
+
+        String none = Config.withShelfConnector("{\"shelf_connectors\":{\"a\":\"sample\"}}", "a", "");
+        assertFalse(new JSONObject(none).has(Config.SHELF_CONNECTORS));
+    }
 }

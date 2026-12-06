@@ -11,8 +11,11 @@ import android.util.DisplayMetrics;
  *   status pill 28 tall, 32 from the top, 30 from the right; Inputs, when shown, is a segment of it
  *   platter     28 from each side, top at y 394, 20 above and below the icons; its corners are concentric with the
  *               focused icon's (about 30), which is what the screenshot shows
- *   icons       6 a row, 24 apart and 24 in from the platter's ends, 5:3, corners 12% of the width
+ *   icons       6 a row, 24 apart and 24 in from the platter's ends, corners 12% of the width; 16:9 rather than
+ *               tvOS's 5:3, the shape of an Android TV banner, so a banner shows whole
  *   next row    peeks 20 below the platter; rows are an icon plus 40 apart
+ *   shelf row   an app's Top Shelf content: cards 150 tall ending 54 above the platter, 28 apart, from the platter's
+ *               first icon; each section's title 32 above its first card, 12 sp
  * </pre>
  */
 final class HomeMetrics {
@@ -28,6 +31,8 @@ final class HomeMetrics {
     final int scrolledRowTop;
     final int titleX, titleY, titleSp;
     final int pillTop, pillRight, pillH;
+    /** The Top Shelf's row of content: section titles at shelfLabelTop, cards shelfCardH tall at shelfRowTop. */
+    final int shelfLabelTop, shelfRowTop, shelfCardH, shelfGap;
 
     HomeMetrics(Resources res) {
         DisplayMetrics m = res.getDisplayMetrics();
@@ -39,7 +44,7 @@ final class HomeMetrics {
         platterPad = px(24);
         gap = px(24);
         iconW = (screenW - 2 * sideMargin - 2 * platterPad - (COLUMNS - 1) * gap) / COLUMNS;
-        iconH = Math.round(iconW * 0.6f);
+        iconH = Math.round(iconW * 9f / 16f);
         iconRadius = Math.round(iconW * 0.12f);
         platterTop = Math.round(screenH * (394f / 540f));
         platterInsetV = px(20);
@@ -55,10 +60,19 @@ final class HomeMetrics {
         pillTop = px(32);
         pillRight = px(30);
         pillH = px(28);
+        shelfCardH = px(150);
+        shelfRowTop = platterTop - px(54) - shelfCardH;
+        shelfLabelTop = shelfRowTop - px(32);
+        shelfGap = px(28);
     }
 
     int px(float dps) {
         return Math.round(dps * dp);
+    }
+
+    /** A Top Shelf card's width: every card is {@link #shelfCardH} tall. */
+    int shelfCardW(ShelfItem.Shape shape) {
+        return Math.round(shelfCardH * shape.aspect);
     }
 
     /** The grid's scroll offset that puts row {@code row} where it belongs: row 0 on the platter, others up top. */

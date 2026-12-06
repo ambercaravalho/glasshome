@@ -2,6 +2,30 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.2.0
+
+Top Shelf connectors, and fixes from using glasshome on a TV.
+
+### Added
+
+- **Top Shelf content from connectors.** A connector fills an app's Top Shelf with a row of cards above the top row, in sections with their titles, as an app's own Top Shelf does on an Apple TV. The focused card's picture fills the screen, and OK opens it in that app. Choose a connector on the app's page in Home Settings (**Top Shelf**), or with the new `shelf_connectors` key; an app without one shows its picture as before. Content loads only when you rest on the app, and is kept for a while.
+- **Sample connector**, which fills any app's Top Shelf with an Up Next row and a Featured row made from your theme's landscape photos. It shows how the Top Shelf works before the YouTube, Stremio and Spotify connectors arrive.
+
+### Changed
+
+- **App cards are 16:9**, the shape of an Android TV banner, so a banner shows whole instead of being cropped at the sides.
+- **Focus is calmer:** a focused app still springs up to 1.2x with a shadow, but no longer sways, tilts at an edge, or shows a rim and a glare. The banner is no longer drawn larger than its card.
+- **Settings is now TV Settings** in Control Center, so it's clear that it opens the TV's own Android settings.
+
+### Fixed
+
+- Control Center now covers the status pill it opens from, instead of the Inputs and time buttons showing through it.
+- The Inputs menu opened from Control Center now shows above Control Center, not behind it.
+
+### Removed
+
+- **Hidden Apps** in Control Center. Hidden apps are shown again from Home Settings: open **Apps**, then the app, and turn on **Show on Home**.
+
 ## v1.1.0
 
 Home Settings: change glasshome's settings on the TV instead of editing `config.json`.

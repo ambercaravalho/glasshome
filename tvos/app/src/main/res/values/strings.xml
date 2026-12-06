@@ -11,10 +11,8 @@
     <string name="ethernet">Ethernet</string>
     <string name="picture">Picture</string>
     <string name="screensaver">Screensaver</string>
-    <string name="tv_settings">Settings</string>
+    <string name="tv_settings">TV Settings</string>
     <string name="edit_home">Edit Home Screen</string>
-    <string name="hidden_apps">Hidden Apps</string>
-    <string name="no_hidden_apps">No hidden apps</string>
     <string name="move">Move</string>
     <string name="hide_app">Hide from Home</string>
     <string name="show_app">Show on Home</string>
@@ -57,7 +55,10 @@
     <string name="hs_name">Name</string>
     <string name="hs_name_about">The name shown under the app on Home. Leave it empty to use the app\'s own name.</string>
     <string name="hs_use_own_name">Use \u201C%1$s\u201D</string>
-    <string name="hs_show_about">Hidden apps stay installed. They are listed here and in Control Center\'s Hidden Apps.</string>
+    <string name="hs_show_about">A hidden app stays installed. It is still listed here, so you can show it on Home again.</string>
+    <string name="hs_top_shelf">Top Shelf</string>
+    <string name="hs_top_shelf_about">What fills the screen above the top row while this app is focused there: its picture, or a row of what\'s in the app from a connector.</string>
+    <string name="hs_shelf_picture">Picture</string>
     <string name="hs_done">Done</string>
     <string name="hs_save_failed">Could not save the setting</string>
     <string name="hs_on">On</string>

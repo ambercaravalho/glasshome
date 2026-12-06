@@ -16,7 +16,7 @@ import android.widget.TextView;
 
 /**
  * tvOS Control Center: a glass panel that drops from the time pill, with the time and date, a tile for the network,
- * Inputs, Picture and the screensaver, then Settings, Edit Home Screen and Hidden Apps. Back or Home closes it.
+ * Inputs, Picture and the screensaver, then TV Settings, Home Settings and Edit Home Screen. Back or Home closes it.
  */
 final class ControlCenter {
     /** Tiles and rows sit on the panel's glass, so they are fills, not glass of their own. */
@@ -28,7 +28,6 @@ final class ControlCenter {
         void showInputsFrom(View anchor);
         void startScreensaver();
         void editHome();
-        void showHiddenApps(View anchor);
         void openHomeSettings();
     }
 
@@ -126,8 +125,6 @@ final class ControlCenter {
             cc.dismiss(true);
             host.editHome();
         });
-        cc.wideRow(ctx, m, R.drawable.ic_home_settings, ctx.getString(R.string.hidden_apps), host::showHiddenApps);
-
         int w = m.px(300);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);

@@ -1,0 +1,82 @@
+package io.github.ambercaravalho.glasshome;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * What a connector gave for one app, as Home will show it. {@link #of} treats the connector's output as untrusted,
+ * since it may come from a web service: it drops what can't be shown and caps the rest.
+ */
+public final class ShelfContent {
+    static final int MAX_SECTIONS = 3, MAX_ITEMS = 20, MAX_TITLE = 60, MAX_LINK = 2048;
+    public static final ShelfContent EMPTY = new ShelfContent(Collections.emptyList());
+
+    private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*:.+", Pattern.DOTALL);
+    /** Links that would open something other than a page in the app: a file, another app's data, an intent. */
+    private static final Set<String> REFUSED = new HashSet<>(Arrays.asList("file", "content", "intent",
+            "javascript", "data", "android.resource"));
+
+    public final List<ShelfSection> sections;
+
+    private ShelfContent(List<ShelfSection> sections) {
+        this.sections = Collections.unmodifiableList(sections);
+    }
+
+    /**
+     * The sections, without items that have no title or picture and without sections left empty; at most
+     * {@link #MAX_SECTIONS} of {@link #MAX_ITEMS} items. Titles are trimmed and cut, and a link the app couldn't
+     * open as a page is dropped, so the card opens the app instead.
+     */
+    public static ShelfContent of(List<ShelfSection> sections) {
+        if (sections == null) return EMPTY;
+        List<ShelfSection> out = new ArrayList<>();
+        for (ShelfSection s : sections) {
+            if (s == null || out.size() >= MAX_SECTIONS) continue;
+            List<ShelfItem> items = new ArrayList<>();
+            for (ShelfItem i : s.items) {
+                if (items.size() >= MAX_ITEMS) break;
+                String title = text(i == null ? null : i.title);
+                if (title == null || i.image == null || i.image.key() == null) continue;
+                items.add(new ShelfItem(i.id == null ? i.image.key() : i.id, title, text(i.subtitle), i.shape,
+                        i.image, link(i.link)));
+            }
+            if (!items.isEmpty()) out.add(new ShelfSection(text(s.title), items));
+        }
+        return out.isEmpty() ? EMPTY : new ShelfContent(out);
+    }
+
+    public boolean isEmpty() {
+        return sections.isEmpty();
+    }
+
+    /** Every item, section after section, in the order the row shows them. */
+    List<ShelfItem> items() {
+        List<ShelfItem> all = new ArrayList<>();
+        for (ShelfSection s : sections) all.addAll(s.items);
+        return all;
+    }
+
+    /** {@code s} on one line, trimmed and cut to {@link #MAX_TITLE} characters, or null when that leaves nothing. */
+    static String text(String s) {
+        if (s == null) return null;
+        String t = s.replaceAll("\\s+", " ").trim();
+        if (t.isEmpty()) return null;
+        if (t.length() > MAX_TITLE) t = t.substring(0, MAX_TITLE - 1).trim() + "\u2026";
+        return t;
+    }
+
+    /** {@code link} when it is a URI with a scheme the app may open as a page, else null. */
+    static String link(String link) {
+        if (link == null) return null;
+        String l = link.trim();
+        if (l.length() > MAX_LINK || !SCHEME.matcher(l.toLowerCase(Locale.ROOT)).matches()) return null;
+        String scheme = l.substring(0, l.indexOf(':')).toLowerCase(Locale.ROOT);
+        return REFUSED.contains(scheme) ? null : l;
+    }
+}

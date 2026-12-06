@@ -408,6 +408,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    public void setShelfConnector(String pkg, String id) {
+        write(() -> Config.save(this, Config.withShelfConnector(Config.read(this), pkg, id)));
+    }
+
+    @Override
     public void setHidden(String pkg, boolean hidden) {
         write(() -> {
             Apps.setHidden(this, pkg, hidden);

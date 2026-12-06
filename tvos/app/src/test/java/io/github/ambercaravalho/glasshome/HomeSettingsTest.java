@@ -52,6 +52,11 @@ public class HomeSettingsTest {
         }
 
         @Override
+        public void setShelfConnector(String pkg, String id) {
+            calls.add("shelf " + pkg + "=" + id);
+        }
+
+        @Override
         public void resetAll() {
             calls.add("reset");
         }
@@ -168,6 +173,33 @@ public class HomeSettingsTest {
         HomeSettings s = settings("{}", new Recorder());
         assertNull(s.page(HomeSettings.APP + "com.example.gone"));
         assertNull(s.page(HomeSettings.NAME + "com.example.gone"));
+        assertNull(s.page(HomeSettings.SHELF + "com.example.gone"));
         assertNull(s.page("nonsense"));
+    }
+
+    @Test
+    public void topShelfOffersThePictureAndEachConnector() {
+        Recorder host = new Recorder();
+        HomeSettings s = settings("{}", host);
+        SettingsItem row = item(s.page(HomeSettings.APP + "com.example.alpha"), Config.SHELF_CONNECTORS);
+        assertNotNull(row);
+        assertEquals(R.string.hs_shelf_picture + "[]", row.value);
+        assertEquals(HomeSettings.SHELF + "com.example.alpha", row.target);
+
+        SettingsPage page = s.page(row.target);
+        assertEquals(1 + Connectors.serving(Connectors.ALL, "com.example.alpha").size(), page.items.size());
+        assertTrue(page.items.get(0).checked);
+        page.items.get(1).action.run();
+        page.items.get(0).action.run();
+        assertEquals(Arrays.asList("shelf com.example.alpha=sample", "back", "shelf com.example.alpha=null", "back"),
+                host.calls);
+    }
+
+    @Test
+    public void topShelfChecksTheChosenConnector() {
+        HomeSettings s = settings("{\"shelf_connectors\":{\"com.example.alpha\":\"sample\"}}", new Recorder());
+        assertEquals("Sample", item(s.page(HomeSettings.APP + "com.example.alpha"), Config.SHELF_CONNECTORS).value);
+        SettingsPage page = s.page(HomeSettings.SHELF + "com.example.alpha");
+        assertTrue(!page.items.get(0).checked && page.items.get(1).checked);
     }
 }

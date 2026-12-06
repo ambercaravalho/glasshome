@@ -63,7 +63,10 @@ final class GlassMenu {
         glass.painter.setLarge(true);
         glass.painter.setSource(GlassBackdrop.OVERLAY);
         panel.setBackground(glass);
-        panel.setElevation(12 * dp);
+        // Above whatever is already open in the overlay, such as Control Center under its Inputs menu.
+        float top = 0f;
+        for (int i = 0; i < overlay.getChildCount(); i++) top = Math.max(top, overlay.getChildAt(i).getZ());
+        panel.setElevation(Math.max(12 * dp, top + 4 * dp));
         panel.post(glass::adaptShadow);
         GlassMenu menu = new GlassMenu(overlay, panel, anchor, new GlassMorph(panel, glass, anchor, 20 * dp));
         for (Row r : rows) panel.addView(menu.row(ctx, r, dp));

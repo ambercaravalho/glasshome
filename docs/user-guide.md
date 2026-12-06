@@ -18,20 +18,21 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 
 | Button | On Home |
 | --- | --- |
-| **D-pad** | Moves focus. Up from the top row goes to the status pill; a press with nowhere to go tilts the focused app instead. |
-| **OK** | Opens the focused app, or the pill's menu. |
+| **D-pad** | Moves focus. Up from the top row goes to the app's Top Shelf cards when it has some, else to the status pill; a press with nowhere to go does nothing. |
+| **OK** | Opens the focused app, a Top Shelf card in its app, or the pill's menu. |
 | **Hold OK** or **Menu** | Opens the app menu for the focused app. |
-| **Back** | Closes an overlay, puts down an app you're moving, leaves Edit Home Screen, or returns to the top row. On the top row it starts the screensaver, unless `back_opens_screensaver` is false. |
+| **Back** | Closes an overlay, puts down an app you're moving, leaves Edit Home Screen, returns from the Top Shelf cards to the app, or returns to the top row. On the top row it starts the screensaver, unless `back_opens_screensaver` is false. |
 | **Home** | Brings you back to glasshome from any app. |
 
 ## Home
 
 - **Top Shelf.** The focused top-row app's key image fills the screen, with its name, or its title art, at the top left. An app without a key image shows a landscape photo, titled with its caption, that changes every `shelf_rotation_minutes`. Pictures cross-fade.
-- **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow and a light rim, then sways gently; a glare follows the D-pad across it.
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Up Next, each titled over its first card. Up from the app goes into the row, and the focused card's picture fills the screen with its name under the card. OK opens it in that app, and Down or Back returns to the app. Content loads once you rest on the app, and is kept for a few minutes. If it can't load, the app shows its picture.
+- **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
 
-Apps come in the order of `apps_order`, then alphabetically, and the ones in `hidden_apps` are left out. An app's card shows its TV banner, or its icon when it has none.
+Apps come in the order of `apps_order`, then alphabetically, and the ones in `hidden_apps` are left out. An app's card is 16:9, the shape of a TV banner, so the banner shows whole; an app without one shows its icon.
 
 ## Control Center
 
@@ -44,10 +45,9 @@ Select the time in the status pill to open Control Center, which grows out of it
 | **Inputs** | The same list as in the status pill. |
 | **Picture** | The TV's picture settings. |
 | **Screensaver** | Starts the screensaver now. |
-| **Settings** | The TV's settings. |
-| **Home Settings** | glasshome's own settings; see [Home Settings](#home-settings). |
+| **TV Settings** | The TV's own Android settings. |
+| **Home Settings** | glasshome's own settings, including the apps hidden from Home; see [Home Settings](#home-settings). |
 | **Edit Home Screen** | Select an app, then choose Move or Hide. Back leaves editing. |
-| **Hidden Apps** | The apps hidden from Home; select one to show it again. |
 
 > [!NOTE]
 > The Wi-Fi network's name needs the location permission on Android 10 and newer, which the install script grants. glasshome uses it for nothing else.
@@ -67,6 +67,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | **Inputs** | Live TV App | `live_tv_package` |
 | **Apps** | an app's Name | `labels` |
 | | an app's Show on Home | the hidden list |
+| | an app's Top Shelf | `shelf_connectors` |
 | **Reset All Settings** | Reset | everything |
 
 - **Choices.** A value set in a theme that isn't one of a row's choices is listed among them, checked.
@@ -78,7 +79,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 Hold OK, or press Menu, on an app:
 
 - **Move:** the app jiggles; the arrows carry it, and OK or Back puts it down.
-- **Hide from Home:** the app goes to **Hidden Apps** in Control Center.
+- **Hide from Home:** the app leaves Home. To show it again, open Home Settings, then **Apps**, then the app, and turn on **Show on Home**.
 - **Rename:** opens the app's page in Home Settings, where you can change its name or show it again.
 - **App Info:** the TV's page for the app.
 
@@ -117,6 +118,7 @@ TV_HOST=<tv ip> tools/theme.sh --reset          # back to the built-in defaults
 | `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
+| `shelf_connectors` | none | Package to the id of the connector that fills its Top Shelf, such as `"sample"`. An app not listed, or with an unknown id, shows its picture. |
 
 For example:
 
@@ -143,12 +145,13 @@ File names use only letters, digits, `.`, `_` and `-`; `theme.sh` refuses anythi
 
 ## Accessibility
 
-- With Android's **Animator duration scale** off (Developer options), Home doesn't animate: no springs, sway or morphs.
+- With Android's **Animator duration scale** off (Developer options), Home doesn't animate: no springs, jiggle or morphs.
 - With **High contrast text** on (Accessibility settings), the glass is frosted and more opaque.
 
 ## Known limitations
 
-- **Top Shelf images come only from your theme.** glasshome has no network access, so it can't fetch artwork, and it doesn't show apps' own content rows or recommendations. An app without a `shelf-<package>.jpg` gets a landscape.
+- **Top Shelf images come only from your theme.** glasshome has no network access yet, so it can't fetch artwork, and Android apps can't hand their content rows or recommendations to another launcher. An app without a `shelf-<package>.jpg` gets a landscape.
+- **The only connector is the sample.** It shows how Top Shelf content works, using your landscape photos. Connectors for real app content (YouTube, Stremio, Spotify) are still to come.
 - **Pictures come only from a theme.** Home Settings changes every setting on the TV, but key images, title art and landscapes are pushed with `theme.sh`.
 - **No search or voice.** Use the TV's own assistant button or app.
 - **English only.**

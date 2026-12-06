@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.util.DisplayMetrics;
 
 import java.util.ArrayList;
@@ -97,14 +98,6 @@ final class Apps {
         return out;
     }
 
-    /** Only the apps hidden from Home, for the Hidden apps list. */
-    static List<App> loadHidden(Context ctx, Config cfg) {
-        Set<String> hidden = hidden(ctx, cfg);
-        List<App> out = new ArrayList<>();
-        for (App a : load(ctx, cfg, true)) if (hidden.contains(a.pkg)) out.add(a);
-        return out;
-    }
-
     /** Hidden by config.json, plus those hidden from the app menu; one unhidden from the menu is a "-pkg" entry. */
     static Set<String> hidden(Context ctx, Config cfg) {
         Set<String> out = new HashSet<>(cfg.hiddenApps);
@@ -144,6 +137,24 @@ final class Apps {
         } catch (ActivityNotFoundException | SecurityException e) {
             return false;
         }
+    }
+
+    /**
+     * Opens {@code link} in {@code app} and nowhere else, or the app itself when there is no link or the app can't
+     * open it, so a Top Shelf card can only ever open the app it belongs to.
+     */
+    static boolean open(Context ctx, App app, String link) {
+        if (link != null) {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(link))
+                    .setPackage(app.pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                ctx.startActivity(i);
+                return true;
+            } catch (ActivityNotFoundException | SecurityException ignored) {
+            }
+        }
+        return launch(ctx, app);
     }
 
     private static Drawable loadBanner(Context ctx, PackageManager pm, ResolveInfo ri) {

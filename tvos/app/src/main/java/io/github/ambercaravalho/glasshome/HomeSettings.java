@@ -11,7 +11,8 @@ import java.util.concurrent.Executors;
 
 /**
  * The Home Settings pages, built afresh from the settings each time one is shown. Every config.json key but the
- * app order (Edit Home Screen) and hidden_apps (Show on Home) has a row here; pictures stay with theme.sh. Plain
+ * app order (Edit Home Screen) and hidden_apps (Show on Home) has a row here, shelf_connectors on each app's page;
+ * pictures stay with theme.sh. Plain
  * Java: the activity supplies the strings and does the writing through {@link Host}.
  */
 final class HomeSettings {
@@ -20,7 +21,7 @@ final class HomeSettings {
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
             APPS = "apps", RESET = "reset";
-    static final String APP = "app:", NAME = "name:", CHOICE = "choice:";
+    static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:";
 
     static final int[] GRID_DIMS = {0, 15, 30, 45, 60, 75, 90};
     static final int[] SHELF_ROTATIONS = {0, 5, 15, 30, 60, 1440};
@@ -40,6 +41,9 @@ final class HomeSettings {
         void setLabel(String pkg, String name);
 
         void setHidden(String pkg, boolean hidden);
+
+        /** {@code pkg}'s Top Shelf from connector {@code id}, or its picture when {@code id} is null. */
+        void setShelfConnector(String pkg, String id);
 
         void resetAll();
 
@@ -94,6 +98,7 @@ final class HomeSettings {
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
         if (id.startsWith(APP)) return app(id.substring(APP.length()));
         if (id.startsWith(NAME)) return name(id.substring(NAME.length()));
+        if (id.startsWith(SHELF)) return shelf(id.substring(SHELF.length()));
         return null;
     }
 
@@ -162,7 +167,31 @@ final class HomeSettings {
                 str.get(R.string.hs_name_about)));
         items.add(SettingsItem.toggle(Config.HIDDEN_APPS, str.get(R.string.show_app), onOff(shown),
                 str.get(R.string.hs_show_about), () -> host.setHidden(pkg, shown)));
+        ShelfConnector c = Connectors.forPackage(s.cfg, pkg);
+        items.add(SettingsItem.choice(Config.SHELF_CONNECTORS, str.get(R.string.hs_top_shelf),
+                c != null ? c.label() : str.get(R.string.hs_shelf_picture), SHELF + pkg,
+                str.get(R.string.hs_top_shelf_about)));
         return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
+    }
+
+    /** What {@code pkg}'s Top Shelf shows: its picture, or each connector that has content for it. */
+    private SettingsPage shelf(String pkg) {
+        if (!s.names.containsKey(pkg)) return null;
+        ShelfConnector current = Connectors.forPackage(s.cfg, pkg);
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.option(Config.SHELF_CONNECTORS, str.get(R.string.hs_shelf_picture), current == null,
+                () -> {
+                    host.setShelfConnector(pkg, null);
+                    host.back();
+                }));
+        for (ShelfConnector c : Connectors.serving(Connectors.ALL, pkg)) {
+            items.add(SettingsItem.option(Config.SHELF_CONNECTORS, c.label(), c == current, () -> {
+                host.setShelfConnector(pkg, c.id());
+                host.back();
+            }));
+        }
+        return new SettingsPage(SHELF + pkg, str.get(R.string.hs_top_shelf), 0, pkg,
+                str.get(R.string.hs_top_shelf_about), items, null);
     }
 
     private SettingsPage name(String pkg) {

@@ -105,7 +105,7 @@ Definition of done, also run by [CI](../.github/workflows/ci.yml):
 - [ ] `bash -n` on the shell scripts you changed
 - [ ] Docs updated: a new `config.json` key goes into `Config`, `ConfigTest`, and the [keys table](user-guide.md#configjson-keys)
 
-The launcher keeps `minSdk` 26, plain Java, no new libraries, and no network access. Its permissions stay as they are, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
+The launcher keeps `minSdk` 26, plain Java and no new libraries. Only Top Shelf connectors may use the network, from their `load` alone and never in the background; see [Adding a connector](architecture.md#adding-a-connector). Its permissions stay as they are until a connector needs `INTERNET`, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
 
 ## Licensing
 

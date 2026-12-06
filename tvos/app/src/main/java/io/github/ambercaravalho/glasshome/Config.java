@@ -32,11 +32,11 @@ final class Config {
     static final String APPS_ORDER = "apps_order", HIDDEN_APPS = "hidden_apps", LABELS = "labels",
             LIVE_TV_PACKAGE = "live_tv_package", SHELF_ROTATION_MINUTES = "shelf_rotation_minutes",
             IDLE_SCREENSAVER_MINUTES = "idle_screensaver_minutes", BACK_OPENS_SCREENSAVER = "back_opens_screensaver",
-            GRID_DIM = "grid_dim", INPUTS_PILL = "inputs_pill";
+            GRID_DIM = "grid_dim", INPUTS_PILL = "inputs_pill", SHELF_CONNECTORS = "shelf_connectors";
     /** Every key {@link #parse} reads. */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
             LIVE_TV_PACKAGE, SHELF_ROTATION_MINUTES, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM,
-            INPUTS_PILL));
+            INPUTS_PILL, SHELF_CONNECTORS));
     static final int MAX_SHELF_ROTATION = 24 * 60, MAX_IDLE = 120, MAX_GRID_DIM = 90;
     private static final long MAX_BYTES = 64 * 1024;
 
@@ -56,10 +56,12 @@ final class Config {
     final int gridDim;
     /** The Inputs button in the status pill beside the time. Apple has none; Control Center has Inputs too. */
     final boolean inputsPill;
+    /** Package to the id of the connector whose content its Top Shelf shows; an app not listed shows its picture. */
+    final Map<String, String> shelfConnectors;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
                    int shelfRotationMinutes, int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim,
-                   boolean inputsPill) {
+                   boolean inputsPill, Map<String, String> shelfConnectors) {
         this.appsOrder = Collections.unmodifiableList(appsOrder);
         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
         this.labels = Collections.unmodifiableMap(labels);
@@ -69,6 +71,7 @@ final class Config {
         this.backOpensScreensaver = backOpensScreensaver;
         this.gridDim = gridDim;
         this.inputsPill = inputsPill;
+        this.shelfConnectors = Collections.unmodifiableMap(shelfConnectors);
     }
 
     /** The defaults: this TV's apps (Hisense hengshan, Google TV 12). */
@@ -77,7 +80,7 @@ final class Config {
                 new ArrayList<>(Arrays.asList("io.gh.reisxd.tizentube.cobalt", "app.stremioorigin.tv",
                         "com.spotify.tv.android", "com.vt.tv.tvcenter")),
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
-                new HashMap<>(), "com.vt.tv.tvcenter", 15, 3, true, 45, true);
+                new HashMap<>(), "com.vt.tv.tvcenter", 15, 3, true, 45, true, new HashMap<>());
     }
 
     static File dir(Context ctx) {
@@ -118,7 +121,8 @@ final class Config {
                 clamp(json.optInt(IDLE_SCREENSAVER_MINUTES, d.idleScreensaverMinutes), 0, MAX_IDLE),
                 json.optBoolean(BACK_OPENS_SCREENSAVER, d.backOpensScreensaver),
                 clamp(json.optInt(GRID_DIM, d.gridDim), 0, MAX_GRID_DIM),
-                json.optBoolean(INPUTS_PILL, d.inputsPill));
+                json.optBoolean(INPUTS_PILL, d.inputsPill),
+                map(json, SHELF_CONNECTORS, d.shelfConnectors));
     }
 
     // ---- writing, for Home Settings -------------------------------------------------------------
@@ -136,15 +140,25 @@ final class Config {
 
     /** {@code json} with {@code pkg} shown as {@code name}, or under its own name again when the name is blank. */
     static String withLabel(String json, String pkg, String name) {
+        return withEntry(json, LABELS, pkg, name);
+    }
+
+    /** {@code json} with {@code pkg}'s Top Shelf from connector {@code id}, or its picture when the id is blank. */
+    static String withShelfConnector(String json, String pkg, String id) {
+        return withEntry(json, SHELF_CONNECTORS, pkg, id);
+    }
+
+    /** {@code json} with {@code pkg} set to {@code value} in the object at {@code key}; blank removes it. */
+    private static String withEntry(String json, String key, String pkg, String value) {
         JSONObject o = object(json);
         try {
-            JSONObject labels = o.optJSONObject(LABELS);
-            if (labels == null) labels = new JSONObject();
-            String n = name == null ? "" : name.trim();
-            if (n.isEmpty()) labels.remove(pkg);
-            else labels.put(pkg, n);
-            if (labels.length() == 0) o.remove(LABELS);
-            else o.put(LABELS, labels);
+            JSONObject entries = o.optJSONObject(key);
+            if (entries == null) entries = new JSONObject();
+            String v = value == null ? "" : value.trim();
+            if (v.isEmpty()) entries.remove(pkg);
+            else entries.put(pkg, v);
+            if (entries.length() == 0) o.remove(key);
+            else o.put(key, entries);
             return o.toString(2);
         } catch (Exception e) {
             return json;

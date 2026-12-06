@@ -1,0 +1,113 @@
+package io.github.ambercaravalho.glasshome;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+public class ShelfContentTest {
+    private static ShelfImage image(String key) {
+        return new ShelfImage() {
+            @Override
+            public String key() {
+                return key;
+            }
+
+            @Override
+            public InputStream open(Context ctx) {
+                return new ByteArrayInputStream(new byte[0]);
+            }
+        };
+    }
+
+    private static ShelfItem item(String title) {
+        return new ShelfItem(title, title, null, ShelfItem.Shape.WIDE, image("img-" + title), null);
+    }
+
+    private static List<ShelfItem> items(int n) {
+        List<ShelfItem> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) out.add(item("t" + i));
+        return out;
+    }
+
+    @Test
+    public void nothingIsEmpty() {
+        assertSame(ShelfContent.EMPTY, ShelfContent.of(null));
+        assertSame(ShelfContent.EMPTY, ShelfContent.of(Collections.emptyList()));
+        assertTrue(ShelfContent.EMPTY.isEmpty());
+    }
+
+    @Test
+    public void capsSectionsAndItems() {
+        List<ShelfSection> sections = new ArrayList<>();
+        for (int i = 0; i < 5; i++) sections.add(new ShelfSection("s" + i, items(30)));
+        ShelfContent c = ShelfContent.of(sections);
+        assertEquals(ShelfContent.MAX_SECTIONS, c.sections.size());
+        for (ShelfSection s : c.sections) assertEquals(ShelfContent.MAX_ITEMS, s.items.size());
+        assertEquals(ShelfContent.MAX_SECTIONS * ShelfContent.MAX_ITEMS, c.items().size());
+    }
+
+    @Test
+    public void dropsItemsWithoutTitleOrPictureAndEmptySections() {
+        ShelfItem noTitle = new ShelfItem("a", "  ", null, ShelfItem.Shape.WIDE, image("a"), null);
+        ShelfItem noImage = new ShelfItem("b", "B", null, ShelfItem.Shape.WIDE, null, null);
+        ShelfItem noKey = new ShelfItem("c", "C", null, ShelfItem.Shape.WIDE, image(null), null);
+        ShelfContent c = ShelfContent.of(Arrays.asList(
+                new ShelfSection("empty", Arrays.asList(noTitle, noImage, noKey, null)),
+                null,
+                new ShelfSection("kept", Arrays.asList(noTitle, item("ok")))));
+        assertEquals(1, c.sections.size());
+        assertEquals("kept", c.sections.get(0).title);
+        assertEquals(1, c.sections.get(0).items.size());
+        assertEquals("ok", c.sections.get(0).items.get(0).title);
+    }
+
+    @Test
+    public void putsTextOnOneShortLine() {
+        assertEquals("Two words", ShelfContent.text("  Two\n\twords "));
+        assertNull(ShelfContent.text(" \n "));
+        assertNull(ShelfContent.text(null));
+        StringBuilder longTitle = new StringBuilder();
+        for (int i = 0; i < 100; i++) longTitle.append('x');
+        String cut = ShelfContent.text(longTitle.toString());
+        assertEquals(ShelfContent.MAX_TITLE, cut.length());
+        assertTrue(cut.endsWith("\u2026"));
+    }
+
+    @Test
+    public void keepsOnlyLinksAnAppCanOpenAsAPage() {
+        assertEquals("https://www.youtube.com/watch?v=abc", ShelfContent.link(" https://www.youtube.com/watch?v=abc "));
+        assertEquals("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", ShelfContent.link("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"));
+        assertEquals("stremio:///detail/movie/tt0111161", ShelfContent.link("stremio:///detail/movie/tt0111161"));
+        assertNull(ShelfContent.link("file:///sdcard/secret.txt"));
+        assertNull(ShelfContent.link("content://com.android.contacts/contacts"));
+        assertNull(ShelfContent.link("intent:#Intent;component=com.android.settings/.Settings;end"));
+        assertNull(ShelfContent.link("JavaScript:alert(1)"));
+        assertNull(ShelfContent.link("no scheme here"));
+        assertNull(ShelfContent.link("https:"));
+        assertNull(ShelfContent.link(null));
+    }
+
+    @Test
+    public void defaultsTheIdAndCleansEachItem() {
+        ShelfItem raw = new ShelfItem(null, " Title ", "  ", null, image("pic"), "file:///x");
+        ShelfItem i = ShelfContent.of(Collections.singletonList(
+                new ShelfSection(" ", Collections.singletonList(raw)))).sections.get(0).items.get(0);
+        assertEquals("pic", i.id);
+        assertEquals("Title", i.title);
+        assertNull(i.subtitle);
+        assertEquals(ShelfItem.Shape.WIDE, i.shape);
+        assertNull(i.link);
+    }
+}

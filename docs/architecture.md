@@ -5,8 +5,10 @@ How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid 
 - [Overview](#overview)
 - [Classes](#classes)
 - [Liquid Glass](#liquid-glass)
+- [Top Shelf connectors](#top-shelf-connectors)
+  - [Adding a connector](#adding-a-connector)
 - [Themes on the TV](#themes-on-the-tv)
-- [No network access](#no-network-access)
+- [Network access](#network-access)
 - [Installing as Home](#installing-as-home)
 
 ## Overview
@@ -19,7 +21,8 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 
 | Area | Classes | What they do |
 | --- | --- | --- |
-| Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppCardView`, `ScrollEdge` | The grid, scrolling and menus; the geometry; the full-screen key image and its title; one app card; the fade under the status pill over lower rows. |
+| Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppCardView`, `ScrollEdge` | The grid, scrolling and menus; the geometry; the full-screen key image and its title; one app card, or one Top Shelf card; the fade under the status pill over lower rows. |
+| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfTheme`, `ShelfLoader`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; what a connector returns, cleaned and capped; where its pictures come from; what it may read of the theme; loading and caching on focus; the row of cards above the platter. |
 | Glass | `LiquidGlassDrawable`, `GlassRecipe`, `GlassBackdrop`, `GlassShape`, `SmoothCorner`, `LensProfile`, `LensMesh`, `PlatterDecoration`, `VibrantFill`, `HomeSnapshot` | The glass surface, its mix, what it sees, its outline, its edge lensing, the top-row platter, controls on glass, and pictures of Home for glass that sits on Home. |
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and whether to animate at all. |
 | Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
@@ -49,6 +52,40 @@ flowchart LR
 
 `SmoothCorner`, `LensProfile`, `LensMesh` and `GlassRecipe` are plain arithmetic, so the JVM unit tests check them without a TV.
 
+## Top Shelf connectors
+
+On tvOS an app fills its own Top Shelf with what's in it: Up Next, recent playlists, a channel's new videos. Android apps can't do that for a third-party launcher, so glasshome fetches that content itself through connectors. A connector is a `ShelfConnector`: an id stored in `config.json`, a name for Home Settings, `serves(pkg)` for the apps it has content for, and `load(ctx, pkg)`, which returns a `ShelfContent`. `config.json`'s `shelf_connectors` names one connector per app, and an app with none shows its picture, as before. Connectors are interchangeable: swap an app's connector in Home Settings, and Home's code doesn't change.
+
+```mermaid
+flowchart LR
+  focus["Top-row app focused"] --> pick["Connectors.forPackage: shelf_connectors"]
+  pick -->|"none"| picture["TopShelf: key image or landscape"]
+  pick -->|"a connector"| loader["ShelfLoader: after 260 ms, on its own thread, cached for maxAgeMs"]
+  loader --> load["ShelfConnector.load"]
+  load --> content["ShelfContent.of: cleaned and capped"]
+  content -->|"empty or failed"| picture
+  content --> row["ShelfRow: cards above the platter"]
+  row -->|"card focused"| shelfPicture["TopShelf.showItem: the card's picture, untitled"]
+  row -->|"OK"| open["Apps.open: ACTION_VIEW in that app only"]
+```
+
+- **Loading.** `ShelfLoader` loads only when focus has rested on an app in the top row for 260 ms, the same wait as the Top Shelf picture, so running along the row loads nothing. It runs connectors on a thread of their own, keeps each result for the connector's `maxAgeMs`, and keeps a failure for a minute. A newer focus drops an older result. Nothing loads on a timer.
+- **What a connector returns.** Sections of items: each item has a title, an optional subtitle, a shape (`WIDE` 16:9, `POSTER` 2:3 or `SQUARE`), a `ShelfImage` and an optional link. `ShelfContent.of` treats it all as untrusted. It keeps at most 3 sections of 20 items, drops items without a title or picture, puts titles on one line of up to 60 characters, and drops links to files, content providers, intents and scripts.
+- **Pictures.** A `ShelfImage` only opens a stream; Home decodes it on its own threads, downsampled to the card or the screen and as `RGB_565`, like every other picture.
+- **The row.** `ShelfRow` shows each section's cards in one row, with the section's title over its first card, all the same height and as wide as their shape. Cards are `AppCardView`s, so they focus as apps do, and the focused card is named under it. Its picture fills the screen and becomes the glass's backdrop, and the app's title is hidden, as tvOS does under a sectioned Top Shelf.
+- **Focus.** Up from an app with content goes into the row and Down comes back to the app. Up from the row goes to the status pill, and Down from the pill goes back into the row. Back in the row returns to the app.
+- **Opening.** OK on a card sends `ACTION_VIEW` with its link to that app's package only, so a connector can never open another app. Without a link, or if the app can't open it, the app opens as usual.
+
+`connectors/SampleConnector` (id `sample`) serves every app with an Up Next row and a Featured row made from the theme's landscape photos. It needs no account or network.
+
+### Adding a connector
+
+1. Write a class in `connectors/` that implements `ShelfConnector`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`.
+2. Add it to `Connectors.ALL`. It shows up on each app page in Home Settings for which `serves` is true.
+3. Choose it for an app in Home Settings (the app's page, then **Top Shelf**), or in `config.json`: `"shelf_connectors": {"<package>": "<id>"}`.
+
+A connector that needs the network does it only inside `load`, keeps any account token in the app's private storage, and never in `config.json`. See [Network access](#network-access).
+
 ## Themes on the TV
 
 ```mermaid
@@ -67,9 +104,11 @@ The launcher reads its theme from its external files folder, `/sdcard/Android/da
 
 Home Settings writes the same file from the TV. `HomeSettings` builds each page afresh from the settings, and a row asks `SettingsActivity` for a change. The activity makes it on one writer thread: it reads `config.json`, sets the one key with `Config.with` or `Config.withLabel`, keeping every other key, and replaces the file atomically. When Home comes back, `MainActivity.applyConfig()` reads the file on that same thread, so it sees the last change, and puts every setting into effect without a restart. `HomeSettings`, `SettingsPage` and `SettingsItem` are plain Java, so the unit tests walk the whole page tree.
 
-## No network access
+## Network access
 
-The launcher has no `INTERNET` permission, no analytics, and no services, alarms or polling. Its permissions are `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name. Everything it shows comes from the TV or from your theme.
+Today the launcher has no `INTERNET` permission, no analytics, and no services, alarms or polling. Its permissions are `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name. Everything it shows comes from the TV or from your theme.
+
+Top Shelf connectors are the one place the network may come in. A connector may fetch only from its `load`, which runs when focus settles on its app and is cached, so nothing fetches in the background. `INTERNET` is added together with the first connector that needs it, and an app with no connector chosen never causes a fetch.
 
 ## Installing as Home
 

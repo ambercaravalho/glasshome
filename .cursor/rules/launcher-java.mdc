@@ -13,7 +13,8 @@ alwaysApply: false
 - The glass comes from `LiquidGlassDrawable` (Regular or Clear), mixed as `GlassRecipe` says from
   `GlassBackdrop`'s sharp and blurred copies, shaped by `GlassShape` and bent at the edge by `LensMesh`. Reuse it for
   new surfaces instead of drawing a new style. Controls on glass are `VibrantFill`s, never glass on glass.
-- Focus is a spring to 1.2x, with a shadow, a light rim, a slow sway and a glare that follows the D-pad. Use
+- Focus is a spring to 1.2x with a shadow; no tilt, sway, rim or glare, since there is no touch surface to drive
+  them. Cards are 16:9 so Android banners show whole, without overscan. Use
   DynamicAnimation springs for motion, skip motion when `Motion.on()` is false, and keep D-pad focus correct from
   every edge. Overlays open with `GlassMorph` and keep focus inside themselves through `FocusTrap`.
 - Decode bitmaps off the main thread, on the class's single-thread executor. Downsample them to the screen with
@@ -25,5 +26,10 @@ alwaysApply: false
   fails for a key without a row. Settings are written on `HomeSettings.IO` through `Config.with`, which keeps the
   other keys; never write `config.json` another way.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
-  and its permissions. No `INTERNET` permission, services, alarms or polling.
+  and its permissions. No services, alarms or polling. Only connectors touch the network, from `load` alone; add
+  `INTERNET` with the first connector that needs it.
+- A Top Shelf connector is a `ShelfConnector` in `connectors/` plus a line in `Connectors.ALL`; never change the
+  launcher's code for one connector. Build its result with `ShelfContent.of`, which caps and cleans it; links open
+  only in the connector's app (`Apps.open`). Pictures are `ShelfImage`s that Home decodes; a connector never decodes
+  or holds bitmaps. Keep tokens in app-private storage, never in `config.json`.
 - Keep `minSdk` 26. Guard newer APIs with `Build.VERSION.SDK_INT` checks.

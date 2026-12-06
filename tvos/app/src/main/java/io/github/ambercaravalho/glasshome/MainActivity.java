@@ -48,6 +48,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private View topBar, inputsPill, timePill;
     private FocusTrap overlay;
     private TopShelf shelf;
+    private ShelfRow shelfRow;
+    private ShelfLoader shelfLoader;
+    /** The top-row app the Top Shelf is showing, or loading content for. */
+    private Apps.App shelfApp;
     private HomeSnapshot snapshot;
     private final Runnable homeCapture = this::captureHome;
     private final AppsAdapter adapter = new AppsAdapter();
@@ -104,6 +108,9 @@ public class MainActivity extends Activity implements ControlCenter.Host {
                 findViewById(R.id.title_art), m.screenW, m.screenH,
                 m.titleSp * m.dp, 32 * m.dp);
         shelf.reload(cfg);
+        shelfLoader = new ShelfLoader(this, main);
+        shelfRow = new ShelfRow(findViewById(R.id.shelf_row), m, shelfHost);
+        placeShelfRow();
         GlassBackdrop.addListener(backdropSync);
 
         IntentFilter f = new IntentFilter();
@@ -131,6 +138,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         GlassBackdrop.removeListener(backdropSync);
         main.removeCallbacks(homeCapture);
         shelf.release();
+        shelfLoader.release();
+        shelfRow.release();
         worker.shutdownNow();
     }
 
@@ -166,6 +175,11 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         lowerBackdrop.setColorFilter(Color.argb(gridDim(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
         syncLowerBackdrop();
         shelf.reload(cfg);
+        shelfLoader.clear();
+        clearShelfRow();
+        shelfApp = null;
+        int pos = indexOf(focusedKey);
+        if (pos >= 0 && pos < HomeMetrics.COLUMNS) showShelf(apps.get(pos));
         reloadApps();
         armIdle();
     }
@@ -228,6 +242,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             endMove();
         } else if (editing) {
             setEditing(false);
+        } else if (shelfRow.hasFocus()) {
+            restoreGridFocus();
         } else if (row != 0) {
             focusPosition(0, true);
         } else if (cfg.backOpensScreensaver) {
@@ -266,6 +282,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         glass.painter.setSource(GlassBackdrop.HOME);
         topBar.setBackground(glass);
         topBar.setElevation(m.px(3));
+        // Siblings draw in Z order, so the overlay has to sit above the bar's elevation to cover the pills.
+        overlay.setTranslationZ(m.px(8));
         for (View pill : new View[] {inputsPill, timePill}) {
             pill.setBackground(new VibrantFill(m.pillH / 2f, 0, ControlCenter.FILL_FOCUSED));
         }
@@ -275,7 +293,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         View.OnKeyListener down = (v, code, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
-                restoreGridFocus();
+                if (row != 0 || !shelfRow.focus()) restoreGridFocus();
                 return true;
             }
             if (code == KeyEvent.KEYCODE_DPAD_UP) return true;
@@ -295,6 +313,71 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private View firstPill() {
         return inputsPill.getVisibility() == View.VISIBLE ? inputsPill : timePill;
     }
+
+    private void placeShelfRow() {
+        View v = findViewById(R.id.shelf_row);
+        FrameLayout.LayoutParams sl = (FrameLayout.LayoutParams) v.getLayoutParams();
+        sl.topMargin = m.shelfLabelTop;
+        sl.height = m.shelfRowTop - m.shelfLabelTop + m.shelfCardH
+                + Math.round(m.shelfCardH * (HomeMetrics.FOCUS_SCALE - 1f) / 2f) + m.px(30);
+        v.setLayoutParams(sl);
+    }
+
+    // ---- Top Shelf content ------------------------------------------------------------------------
+
+    /** A top-row app is focused: its connector's row of content when it has one and it has loaded, else its picture. */
+    private void showShelf(Apps.App app) {
+        ShelfConnector c = Connectors.forPackage(cfg, app.pkg);
+        shelfApp = app;
+        if (c == null) {
+            shelfLoader.cancel();
+            clearShelfRow();
+            shelf.focus(app);
+            return;
+        }
+        if (app.pkg.equals(shelfRow.pkg())) {
+            shelf.showItem(shelfRow.current());
+        } else {
+            clearShelfRow();
+            shelf.focus(app);
+        }
+        shelfLoader.request(c, app.pkg, (pkg, content) -> {
+            if (isDestroyed() || shelfApp == null || !pkg.equals(shelfApp.pkg)) return;
+            if (content.isEmpty()) {
+                clearShelfRow();
+                shelf.focus(shelfApp);
+                return;
+            }
+            shelfRow.show(pkg, content);
+            shelfRow.setAlphaFor(row);
+            shelf.showItem(shelfRow.current());
+        });
+    }
+
+    /** Empties the row, putting focus back on the app if it was in the row. */
+    private void clearShelfRow() {
+        boolean had = shelfRow.hasFocus();
+        shelfRow.clear();
+        if (had) restoreGridFocus();
+    }
+
+    private final ShelfRow.Host shelfHost = new ShelfRow.Host() {
+        @Override
+        public void itemFocused(ShelfItem item) {
+            shelf.showItem(item);
+        }
+
+        @Override
+        public void itemChosen(ShelfItem item) {
+            if (shelfApp == null || !Apps.open(MainActivity.this, shelfApp, item.link)) toast(R.string.not_available);
+        }
+
+        @Override
+        public void leave(int keyCode, boolean rightHalf) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) (rightHalf ? timePill : firstPill()).requestFocus();
+            else restoreGridFocus();
+        }
+    };
 
     private int gridDim() {
         return Math.round(cfg.gridDim * 2.55f);
@@ -428,7 +511,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         focusedKey = app.key;
         int r = pos / HomeMetrics.COLUMNS;
         if (r != row) scrollToRow(r, true);
-        if (r == 0) shelf.focus(app);
+        if (r == 0) showShelf(app);
     }
 
     /** Moves the grid so {@code target} sits where tvOS puts it; the lower rows get the blurred backdrop. */
@@ -442,6 +525,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         boolean lower = target > 0;
         long d = animate ? 380 : 0;
         titleBox.animate().alpha(lower ? 0f : 1f).setDuration(d).start();
+        shelfRow.animateAlphaFor(target, d);
         lowerBackdrop.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
         scrollEdge.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
         adapter.refreshLabels();
@@ -511,15 +595,6 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         armIdle();
-        if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            switch (event.getKeyCode()) {
-                case KeyEvent.KEYCODE_DPAD_LEFT: AppCardView.pointed(-1, 0); break;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: AppCardView.pointed(1, 0); break;
-                case KeyEvent.KEYCODE_DPAD_UP: AppCardView.pointed(0, -1); break;
-                case KeyEvent.KEYCODE_DPAD_DOWN: AppCardView.pointed(0, 1); break;
-                default: break;
-            }
-        }
         return super.dispatchKeyEvent(event);
     }
 
@@ -527,26 +602,6 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     public void editHome() {
         setEditing(true);
         restoreGridFocus();
-    }
-
-    @Override
-    public void showHiddenApps(View anchor) {
-        final Config c = cfg;
-        worker.execute(() -> {
-            List<Apps.App> hidden = Apps.loadHidden(this, c);
-            main.post(() -> {
-                if (!overlay.isOpen() || !anchor.isAttachedToWindow()) return;
-                List<GlassMenu.Row> rows = new ArrayList<>();
-                for (Apps.App a : hidden) {
-                    rows.add(new GlassMenu.Row(0, a.label + "  \u00B7  " + getString(R.string.show_app), false, () -> {
-                        Apps.setHidden(this, a.pkg, false);
-                        reloadApps();
-                    }));
-                }
-                if (rows.isEmpty()) rows.add(new GlassMenu.Row(0, getString(R.string.no_hidden_apps), false, null));
-                GlassMenu.show(overlay, anchor, rows, true, anchor.getWidth());
-            });
-        });
     }
 
     private void setEditing(boolean on) {
@@ -597,12 +652,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     private void moveBy(int delta) {
         int to = moving + delta;
-        if (to < 0 || to >= apps.size()) {
-            Cell c = cellAt(moving);
-            if (c != null) c.card.nudge(Integer.signum(delta) * (Math.abs(delta) == 1 ? 1 : 0),
-                    Math.abs(delta) == 1 ? 0 : Integer.signum(delta));
-            return;
-        }
+        if (to < 0 || to >= apps.size()) return;
         Apps.App a = apps.remove(moving);
         apps.add(to, a);
         adapter.notifyItemMoved(moving, to);
@@ -625,7 +675,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         Order.save(Order.file(this), new Order(Order.dockKey(cfg.appsOrder), keys));
         showHint(editing ? getString(R.string.edit_hint) : null);
         int pos = indexOf(focusedKey);
-        if (pos >= 0 && pos < HomeMetrics.COLUMNS) shelf.focus(apps.get(pos));
+        if (pos >= 0 && pos < HomeMetrics.COLUMNS) showShelf(apps.get(pos));
     }
 
     private Cell cellAt(int pos) {
@@ -742,7 +792,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
     }
 
-    /** Edges of the grid: a press with nowhere to go tilts the card instead. Up from the top row goes to the pills. */
+    /** Edges of the grid: a press with nowhere to go keeps focus where it is. Up from the top row goes to the pills. */
     private boolean onCardKey(Cell cell, int code) {
         int pos = cell.getBindingAdapterPosition();
         if (pos == RecyclerView.NO_POSITION) return false;
@@ -762,29 +812,19 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (col == 0) {
-                    cell.card.nudge(-1, 0);
-                    return true;
-                }
-                return false;
+                return col == 0;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (col == HomeMetrics.COLUMNS - 1 || pos == n - 1) {
-                    cell.card.nudge(1, 0);
-                    return true;
-                }
-                return false;
+                return col == HomeMetrics.COLUMNS - 1 || pos == n - 1;
             case KeyEvent.KEYCODE_DPAD_DOWN: {
                 int lastRow = (n - 1) / HomeMetrics.COLUMNS;
                 int r = pos / HomeMetrics.COLUMNS;
-                if (r >= lastRow) {
-                    cell.card.nudge(0, 1);
-                    return true;
-                }
+                if (r >= lastRow) return true;
                 focusPosition(Math.min(n - 1, pos + HomeMetrics.COLUMNS), true);
                 return true;
             }
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (pos < HomeMetrics.COLUMNS) {
+                    if (shelfApp != null && shelfApp.key.equals(apps.get(pos).key) && shelfRow.focus()) return true;
                     (col >= HomeMetrics.COLUMNS / 2 ? timePill : firstPill()).requestFocus();
                     return true;
                 }
