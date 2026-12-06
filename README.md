@@ -38,7 +38,7 @@ You need an Android TV or Google TV on Android 8.0 or newer with Network debuggi
 
 1. **Set up the tools.** Clone this repository and run `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt`.
 2. **Install.** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest) and run `APK=<path to the apk> TV_HOST=<tv ip> tvos/build-and-install.sh`, or leave out `APK=` to build from source (that needs JDK 17 and the Android SDK).
-3. **Make it yours.** Press Home on the remote, then push your own pictures and settings with `tools/theme.sh`.
+3. **Make it yours.** Press Home on the remote. Change settings in Control Center's Home Settings, and push your own pictures with `tools/theme.sh`.
 
 The [setup guide](docs/setup.md) covers every install route and what to do if something goes wrong.
 
@@ -51,8 +51,9 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 | **Glass platter** | The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow and a light rim, then sways gently; a glare follows the D-pad across it, and a press toward an edge tilts it. |
 | **More rows** | Down scrolls the next row up to the top and blurs the picture behind it; the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill. |
 | **Status pill** | Top right: the time and, unless `inputs_pill` is false, Inputs, which lists the HDMI ports under the names given in the TV's settings, AV and Live TV. OK on the time opens Control Center, which grows out of it. |
-| **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, Settings, Edit Home Screen and Hidden Apps. |
-| **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, App Info. |
+| **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, Settings, Home Settings, Edit Home Screen and Hidden Apps. |
+| **Home Settings** | Full screen, like Settings on an Apple TV: every setting, app names and hidden apps, changed on the TV and in effect as soon as you go back to Home. |
+| **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, Rename, App Info. |
 | **Screensaver** | The landscape photos with a slow pan and zoom and a long cross-fade, the place name and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
 
 For what glasshome doesn't do, see [Known limitations](docs/user-guide.md#known-limitations).
@@ -62,7 +63,7 @@ For what glasshome doesn't do, see [Known limitations](docs/user-guide.md#known-
 | Guide | Covers |
 | --- | --- |
 | [Setup](docs/setup.md) | Installing, updating, going back to the stock launcher, and troubleshooting |
-| [User guide](docs/user-guide.md) | The remote, every part of Home, and themes: `config.json` keys and pictures |
+| [User guide](docs/user-guide.md) | The remote, every part of Home, Home Settings, and themes: `config.json` keys and pictures |
 | [Architecture](docs/architecture.md) | How the launcher's classes, the glass and the theme files fit together |
 | [Development](docs/development.md) | Building, testing, and releasing |
 | [Changelog](CHANGELOG.md) | Release notes |

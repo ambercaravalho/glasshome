@@ -11,7 +11,7 @@ How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid 
 
 ## Overview
 
-glasshome is one Android app, `io.github.ambercaravalho.glasshome`, written in plain Java with `minSdk` 26. Its only libraries are AndroidX RecyclerView and DynamicAnimation, and its UI is set in Inter. `MainActivity` answers the `HOME` intent and draws everything on Home; `AerialActivity` is the screensaver. The design target is the Apple tvOS 27 home screen: `HomeMetrics` holds that screenshot's geometry, measured on a 960x540 dp screen, and scales it to the TV.
+glasshome is one Android app, `io.github.ambercaravalho.glasshome`, written in plain Java with `minSdk` 26. Its only libraries are AndroidX RecyclerView and DynamicAnimation, and its UI is set in Inter. `MainActivity` answers the `HOME` intent and draws everything on Home; `SettingsActivity` is Home Settings, and `AerialActivity` is the screensaver. The design target is the Apple tvOS 27 home screen: `HomeMetrics` holds that screenshot's geometry, measured on a 960x540 dp screen, and scales it to the TV.
 
 ## Classes
 
@@ -22,6 +22,7 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 | Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppCardView`, `ScrollEdge` | The grid, scrolling and menus; the geometry; the full-screen key image and its title; one app card; the fade under the status pill over lower rows. |
 | Glass | `LiquidGlassDrawable`, `GlassRecipe`, `GlassBackdrop`, `GlassShape`, `SmoothCorner`, `LensProfile`, `LensMesh`, `PlatterDecoration`, `VibrantFill`, `HomeSnapshot` | The glass surface, its mix, what it sees, its outline, its edge lensing, the top-row platter, controls on glass, and pictures of Home for glass that sits on Home. |
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and whether to animate at all. |
+| Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
 | Screensaver | `AerialActivity` | The landscapes with a slow pan and zoom, the place name and the time. |
 | Theme | `Config`, `ThemeFiles`, `ThemeProvider`, `Captions` | The `config.json` keys and defaults, the files a theme may contain, the provider `theme.sh` writes through, and `captions.txt`. |
 | TV state | `Apps`, `Inputs`, `Order`, `Network`, `SystemIntents` | The leanback apps, the HDMI and other sources, the saved app order, the network tile, and the TV's own settings screens. |
@@ -63,6 +64,8 @@ flowchart LR
 ```
 
 The launcher reads its theme from its external files folder, `/sdcard/Android/data/io.github.ambercaravalho.glasshome/files/`. Some firmware locks the ADB shell out of `Android/data`, so `theme.sh` writes through `ThemeProvider` first and falls back to copying. The provider only accepts callers holding `WRITE_SECURE_SETTINGS`, which the ADB shell has and ordinary apps can't get, and only the file names `ThemeFiles` allows. `Config` overlays `config.json` on its built-in defaults; a missing or badly typed key keeps its default, and a file over 64 KB is ignored.
+
+Home Settings writes the same file from the TV. `HomeSettings` builds each page afresh from the settings, and a row asks `SettingsActivity` for a change. The activity makes it on one writer thread: it reads `config.json`, sets the one key with `Config.with` or `Config.withLabel`, keeping every other key, and replaces the file atomically. When Home comes back, `MainActivity.applyConfig()` reads the file on that same thread, so it sees the last change, and puts every setting into effect without a restart. `HomeSettings`, `SettingsPage` and `SettingsItem` are plain Java, so the unit tests walk the whole page tree.
 
 ## No network access
 

@@ -14,6 +14,7 @@ import android.util.DisplayMetrics;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -77,6 +78,25 @@ final class Apps {
         return apps;
     }
 
+    /** Every launchable app's package and its own name (not a config.json label), by name. Off the main thread. */
+    static Map<String, String> names(Context ctx) {
+        PackageManager pm = ctx.getPackageManager();
+        List<ResolveInfo> found = pm.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0);
+        List<String[]> rows = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (ResolveInfo ri : found) {
+            if (ri.activityInfo == null || !ri.activityInfo.exported) continue;
+            String pkg = ri.activityInfo.packageName;
+            if (pkg.equals(ctx.getPackageName()) || !seen.add(pkg)) continue;
+            rows.add(new String[] {pkg, String.valueOf(ri.loadLabel(pm)).trim()});
+        }
+        Collections.sort(rows, (a, b) -> a[1].compareToIgnoreCase(b[1]));
+        Map<String, String> out = new LinkedHashMap<>();
+        for (String[] r : rows) out.put(r[0], r[1]);
+        return out;
+    }
+
     /** Only the apps hidden from Home, for the Hidden apps list. */
     static List<App> loadHidden(Context ctx, Config cfg) {
         Set<String> hidden = hidden(ctx, cfg);
@@ -101,6 +121,11 @@ final class Apps {
         set.remove("-" + pkg);
         set.add(hide ? pkg : "-" + pkg);
         prefs(ctx).edit().putStringSet(KEY_HIDDEN, set).apply();
+    }
+
+    /** Forgets every Hide and Show from the app menu, leaving config.json's hidden_apps. */
+    static void clearHidden(Context ctx) {
+        prefs(ctx).edit().remove(KEY_HIDDEN).apply();
     }
 
     private static SharedPreferences prefs(Context ctx) {

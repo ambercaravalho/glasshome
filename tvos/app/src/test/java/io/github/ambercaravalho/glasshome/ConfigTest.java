@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import org.json.JSONObject;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -51,5 +52,44 @@ public class ConfigTest {
         Config c = Config.parse("{\"idle_screensaver_minutes\":-4,\"grid_dim\":400}", Config.defaults());
         assertEquals(0, c.idleScreensaverMinutes);
         assertEquals(90, c.gridDim);
+    }
+
+    @Test
+    public void withSetsOneKeyAndKeepsTheRest() throws Exception {
+        String json = "{\"grid_dim\":30,\"apps_order\":[\"a\"],\"theme_note\":\"kept\"}";
+        String out = Config.with(json, Config.IDLE_SCREENSAVER_MINUTES, 10);
+        Config c = Config.parse(out, Config.defaults());
+        assertEquals(10, c.idleScreensaverMinutes);
+        assertEquals(30, c.gridDim);
+        assertEquals(Arrays.asList("a"), c.appsOrder);
+        assertEquals("kept", new JSONObject(out).getString("theme_note"));
+
+        Config again = Config.parse(Config.with(out, Config.GRID_DIM, 60), Config.defaults());
+        assertEquals(60, again.gridDim);
+        assertEquals(10, again.idleScreensaverMinutes);
+    }
+
+    @Test
+    public void withStartsFromAnEmptyObject() {
+        for (String json : new String[] {null, "", "not json", "[1,2]"}) {
+            Config c = Config.parse(Config.with(json, Config.INPUTS_PILL, false), Config.defaults());
+            assertFalse(c.inputsPill);
+            assertEquals(Config.defaults().gridDim, c.gridDim);
+        }
+    }
+
+    @Test
+    public void withLabelAddsAndRemoves() throws Exception {
+        String named = Config.withLabel("{\"labels\":{\"x\":\"Ex\"}}", "a", "  Alpha ");
+        Config c = Config.parse(named, Config.defaults());
+        assertEquals("Alpha", c.labels.get("a"));
+        assertEquals("Ex", c.labels.get("x"));
+
+        Config cleared = Config.parse(Config.withLabel(named, "a", " "), Config.defaults());
+        assertFalse(cleared.labels.containsKey("a"));
+        assertEquals("Ex", cleared.labels.get("x"));
+
+        String none = Config.withLabel("{\"labels\":{\"a\":\"Alpha\"}}", "a", null);
+        assertFalse(new JSONObject(none).has(Config.LABELS));
     }
 }

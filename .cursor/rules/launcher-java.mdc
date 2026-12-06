@@ -19,7 +19,11 @@ alwaysApply: false
 - Decode bitmaps off the main thread, on the class's single-thread executor. Downsample them to the screen with
   `inSampleSize`, decode as `RGB_565`, and catch `OutOfMemoryError`.
 - Make anything specific to one TV a `config.json` key read in `Config`, defaulting to the stock behaviour, and
-  add it to the key table in `docs/user-guide.md` and to `ConfigTest`. `Config` refuses files over 64 KB.
+  add it to `Config.KEYS`, the key table in `docs/user-guide.md` and `ConfigTest`. `Config` refuses files over 64 KB.
+- Give every new key a row in Home Settings: add it to a page in `HomeSettings` (rows are `SettingsItem`s, pages
+  `SettingsPage`s, both plain Java) and have `MainActivity.applyConfig()` put it into effect. `HomeSettingsTest`
+  fails for a key without a row. Settings are written on `HomeSettings.IO` through `Config.with`, which keeps the
+  other keys; never write `config.json` another way.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
   and its permissions. No `INTERNET` permission, services, alarms or polling.
 - Keep `minSdk` 26. Guard newer APIs with `Build.VERSION.SDK_INT` checks.

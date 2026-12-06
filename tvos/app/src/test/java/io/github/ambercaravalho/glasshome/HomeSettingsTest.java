@@ -1,0 +1,173 @@
+package io.github.ambercaravalho.glasshome;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class HomeSettingsTest {
+    private static final HomeSettings.Strings STRINGS = new HomeSettings.Strings() {
+        @Override
+        public String get(int res, Object... args) {
+            return res == R.string.hs_never ? "Never" : res + Arrays.toString(args);
+        }
+
+        @Override
+        public String plural(int res, int count) {
+            String unit = res == R.plurals.hs_days ? "d" : res == R.plurals.hs_hours ? "h" : "m";
+            return count + unit;
+        }
+    };
+
+    /** Records what the rows ask for. */
+    private static final class Recorder implements HomeSettings.Host {
+        final List<String> calls = new ArrayList<>();
+
+        @Override
+        public void set(String key, Object value) {
+            calls.add("set " + key + "=" + value);
+        }
+
+        @Override
+        public void setLabel(String pkg, String name) {
+            calls.add("label " + pkg + "=" + name);
+        }
+
+        @Override
+        public void setHidden(String pkg, boolean hidden) {
+            calls.add("hidden " + pkg + "=" + hidden);
+        }
+
+        @Override
+        public void resetAll() {
+            calls.add("reset");
+        }
+
+        @Override
+        public void startScreensaver() {
+            calls.add("screensaver");
+        }
+
+        @Override
+        public void back() {
+            calls.add("back");
+        }
+    }
+
+    private static HomeSettings settings(String json, Recorder host) {
+        Map<String, String> names = new LinkedHashMap<>();
+        names.put("com.example.alpha", "Alpha");
+        names.put("com.example.beta", "Beta");
+        Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
+        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden),
+                STRINGS, host);
+    }
+
+    private static SettingsItem item(SettingsPage page, String key) {
+        for (SettingsItem i : page.items) if (key.equals(i.key)) return i;
+        return null;
+    }
+
+    @Test
+    public void formatsMinutes() {
+        assertEquals("Never", HomeSettings.minutes(0, STRINGS));
+        assertEquals("1m", HomeSettings.minutes(1, STRINGS));
+        assertEquals("45m", HomeSettings.minutes(45, STRINGS));
+        assertEquals("1h", HomeSettings.minutes(60, STRINGS));
+        assertEquals("2h", HomeSettings.minutes(120, STRINGS));
+        assertEquals("90m", HomeSettings.minutes(90, STRINGS));
+        assertEquals("1d", HomeSettings.minutes(1440, STRINGS));
+    }
+
+    @Test
+    public void addsAHandEditedValueInOrder() {
+        assertArrayEquals(new int[] {0, 15, 30, 45}, HomeSettings.withCurrent(new int[] {0, 15, 30, 45}, 30));
+        assertArrayEquals(new int[] {0, 15, 20, 30}, HomeSettings.withCurrent(new int[] {0, 15, 30}, 20));
+        assertArrayEquals(new int[] {0, 15, 30, 120}, HomeSettings.withCurrent(new int[] {0, 15, 30}, 120));
+    }
+
+    @Test
+    public void everySettingHasARow() {
+        HomeSettings s = settings("{}", new Recorder());
+        Set<String> keys = new HashSet<>();
+        Set<String> seen = new HashSet<>();
+        Deque<String> todo = new ArrayDeque<>(Arrays.asList(HomeSettings.ROOT));
+        while (!todo.isEmpty()) {
+            String id = todo.pop();
+            if (!seen.add(id)) continue;
+            SettingsPage page = s.page(id);
+            assertNotNull("no page " + id, page);
+            for (SettingsItem i : page.items) {
+                if (i.key != null) keys.add(i.key);
+                if (i.target != null) todo.push(i.target);
+            }
+        }
+        for (String key : Config.KEYS) {
+            if (key.equals(Config.APPS_ORDER) || key.equals(Config.HIDDEN_APPS)) continue;
+            assertTrue("no row for " + key, keys.contains(key));
+        }
+        assertTrue(seen.contains(HomeSettings.APP + "com.example.alpha"));
+        assertTrue(seen.contains(HomeSettings.NAME + "com.example.beta"));
+    }
+
+    @Test
+    public void checksTheCurrentChoiceIncludingAHandEditedOne() {
+        SettingsPage page = settings("{\"grid_dim\":50}", new Recorder()).page(HomeSettings.CHOICE + Config.GRID_DIM);
+        int checked = 0;
+        String title = null;
+        for (SettingsItem i : page.items) {
+            if (i.checked) {
+                checked++;
+                title = i.title;
+            }
+        }
+        assertEquals(1, checked);
+        assertEquals(R.string.hs_percent + "[50]", title);
+        assertEquals(HomeSettings.GRID_DIMS.length + 1, page.items.size());
+    }
+
+    @Test
+    public void listsAnUnknownLiveTvApp() {
+        SettingsPage page = settings("{\"live_tv_package\":\"com.example.tuner\"}", new Recorder())
+                .page(HomeSettings.CHOICE + Config.LIVE_TV_PACKAGE);
+        SettingsItem last = page.items.get(page.items.size() - 1);
+        assertEquals("com.example.tuner", last.title);
+        assertTrue(last.checked);
+        assertEquals(4, page.items.size());
+    }
+
+    @Test
+    public void rowsCallTheHost() {
+        Recorder host = new Recorder();
+        HomeSettings s = settings("{\"inputs_pill\":true}", host);
+        item(s.page(HomeSettings.HOME_SCREEN), Config.INPUTS_PILL).action.run();
+        s.page(HomeSettings.CHOICE + Config.IDLE_SCREENSAVER_MINUTES).items.get(2).action.run();
+        item(s.page(HomeSettings.APP + "com.example.beta"), Config.HIDDEN_APPS).action.run();
+        s.page(HomeSettings.NAME + "com.example.alpha").field.save.accept(" Alpha ");
+        s.page(HomeSettings.NAME + "com.example.beta").field.save.accept("Bee");
+        assertEquals(Arrays.asList("set inputs_pill=false", "set idle_screensaver_minutes=3", "back",
+                "hidden com.example.beta=false", "label com.example.alpha=null", "back",
+                "label com.example.beta=Bee", "back"), host.calls);
+    }
+
+    @Test
+    public void aRemovedAppHasNoPage() {
+        HomeSettings s = settings("{}", new Recorder());
+        assertNull(s.page(HomeSettings.APP + "com.example.gone"));
+        assertNull(s.page(HomeSettings.NAME + "com.example.gone"));
+        assertNull(s.page("nonsense"));
+    }
+}

@@ -2,6 +2,20 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.1.0
+
+Home Settings: change glasshome's settings on the TV instead of editing `config.json`.
+
+### Added
+
+- **Home Settings**, full screen like Settings on an Apple TV and opened from Control Center. Its pages cover the Inputs button, the dimming behind the apps, how often the Top Shelf photo changes, when the screensaver starts and whether Back starts it, the Live TV app, and each app's name and whether it shows on Home. A change is in effect as soon as you go back to Home.
+- **Rename** in the app menu, which opens the app's page in Home Settings.
+- **Reset All Settings**, which puts every setting, name, hidden app and the app order back to the defaults. The pictures stay.
+
+### Notes
+
+- Home Settings saves its changes in the `config.json` on the TV, so pushing a theme with `tools/theme.sh` replaces them. Pictures still come only from a theme.
+
 ## v1.0.0
 
 The first release of glasshome, an Android TV and Google TV home screen in the style of Apple's tvOS 27.

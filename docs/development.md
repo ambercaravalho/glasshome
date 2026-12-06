@@ -30,7 +30,8 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 
 | Test | Covers |
 | --- | --- |
-| `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, and clamping numbers |
+| `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key or label while keeping the rest |
+| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when a theme set it by hand, what each row asks for, and how times read |
 | `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
 | `ThemeFilesTest` | The files `ThemeProvider` may write, shelf image names, captions and title text |
 | `GlassRecipeTest` | The glass mix: shares that add up, the layer alphas that reproduce them, materialising and adapting |

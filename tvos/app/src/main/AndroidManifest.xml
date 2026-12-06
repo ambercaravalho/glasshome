@@ -75,6 +75,15 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.Home" />
 
+        <!-- Home Settings, from Control Center and an app's Rename. It writes config.json; Home reads it back. -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustNothing|stateHidden"
+            android:theme="@style/Theme.Home" />
+
         <!-- tools/theme.sh writes config.json and the wallpapers through this where the shell can't reach
              Android/data. WRITE_SECURE_SETTINGS: the adb shell has it, ordinary apps don't. -->
         <provider

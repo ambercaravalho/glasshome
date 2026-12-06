@@ -64,6 +64,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private boolean editing;
     /** The position of the app being moved, or -1. */
     private int moving = -1;
+    /** Home Settings was opened, so the settings are read again when Home comes back. */
+    private boolean settingsOpened;
 
     private final BroadcastReceiver packages = new BroadcastReceiver() {
         @Override
@@ -136,7 +138,54 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        if (settingsOpened) {
+            settingsOpened = false;
+            applyConfig();
+        }
         armIdle();
+    }
+
+    /**
+     * Reads the settings again and puts every one of them into effect, for Home Settings' changes. Read on the
+     * settings' own writer thread, so a change still being saved is in what it reads.
+     */
+    private void applyConfig() {
+        HomeSettings.IO.execute(() -> {
+            Config c = Config.load(this);
+            main.post(() -> {
+                if (!isDestroyed()) applyConfig(c);
+            });
+        });
+    }
+
+    private void applyConfig(Config c) {
+        cfg = c;
+        boolean onInputs = inputsPill.isFocused();
+        inputsPill.setVisibility(cfg.inputsPill ? View.VISIBLE : View.GONE);
+        if (onInputs && !cfg.inputsPill) timePill.requestFocus();
+        lowerBackdrop.setColorFilter(Color.argb(gridDim(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
+        syncLowerBackdrop();
+        shelf.reload(cfg);
+        reloadApps();
+        armIdle();
+    }
+
+    @Override
+    public void openHomeSettings() {
+        openHomeSettings(null);
+    }
+
+    /** Opens Home Settings, on {@code pkg}'s page when it is not null. */
+    void openHomeSettings(String pkg) {
+        Intent i = new Intent(this, SettingsActivity.class);
+        if (pkg != null) i.putExtra(SettingsActivity.EXTRA_APP, pkg);
+        try {
+            startActivity(i);
+            if (Motion.on()) overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            settingsOpened = true;
+        } catch (RuntimeException e) {
+            toast(R.string.not_available);
+        }
     }
 
     @Override
@@ -525,6 +574,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             Apps.setHidden(this, app.pkg, true);
             reloadApps();
         }));
+        rows.add(new GlassMenu.Row(R.drawable.ic_rename, getString(R.string.rename), false,
+                () -> openHomeSettings(app.pkg)));
         rows.add(new GlassMenu.Row(R.drawable.ic_settings, getString(R.string.app_info), false,
                 () -> SystemIntents.open(this, SystemIntents.appInfo(app.pkg))));
         captureOverlay(0);

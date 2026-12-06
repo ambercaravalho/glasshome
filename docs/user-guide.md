@@ -1,10 +1,11 @@
 # User guide
 
-What each part of glasshome does, which remote buttons drive it, and how to change its settings and pictures with a theme.
+What each part of glasshome does, which remote buttons drive it, how to change its settings on the TV, and how to change its pictures with a theme.
 
 - [The remote](#the-remote)
 - [Home](#home)
 - [Control Center](#control-center)
+- [Home Settings](#home-settings)
 - [Arranging apps](#arranging-apps)
 - [Screensaver](#screensaver)
 - [Themes](#themes)
@@ -44,11 +45,33 @@ Select the time in the status pill to open Control Center, which grows out of it
 | **Picture** | The TV's picture settings. |
 | **Screensaver** | Starts the screensaver now. |
 | **Settings** | The TV's settings. |
+| **Home Settings** | glasshome's own settings; see [Home Settings](#home-settings). |
 | **Edit Home Screen** | Select an app, then choose Move or Hide. Back leaves editing. |
 | **Hidden Apps** | The apps hidden from Home; select one to show it again. |
 
 > [!NOTE]
 > The Wi-Fi network's name needs the location permission on Android 10 and newer, which the install script grants. glasshome uses it for nothing else.
+
+## Home Settings
+
+Open **Home Settings** in Control Center. It fills the screen like the Settings app on an Apple TV: the page's picture and a description of the focused row on the left, the rows on the right. OK opens a row, and Back returns to the page before, then to Home. A change is saved at once, and Home shows it when you go back.
+
+| Page | Row | Key it changes |
+| --- | --- | --- |
+| **Home Screen** | Inputs Button | `inputs_pill` |
+| | Dim Behind Apps | `grid_dim` |
+| | Change Photo | `shelf_rotation_minutes` |
+| **Screensaver** | Start After | `idle_screensaver_minutes` |
+| | Back Starts Screensaver | `back_opens_screensaver` |
+| | Start Screensaver Now | none |
+| **Inputs** | Live TV App | `live_tv_package` |
+| **Apps** | an app's Name | `labels` |
+| | an app's Show on Home | the hidden list |
+| **Reset All Settings** | Reset | everything |
+
+- **Choices.** A value set in a theme that isn't one of a row's choices is listed among them, checked.
+- **Name.** Type a new name and choose Done. Leave the box empty, or choose Use, to go back to the app's own name.
+- **Reset All Settings** asks first. It removes `config.json`, the app order and the apps hidden on the TV, so every setting goes back to its default. The pictures stay.
 
 ## Arranging apps
 
@@ -56,6 +79,7 @@ Hold OK, or press Menu, on an app:
 
 - **Move:** the app jiggles; the arrows carry it, and OK or Back puts it down.
 - **Hide from Home:** the app goes to **Hidden Apps** in Control Center.
+- **Rename:** opens the app's page in Home Settings, where you can change its name or show it again.
 - **App Info:** the TV's page for the app.
 
 An order you set on the TV overrides `apps_order` until the theme's list changes. Hiding and showing apps on the TV updates the hidden list.
@@ -66,7 +90,7 @@ The landscape photos with a slow pan and zoom and a long cross-fade, with the pl
 
 ## Themes
 
-A theme is a folder with a `config.json` and, optionally, a `wallpapers/` folder. Keep yours in `work/`, which git ignores, and push it from the repository root:
+A theme is a folder with a `config.json` and, optionally, a `wallpapers/` folder. You need one for pictures; settings can be changed on the TV in [Home Settings](#home-settings) instead. Keep yours in `work/`, which git ignores, and push it from the repository root:
 
 ```sh
 TV_HOST=<tv ip> tools/theme.sh work/mytheme     # push a theme folder and restart Home
@@ -75,9 +99,12 @@ TV_HOST=<tv ip> tools/theme.sh --reset          # back to the built-in defaults
 
 `theme.sh` checks the folder before it sends anything and says what it refused. A theme lives in glasshome's own folder on the TV, so uninstalling glasshome removes it; push it again after a reinstall.
 
+> [!IMPORTANT]
+> Home Settings saves its changes in the `config.json` on the TV. Pushing a theme replaces that file, and `--reset` removes it, so settings changed on the TV since are lost. Copy them into the theme's `config.json` before you push it; a theme's `config.json` can be just `{}`.
+
 ### config.json keys
 
-`config.json` must be a JSON object of 64 KB or less. Every key is optional:
+`config.json` must be a JSON object of 64 KB or less. Every key is optional, and every one but `apps_order` and `hidden_apps` has a row in [Home Settings](#home-settings):
 
 | Key | Default | What it changes |
 | --- | --- | --- |
@@ -122,7 +149,7 @@ File names use only letters, digits, `.`, `_` and `-`; `theme.sh` refuses anythi
 ## Known limitations
 
 - **Top Shelf images come only from your theme.** glasshome has no network access, so it can't fetch artwork, and it doesn't show apps' own content rows or recommendations. An app without a `shelf-<package>.jpg` gets a landscape.
-- **Settings come from `config.json`.** Apart from moving and hiding apps, there is no settings screen on the TV; change the rest with `theme.sh`.
+- **Pictures come only from a theme.** Home Settings changes every setting on the TV, but key images, title art and landscapes are pushed with `theme.sh`.
 - **No search or voice.** Use the TV's own assistant button or app.
 - **English only.**
 - **The defaults suit one TV.** `hidden_apps` and `live_tv_package` default to packages on the TV glasshome was made on; set them for yours.

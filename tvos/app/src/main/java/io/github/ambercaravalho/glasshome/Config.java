@@ -1,12 +1,15 @@
 package io.github.ambercaravalho.glasshome;
 
 import android.content.Context;
+import android.util.AtomicFile;
 import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -20,11 +23,21 @@ import java.util.Map;
 /**
  * Home's settings: the defaults below, overlaid by {@code config.json} in the app's external files folder
  * ({@code /sdcard/Android/data/io.github.ambercaravalho.glasshome/files/}), which {@code tools/theme.sh} pushes along with the
- * wallpapers. Every key is optional; a missing or badly typed one keeps its default.
+ * wallpapers and Home Settings edits a key at a time. Every key is optional; a missing or badly typed one keeps its
+ * default.
  */
 final class Config {
     private static final String TAG = "Home.Config";
     static final String FILE_NAME = "config.json";
+    static final String APPS_ORDER = "apps_order", HIDDEN_APPS = "hidden_apps", LABELS = "labels",
+            LIVE_TV_PACKAGE = "live_tv_package", SHELF_ROTATION_MINUTES = "shelf_rotation_minutes",
+            IDLE_SCREENSAVER_MINUTES = "idle_screensaver_minutes", BACK_OPENS_SCREENSAVER = "back_opens_screensaver",
+            GRID_DIM = "grid_dim", INPUTS_PILL = "inputs_pill";
+    /** Every key {@link #parse} reads. */
+    static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
+            LIVE_TV_PACKAGE, SHELF_ROTATION_MINUTES, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM,
+            INPUTS_PILL));
+    static final int MAX_SHELF_ROTATION = 24 * 60, MAX_IDLE = 120, MAX_GRID_DIM = 90;
     private static final long MAX_BYTES = 64 * 1024;
 
     /** Packages first in this order (the top row); the rest follow alphabetically. */
@@ -97,15 +110,91 @@ final class Config {
             return d;
         }
         return new Config(
-                strings(json, "apps_order", d.appsOrder),
-                strings(json, "hidden_apps", d.hiddenApps),
-                map(json, "labels", d.labels),
-                json.optString("live_tv_package", d.liveTvPackage),
-                clamp(json.optInt("shelf_rotation_minutes", d.shelfRotationMinutes), 0, 24 * 60),
-                clamp(json.optInt("idle_screensaver_minutes", d.idleScreensaverMinutes), 0, 120),
-                json.optBoolean("back_opens_screensaver", d.backOpensScreensaver),
-                clamp(json.optInt("grid_dim", d.gridDim), 0, 90),
-                json.optBoolean("inputs_pill", d.inputsPill));
+                strings(json, APPS_ORDER, d.appsOrder),
+                strings(json, HIDDEN_APPS, d.hiddenApps),
+                map(json, LABELS, d.labels),
+                json.optString(LIVE_TV_PACKAGE, d.liveTvPackage),
+                clamp(json.optInt(SHELF_ROTATION_MINUTES, d.shelfRotationMinutes), 0, MAX_SHELF_ROTATION),
+                clamp(json.optInt(IDLE_SCREENSAVER_MINUTES, d.idleScreensaverMinutes), 0, MAX_IDLE),
+                json.optBoolean(BACK_OPENS_SCREENSAVER, d.backOpensScreensaver),
+                clamp(json.optInt(GRID_DIM, d.gridDim), 0, MAX_GRID_DIM),
+                json.optBoolean(INPUTS_PILL, d.inputsPill));
+    }
+
+    // ---- writing, for Home Settings -------------------------------------------------------------
+
+    /** {@code json} with {@code key} set to {@code value} and every other key kept; not JSON starts from {}. */
+    static String with(String json, String key, Object value) {
+        JSONObject o = object(json);
+        try {
+            o.put(key, value);
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    /** {@code json} with {@code pkg} shown as {@code name}, or under its own name again when the name is blank. */
+    static String withLabel(String json, String pkg, String name) {
+        JSONObject o = object(json);
+        try {
+            JSONObject labels = o.optJSONObject(LABELS);
+            if (labels == null) labels = new JSONObject();
+            String n = name == null ? "" : name.trim();
+            if (n.isEmpty()) labels.remove(pkg);
+            else labels.put(pkg, n);
+            if (labels.length() == 0) o.remove(LABELS);
+            else o.put(LABELS, labels);
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    private static JSONObject object(String json) {
+        try {
+            return new JSONObject(json == null || json.trim().isEmpty() ? "{}" : json);
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    /** The text of config.json, or "" when there is none or {@link #load} would ignore it. Off the main thread. */
+    static String read(Context ctx) {
+        File dir = dir(ctx);
+        File file = dir == null ? null : new File(dir, FILE_NAME);
+        if (file == null || !file.isFile() || file.length() > MAX_BYTES) return "";
+        try {
+            return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            Log.w(TAG, "cannot read config.json: " + e);
+            return "";
+        }
+    }
+
+    /** Replaces config.json atomically. False (and a log line) when it is too large or the write failed. */
+    static boolean save(Context ctx, String json) {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        File dir = dir(ctx);
+        if (dir == null || bytes.length > MAX_BYTES) return false;
+        AtomicFile af = new AtomicFile(new File(dir, FILE_NAME));
+        FileOutputStream out = null;
+        try {
+            out = af.startWrite();
+            out.write(bytes);
+            af.finishWrite(out);
+            return true;
+        } catch (IOException e) {
+            Log.w(TAG, "cannot write config.json: " + e);
+            if (out != null) af.failWrite(out);
+            return false;
+        }
+    }
+
+    /** Removes config.json, which puts every setting back to its default. */
+    static void delete(Context ctx) {
+        File dir = dir(ctx);
+        if (dir != null) new AtomicFile(new File(dir, FILE_NAME)).delete();
     }
 
     private static List<String> strings(JSONObject json, String key, List<String> fallback) {

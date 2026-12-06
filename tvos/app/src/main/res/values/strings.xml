@@ -21,4 +21,59 @@
     <string name="app_info">App Info</string>
     <string name="moving_hint">Use the arrows to move %1$s, then press OK</string>
     <string name="edit_hint">Select an app and choose Move or Hide</string>
+    <string name="rename">Rename</string>
+
+    <string name="home_settings">Home Settings</string>
+    <string name="hs_root_about">How Home looks and behaves. Photos and the Top Shelf pictures come from theme.sh.</string>
+    <string name="hs_home_screen">Home Screen</string>
+    <string name="hs_home_screen_about">The Inputs button, the dimming behind the apps and the Top Shelf photo.</string>
+    <string name="hs_screensaver_about">When the screensaver starts, and what starts it.</string>
+    <string name="hs_inputs_about">The app that Live TV, HDMI and the tuner open in.</string>
+    <string name="hs_apps">Apps</string>
+    <string name="hs_apps_about">Rename an app, or choose whether it shows on Home.</string>
+    <string name="hs_no_apps">No apps found</string>
+    <string name="hs_reset">Reset All Settings</string>
+    <string name="hs_reset_about">Put every setting, name, hidden app and the app order back as they were.</string>
+    <string name="hs_reset_warning">Every setting, name and hidden app, and the order of the apps, go back to the defaults. Photos stay.</string>
+    <string name="hs_reset_confirm">Reset</string>
+    <string name="hs_cancel">Cancel</string>
+    <string name="hs_inputs_pill">Inputs Button</string>
+    <string name="hs_inputs_pill_about">An Inputs button beside the time at the top of Home. Control Center has Inputs either way.</string>
+    <string name="hs_grid_dim">Dim Behind Apps</string>
+    <string name="hs_grid_dim_about">How much darker the picture is behind the rows of apps below the top row.</string>
+    <string name="hs_shelf_rotation">Change Photo</string>
+    <string name="hs_shelf_rotation_about">How often the Top Shelf photo changes when the focused app has no picture of its own.</string>
+    <string name="hs_idle">Start After</string>
+    <string name="hs_idle_about">How long Home waits with nothing pressed before the screensaver starts.</string>
+    <string name="hs_back_screensaver">Back Starts Screensaver</string>
+    <string name="hs_back_screensaver_about">Pressing Back on the top row of Home starts the screensaver.</string>
+    <string name="hs_start_screensaver">Start Screensaver Now</string>
+    <string name="hs_start_screensaver_about">Shows the landscape photos now.</string>
+    <string name="hs_no_screensaver">No landscape photos yet. Add them with theme.sh.</string>
+    <string name="hs_live_tv_app">Live TV App</string>
+    <string name="hs_live_tv_app_about">The app Live TV opens, and the one HDMI and the tuner open through. None leaves Live TV out of Inputs.</string>
+    <string name="hs_none">None</string>
+    <string name="hs_hidden">Hidden</string>
+    <string name="hs_name">Name</string>
+    <string name="hs_name_about">The name shown under the app on Home. Leave it empty to use the app\'s own name.</string>
+    <string name="hs_use_own_name">Use \u201C%1$s\u201D</string>
+    <string name="hs_show_about">Hidden apps stay installed. They are listed here and in Control Center\'s Hidden Apps.</string>
+    <string name="hs_done">Done</string>
+    <string name="hs_save_failed">Could not save the setting</string>
+    <string name="hs_on">On</string>
+    <string name="hs_off">Off</string>
+    <string name="hs_never">Never</string>
+    <string name="hs_percent">%1$d%%</string>
+    <plurals name="hs_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="hs_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="hs_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>

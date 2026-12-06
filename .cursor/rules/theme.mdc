@@ -34,4 +34,8 @@ In `wallpapers/`:
 - `captions.txt` has one line per picture, `file<TAB>Place - credit`.
 - File names use only letters, digits, `.`, `_` and `-`; `b64push.py` refuses anything else.
 
-Keep the keys table in `docs/user-guide.md` ("config.json keys") in step with `Config.java` when a key changes.
+Home Settings on the TV changes every key but `apps_order` and `hidden_apps`, and writes the same `config.json`, so
+pushing a theme replaces what was changed on the TV. Pictures come only from a theme.
+
+Keep the keys table in `docs/user-guide.md` ("config.json keys") in step with `Config.java` when a key changes, and
+the table of rows under "Home Settings" in step with `HomeSettings.java`.

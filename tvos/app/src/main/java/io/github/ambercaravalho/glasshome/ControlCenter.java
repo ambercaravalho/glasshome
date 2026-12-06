@@ -29,6 +29,7 @@ final class ControlCenter {
         void startScreensaver();
         void editHome();
         void showHiddenApps(View anchor);
+        void openHomeSettings();
     }
 
     private final FocusTrap overlay;
@@ -116,6 +117,10 @@ final class ControlCenter {
         cc.wideRow(ctx, m, R.drawable.ic_settings, ctx.getString(R.string.tv_settings), v -> {
             cc.dismiss(false);
             SystemIntents.open(ctx, SystemIntents.settings(ctx));
+        });
+        cc.wideRow(ctx, m, R.drawable.ic_sliders, ctx.getString(R.string.home_settings), v -> {
+            cc.dismiss(false);
+            host.openHomeSettings();
         });
         cc.wideRow(ctx, m, R.drawable.ic_apps, ctx.getString(R.string.edit_home), v -> {
             cc.dismiss(true);
