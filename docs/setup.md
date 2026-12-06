@@ -8,7 +8,6 @@ How to put glasshome on a TV, keep it up to date, and get out of trouble if the 
 - [3. Install](#3-install)
 - [Script variables](#script-variables)
 - [Updating](#updating)
-- [Switching to release builds](#switching-to-release-builds)
 - [Coming from com.gathin.tvhome](#coming-from-comgathintvhome)
 - [Going back to the stock launcher](#going-back-to-the-stock-launcher)
 - [Troubleshooting](#troubleshooting)
@@ -56,9 +55,6 @@ TV_HOST=<tv ip> tvos/build-and-install.sh
 
 Press Home on the remote to see it. To make it yours, push a theme as the [user guide](user-guide.md#themes) explains.
 
-> [!IMPORTANT]
-> Release APKs are signed with the glasshome release key, and builds from source with your computer's debug key. Android only updates an app with an APK signed by the same key, so pick one route and stay on it, or see [Switching to release builds](#switching-to-release-builds).
-
 ## Script variables
 
 | Variable | What it does |
@@ -75,9 +71,11 @@ The script recognises these stock launchers: `com.google.android.tvlauncher`, `c
 
 Run the same command again with the new APK, or with a fresh checkout when you build from source. When glasshome is already Home, the script installs over it and disables nothing. Your theme stays.
 
-## Switching to release builds
+## Coming from com.gathin.tvhome
 
-Use this once to go from a build from source, or the debug-signed v1.0.0 APK published before 6 December 2026, to the release APKs, or the other way round. It removes glasshome and installs it again, so your theme has to be pushed again afterwards.
+That is this launcher's package from before the rename. If it is Home, the script installs glasshome beside it and disables nothing. Once glasshome is Home, uninstall `com.gathin.tvhome` from the TV's app settings and push your theme again, since it lived in the old package's folder.
+
+## Going back to the stock launcher
 
 > [!WARNING]
 > Don't uninstall glasshome while the stock launcher is disabled: the TV would be left with no Home. Bring the stock launcher back first.
@@ -92,16 +90,6 @@ Use this once to go from a build from source, or the debug-signed v1.0.0 APK pub
    ```
 3. Press Home on the remote. If the TV asks which app to use, choose the stock launcher and **Always**.
 4. On the TV, uninstall glasshome from the app settings (**Settings → Apps**, then glasshome and **Uninstall**).
-5. Install the other build as in [Install](#3-install), for example with `APK=`.
-6. Push your theme again with `tools/theme.sh` (keep it in `work/`, which git ignores).
-
-## Coming from com.gathin.tvhome
-
-That is this launcher's package from before the rename. If it is Home, the script installs glasshome beside it and disables nothing. Once glasshome is Home, uninstall `com.gathin.tvhome` from the TV's app settings and push your theme again, since it lived in the old package's folder.
-
-## Going back to the stock launcher
-
-Follow steps 1 to 4 of [Switching to release builds](#switching-to-release-builds) and stop there.
 
 ## Troubleshooting
 
@@ -151,7 +139,7 @@ The TV runs an Android version older than 8.0, which glasshome doesn't support. 
 <details>
 <summary><strong>INSTALL_FAILED_UPDATE_INCOMPATIBLE: "the TV has a glasshome signed with a different key"</strong></summary>
 
-The TV has a release build and you're installing a build from source, or the other way round. The stock launcher was left untouched. Follow [Switching to release builds](#switching-to-release-builds).
+Release APKs are signed with the glasshome release key and builds from source with your computer's debug key, and Android only updates an app with an APK signed by the same key. The stock launcher was left untouched. Install the same kind of build the TV already has, or [go back to the stock launcher](#going-back-to-the-stock-launcher), install again, and push your theme again.
 
 </details>
 

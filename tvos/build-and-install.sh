@@ -146,7 +146,8 @@ case "$OUT" in
     # Release APKs carry the glasshome release key and local builds the build machine's debug key, and
     # Android only updates an app with an APK signed by the same key.
     echo "ERROR: the TV has a glasshome signed with a different key (INSTALL_FAILED_UPDATE_INCOMPATIBLE), so this APK cannot update it." >&2
-    echo "The stock launcher was left untouched. To change over, follow \"Switching to release builds\" in docs/setup.md." >&2
+    echo "The stock launcher was left untouched. Install the same kind of build the TV has (a release or a build from source), or see" >&2
+    echo "\"Going back to the stock launcher\" in docs/setup.md before uninstalling it." >&2
     exit 1 ;;
   *) echo "ERROR: pm install failed; the stock launcher was left untouched." >&2; exit 1 ;;
 esac

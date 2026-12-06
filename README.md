@@ -61,7 +61,7 @@ For what glasshome doesn't do, see [Known limitations](docs/user-guide.md#known-
 
 | Guide | Covers |
 | --- | --- |
-| [Setup](docs/setup.md) | Installing, updating, switching to release builds, and troubleshooting |
+| [Setup](docs/setup.md) | Installing, updating, going back to the stock launcher, and troubleshooting |
 | [User guide](docs/user-guide.md) | The remote, every part of Home, and themes: `config.json` keys and pictures |
 | [Architecture](docs/architecture.md) | How the launcher's classes, the glass and the theme files fit together |
 | [Development](docs/development.md) | Building, testing, and releasing |

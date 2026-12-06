@@ -16,10 +16,10 @@ alwaysApply: false
 - Describe what the code actually does. Anything the launcher doesn't do belongs in `docs/user-guide.md` "Known
   limitations", not in feature lists.
 - Where things live: `README.md` (pitch, quickstart, features, docs index), `docs/setup.md` (install, update,
-  switching signing keys, troubleshooting), `docs/user-guide.md` (remote, Home, Control Center, themes and the
+  going back to the stock launcher, troubleshooting), `docs/user-guide.md` (remote, Home, Control Center, themes and the
   `config.json` keys table), `docs/architecture.md` (classes, glass, theme path), `docs/development.md` (build, test,
   release, release key).
-- Keep the anchors other files link to: `docs/setup.md#switching-to-release-builds` (from `release.yml` and
+- Keep the headings other files point to: "Going back to the stock launcher" in `docs/setup.md` (named by
   `build-and-install.sh`) and `docs/user-guide.md#known-limitations` and `#configjson-keys`.
 - The README's screenshot table stays commented out until its images exist in `docs/images/`. Screenshots must not
   show a Wi-Fi name, account avatar or any other identifier.
