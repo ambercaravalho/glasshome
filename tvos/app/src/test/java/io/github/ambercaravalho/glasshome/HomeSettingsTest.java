@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class HomeSettingsTest {
-    private static final HomeSettings.Strings STRINGS = new HomeSettings.Strings() {
+    static final HomeSettings.Strings STRINGS = new HomeSettings.Strings() {
         @Override
         public String get(int res, Object... args) {
             return res == R.string.hs_never ? "Never" : res + Arrays.toString(args);
@@ -42,7 +42,7 @@ public class HomeSettingsTest {
     };
 
     /** Records what the rows ask for. */
-    private static final class Recorder implements HomeSettings.Host {
+    static final class Recorder implements HomeSettings.Host {
         final List<String> calls = new ArrayList<>();
 
         @Override
@@ -83,6 +83,16 @@ public class HomeSettingsTest {
         @Override
         public void findProviders() {
             calls.add("providers");
+        }
+
+        @Override
+        public void requestLocation() {
+            calls.add("location");
+        }
+
+        @Override
+        public void finishSetup() {
+            calls.add("finish");
         }
 
         @Override
@@ -395,6 +405,15 @@ public class HomeSettingsTest {
                 .page(HomeSettings.SIGN_IN + StremioConnector.ID);
         assertEquals(R.string.hs_sign_in_expired + "[]", expired.description);
         assertNull(expired.picture);
+    }
+
+    @Test
+    public void setUpAgainSitsAboveReset() {
+        List<SettingsItem> root = settings("{}", new Recorder()).page(HomeSettings.ROOT).items;
+        SettingsItem again = root.get(root.size() - 2);
+        assertEquals(R.string.st_set_up_again + "[]", again.title);
+        assertEquals(Setup.WELCOME, again.target);
+        assertEquals(HomeSettings.RESET, root.get(root.size() - 1).target);
     }
 
     @Test

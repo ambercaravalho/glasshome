@@ -2,6 +2,7 @@
 
 What each part of glasshome does, which remote buttons drive it, how to change its settings on the TV, and where the screensaver's photos come from.
 
+- [Setup](#setup)
 - [The remote](#the-remote)
 - [Home](#home)
 - [Control Center](#control-center)
@@ -21,6 +22,23 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 - [Performance](#performance)
 - [Accessibility](#accessibility)
 - [Known limitations](#known-limitations)
+
+## Setup
+
+The first time glasshome starts on a TV, Home opens a short setup over it, in the same full-screen style as Home Settings. Each page ends in **Continue**, Back returns to the page before, and a page that doesn't apply to this TV is left out. Every row on it is a Home Settings row, so it saves at once.
+
+| Page | What you choose |
+| --- | --- |
+| **Welcome** | **Set Up**, or **Not Now** to keep the defaults. |
+| **Top Shelf** | A switch for each app on Home that has a [Top Shelf connector](#home), and, for the ones switched on, the Stremio Account, ListenBrainz Username, and YouTube Channels, Topics and Show Trending. Only when such an app is installed. |
+| **Live TV** | The Live TV App (glasshome picks the TV's own when the one set isn't installed), its Top Shelf, and once that's on, Channel Access, ZIP or Postal Code and TV Provider. Only when the TV has a Live TV app. |
+| **Permissions** | **Wi-Fi Name**, the location permission Control Center needs to show the network's name (on Android 12 and newer, OK opens glasshome's page in the TV's Settings to allow it), and **Install Updates**, the TV's Install unknown apps switch for Software Update. Only the ones not allowed yet; the install script usually allows both. |
+| **Screensaver** | Photo Source, Categories, an access key when the source needs one, and Start After. |
+| **Performance** | The preset, with what Automatic picked for this TV. |
+| **Software Update** | Automatic Updates. |
+| **You're All Set** | **Done** goes to Home. |
+
+Once it is done, or you choose Not Now, it doesn't open by itself again. A glasshome updated from an older version skips it. **Set Up Again** in Home Settings runs it once more and ends back in Home Settings.
 
 ## The remote
 
@@ -58,7 +76,7 @@ Select the time in the status pill to open Control Center, which grows out of it
 | **Edit Home Screen** | Select an app, then choose Move or Hide. Back leaves editing. |
 
 > [!NOTE]
-> The Wi-Fi network's name needs the location permission on Android 10 and newer, which the install script grants. glasshome uses it for nothing else.
+> The Wi-Fi network's name needs the location permission on Android 10 and newer, which the install script grants, or the setup's Wi-Fi Name row asks for. glasshome uses it for nothing else.
 
 ## Home Settings
 
@@ -90,6 +108,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | **About** | Version, glasshome on GitHub, Licences | none |
 | | Software Update: Download and Install, Check Now | none |
 | | Software Update: Automatic Updates | `check_updates` |
+| **Set Up Again** | the [setup](#setup)'s pages | the keys of their rows |
 | **Reset All Settings** | Reset | everything |
 
 - **Choices.** A saved value that isn't one of a row's choices, such as one from an older version, is listed among them, checked.

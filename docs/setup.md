@@ -44,7 +44,7 @@ Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.s
 **From a release (recommended).** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest), check it against the SHA-256 in the release notes if you like, then run:
 
 ```sh
-APK=~/Downloads/glasshome-1.8.1.apk TV_HOST=<tv ip> tvos/build-and-install.sh
+APK=~/Downloads/glasshome-1.9.0.apk TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 **From source.** With JDK 17 and the Android SDK installed:
@@ -53,7 +53,7 @@ APK=~/Downloads/glasshome-1.8.1.apk TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
-Press Home on the remote to see it. To make it yours, open Control Center from the time at the top right and choose **Home Settings**; the [user guide](user-guide.md#home-settings) explains every row, including the screensaver's photo sources.
+Press Home on the remote to see it. On a first install, Home opens a short [setup](user-guide.md#setup): the Top Shelf for the apps you have, Live TV, any permission still missing, the screensaver, performance and updates. To change anything later, open Control Center from the time at the top right and choose **Home Settings**; the [user guide](user-guide.md#home-settings) explains every row, including the screensaver's photo sources, and **Set Up Again** runs the setup once more.
 
 ## Script variables
 

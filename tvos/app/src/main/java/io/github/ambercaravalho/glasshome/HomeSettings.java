@@ -66,6 +66,12 @@ final class HomeSettings {
         /** Looks up the TV providers for the Live TV postal code again. */
         void findProviders();
 
+        /** Asks Android to let glasshome see the Wi-Fi name, or opens its page in Settings once it won't ask. */
+        void requestLocation();
+
+        /** Ends the first-run setup, which then doesn't open by itself again. */
+        void finishSetup();
+
         /** Keeps the access key for photo source {@code sourceId}, or forgets it when null or blank. */
         void setKey(String sourceId, String key);
 
@@ -223,6 +229,8 @@ final class HomeSettings {
         final SignIn signIn;
         final UpdateState update;
         final LiveTvState liveTv;
+        /** Whether glasshome may see the Wi-Fi name, for Control Center. */
+        final LiveTvState.Access location;
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
             this(cfg, names, hidden, keyed, Performance.Device.CAPABLE);
@@ -244,6 +252,12 @@ final class HomeSettings {
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
               Map<String, String> accounts, SignIn signIn, UpdateState update, LiveTvState liveTv) {
+            this(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, LiveTvState.Access.ASK);
+        }
+
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
+              Map<String, String> accounts, SignIn signIn, UpdateState update, LiveTvState liveTv,
+              LiveTvState.Access location) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
@@ -253,18 +267,23 @@ final class HomeSettings {
             this.signIn = signIn;
             this.update = update;
             this.liveTv = liveTv;
+            this.location = location;
         }
 
         State withSignIn(SignIn signIn) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
         }
 
         State withUpdate(UpdateState update) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
         }
 
         State withLiveTv(LiveTvState liveTv) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
+        }
+
+        State withLocation(LiveTvState.Access location) {
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -305,6 +324,7 @@ final class HomeSettings {
             case LT_PROVIDER: return liveTvProvider();
             default: break;
         }
+        if (Setup.isSetup(id)) return new Setup(s, str, host, this).page(id);
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
         if (id.startsWith(KEY)) return key(id.substring(KEY.length()));
         if (id.startsWith(APP)) return app(id.substring(APP.length()));
@@ -328,6 +348,8 @@ final class HomeSettings {
         items.add(SettingsItem.link(str.get(R.string.hs_about),
                 s.update.available() ? str.get(R.string.hs_update_available) : null, ABOUT,
                 str.get(R.string.hs_about_about)));
+        items.add(SettingsItem.link(str.get(R.string.st_set_up_again), null, Setup.WELCOME,
+                str.get(R.string.st_set_up_again_about)));
         items.add(SettingsItem.link(str.get(R.string.hs_reset), null, RESET, str.get(R.string.hs_reset_about)));
         return new SettingsPage(ROOT, str.get(R.string.home_settings), R.drawable.ic_sliders,
                 str.get(R.string.hs_root_about), items);
@@ -343,9 +365,19 @@ final class HomeSettings {
     }
 
     private SettingsPage screensaver() {
+        List<SettingsItem> items = new ArrayList<>();
+        screensaverRows(items);
+        items.add(toggle(Config.BACK_OPENS_SCREENSAVER, R.string.hs_back_screensaver, s.cfg.backOpensScreensaver,
+                R.string.hs_back_screensaver_about));
+        items.add(SettingsItem.action(str.get(R.string.hs_start_screensaver), str.get(R.string.hs_start_screensaver_about),
+                host::startScreensaver));
+        return new SettingsPage(SCREENSAVER, str.get(R.string.screensaver), R.drawable.ic_screensaver, null, items);
+    }
+
+    /** The screensaver's photo source, its categories, its access key when it needs one, and when it starts. */
+    void screensaverRows(List<SettingsItem> items) {
         Config c = s.cfg;
         PhotoSource source = PhotoSources.of(c);
-        List<SettingsItem> items = new ArrayList<>();
         items.add(SettingsItem.choice(Config.SCREENSAVER_SOURCE, str.get(R.string.hs_photo_source), source.label(),
                 CHOICE + Config.SCREENSAVER_SOURCE, str.get(R.string.hs_photo_source_about)));
         items.add(SettingsItem.choice(Config.SCREENSAVER_CATEGORIES, str.get(R.string.hs_categories),
@@ -359,24 +391,25 @@ final class HomeSettings {
         items.add(SettingsItem.choice(Config.IDLE_SCREENSAVER_MINUTES, str.get(R.string.hs_idle),
                 minutes(c.idleScreensaverMinutes, str), CHOICE + Config.IDLE_SCREENSAVER_MINUTES,
                 str.get(R.string.hs_idle_about)));
-        items.add(toggle(Config.BACK_OPENS_SCREENSAVER, R.string.hs_back_screensaver, c.backOpensScreensaver,
-                R.string.hs_back_screensaver_about));
-        items.add(SettingsItem.action(str.get(R.string.hs_start_screensaver), str.get(R.string.hs_start_screensaver_about),
-                host::startScreensaver));
-        return new SettingsPage(SCREENSAVER, str.get(R.string.screensaver), R.drawable.ic_screensaver, null, items);
     }
 
     private SettingsPage performance() {
         Performance.Flags f = Performance.resolve(s.cfg, s.device);
         List<SettingsItem> items = new ArrayList<>();
-        items.add(SettingsItem.choice(Config.PERFORMANCE, str.get(R.string.hs_preset), presetValue(f),
-                CHOICE + Config.PERFORMANCE, str.get(R.string.hs_preset_about)));
+        items.add(presetRow());
         items.add(toggle(Config.ANIMATIONS, R.string.hs_animations, f.animations, R.string.hs_animations_about));
         items.add(toggle(Config.GLASS_EFFECTS, R.string.hs_glass_effects, f.glass, R.string.hs_glass_effects_about));
         items.add(toggle(Config.SCREENSAVER_MOTION, R.string.hs_screensaver_motion, f.screensaverMotion,
                 R.string.hs_screensaver_motion_about));
         return new SettingsPage(PERFORMANCE, str.get(R.string.hs_performance), R.drawable.ic_performance,
                 str.get(R.string.hs_performance_page_about), items);
+    }
+
+    /** The performance preset, which opens its choices. */
+    SettingsItem presetRow() {
+        return SettingsItem.choice(Config.PERFORMANCE, str.get(R.string.hs_preset),
+                presetValue(Performance.resolve(s.cfg, s.device)), CHOICE + Config.PERFORMANCE,
+                str.get(R.string.hs_preset_about));
     }
 
     /** The preset row's value: Custom once a switch differs, Automatic with what it picked, or the preset. */
@@ -462,12 +495,17 @@ final class HomeSettings {
     }
 
     private SettingsPage inputs() {
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(liveTvAppRow());
+        return new SettingsPage(INPUTS, str.get(R.string.inputs), R.drawable.ic_input, null, items);
+    }
+
+    /** The TV's Live TV app, which opens the installed apps to choose from. */
+    SettingsItem liveTvAppRow() {
         String pkg = s.cfg.liveTvPackage;
         String value = pkg.isEmpty() ? str.get(R.string.hs_none) : s.label(pkg);
-        List<SettingsItem> items = new ArrayList<>();
-        items.add(SettingsItem.choice(Config.LIVE_TV_PACKAGE, str.get(R.string.hs_live_tv_app), value,
-                CHOICE + Config.LIVE_TV_PACKAGE, str.get(R.string.hs_live_tv_app_about)));
-        return new SettingsPage(INPUTS, str.get(R.string.inputs), R.drawable.ic_input, null, items);
+        return SettingsItem.choice(Config.LIVE_TV_PACKAGE, str.get(R.string.hs_live_tv_app), value,
+                CHOICE + Config.LIVE_TV_PACKAGE, str.get(R.string.hs_live_tv_app_about));
     }
 
     private SettingsPage apps() {
@@ -494,13 +532,20 @@ final class HomeSettings {
         items.add(SettingsItem.choice(Config.SHELF_CONNECTORS, str.get(R.string.hs_top_shelf),
                 c != null ? c.label() : str.get(R.string.hs_shelf_picture), SHELF + pkg,
                 str.get(R.string.hs_top_shelf_about)));
-        ShelfAccount a = c != null ? c.account() : null;
+        if (c != null) connectorRows(c, items);
+        if (c != null && LiveTvConnector.ID.equals(c.id())) liveTvRows(items);
+        return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
+    }
+
+    /** Connector {@code c}'s account and its own options: YouTube's channels and topics, the ListenBrainz username. */
+    void connectorRows(ShelfConnector c, List<SettingsItem> items) {
+        ShelfAccount a = c.account();
         if (a != null) {
             items.add(SettingsItem.link(str.get(R.string.hs_account, a.name()),
                     str.get(s.accounts.containsKey(c.id()) ? R.string.hs_signed_in : R.string.hs_not_signed_in),
                     ACCOUNT + c.id(), str.get(R.string.hs_account_about, a.name())));
         }
-        if (c != null && YouTubeConnector.ID.equals(c.id())) {
+        if (YouTubeConnector.ID.equals(c.id())) {
             Config cfg = s.cfg;
             items.add(SettingsItem.choice(Config.YOUTUBE_CHANNELS, str.get(R.string.hs_yt_channels),
                     count(cfg.youtubeChannels, R.plurals.hs_yt_channel_count), YT_LIST + Config.YOUTUBE_CHANNELS,
@@ -511,13 +556,11 @@ final class HomeSettings {
             items.add(toggle(Config.YOUTUBE_TRENDING, R.string.hs_yt_trending, cfg.youtubeTrending,
                     R.string.hs_yt_trending_about));
         }
-        if (c != null && ListenBrainzConnector.ID.equals(c.id())) {
+        if (ListenBrainzConnector.ID.equals(c.id())) {
             String user = s.cfg.listenBrainzUser;
             items.add(SettingsItem.text(Config.LISTENBRAINZ_USER, str.get(R.string.hs_lb_user),
                     user.isEmpty() ? str.get(R.string.hs_not_set) : user, LB_USER, str.get(R.string.hs_lb_user_about)));
         }
-        if (c != null && LiveTvConnector.ID.equals(c.id())) liveTvRows(items);
-        return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
     }
 
     private String count(List<String> list, int plural) {
@@ -592,7 +635,7 @@ final class HomeSettings {
     }
 
     /** The Live TV app's rows: Channel Access, then the ZIP or postal code and, once there is one, the provider. */
-    private void liveTvRows(List<SettingsItem> items) {
+    void liveTvRows(List<SettingsItem> items) {
         LiveTvState.Access access = s.liveTv.access;
         String accessTitle = str.get(R.string.hs_lt_access);
         if (access == LiveTvState.Access.ALLOWED) {
@@ -907,11 +950,11 @@ final class HomeSettings {
         });
     }
 
-    private SettingsItem toggle(String key, int title, boolean on, int about) {
+    SettingsItem toggle(String key, int title, boolean on, int about) {
         return SettingsItem.toggle(key, str.get(title), onOff(on), str.get(about), () -> host.set(key, !on));
     }
 
-    private String onOff(boolean on) {
+    String onOff(boolean on) {
         return str.get(on ? R.string.hs_on : R.string.hs_off);
     }
 

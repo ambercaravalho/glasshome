@@ -38,7 +38,7 @@ You need an Android TV or Google TV on Android 8.0 or newer with Network debuggi
 
 1. **Set up the tools.** Clone this repository and run `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt`.
 2. **Install.** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest) and run `APK=<path to the apk> TV_HOST=<tv ip> tvos/build-and-install.sh`, or leave out `APK=` to build from source (that needs JDK 17 and the Android SDK).
-3. **Make it yours.** Press Home on the remote, open Control Center from the time, and choose Home Settings: rename and hide apps, and pick the screensaver's photo source and categories.
+3. **Make it yours.** Press Home on the remote. The first time, a short setup walks through the Top Shelf for your apps, Live TV, permissions, the screensaver and updates. Later, open Control Center from the time and choose Home Settings: rename and hide apps, and pick the screensaver's photo source and categories.
 
 The [setup guide](docs/setup.md) covers every install route and what to do if something goes wrong.
 
@@ -53,6 +53,7 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 | **More rows** | Down scrolls the next row up to the top and blurs the picture behind it; the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill. |
 | **Status pill** | Top right: the time and, unless `inputs_pill` is false, Inputs, which lists the HDMI ports under the names given in the TV's settings, AV and Live TV. OK on the time opens Control Center, which grows out of it. |
 | **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, TV Settings, Home Settings and Edit Home Screen. |
+| **Setup** | On a new install, a few pages pick the Top Shelf for each of your apps, the TV's Live TV app and its listings, any missing permission, the screensaver, performance and updates. Set Up Again in Home Settings runs it once more. |
 | **Home Settings** | Full screen, like Settings on an Apple TV: every setting, app names and hidden apps, changed on the TV and in effect as soon as you go back to Home. |
 | **Software Update** | Under About in Home Settings: checks GitHub once a day while Home is on screen, then downloads, verifies and installs a new release when you choose. About also shows the version, a QR code of this project, and the licences. |
 | **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, Rename, App Info. |

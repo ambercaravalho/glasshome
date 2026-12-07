@@ -2,6 +2,20 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.9.0
+
+A first-run setup, so a new TV is ready in a minute.
+
+### Added
+
+- **Setup on first start.** On a new install, Home opens a short setup in the style of Home Settings: a switch for the Top Shelf of each of your apps that has one, with its account or options (Stremio Account, ListenBrainz Username, YouTube Channels and Topics); Live TV, with the TV's own Live TV app picked for you, its Top Shelf, Channel Access, and your ZIP or postal code; any permission glasshome still needs; the screensaver; the performance preset; and automatic update checks. A page that doesn't apply to your TV is left out, and **Not Now** keeps the defaults. See [Setup](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#setup).
+- **Set Up Again.** A row in Home Settings runs the setup once more.
+
+### Changed
+
+- **Permissions can be allowed on the TV.** The setup asks for the location permission behind Control Center's Wi-Fi name (on Android 12 and newer, through glasshome's page in the TV's Settings), and opens Install unknown apps for Software Update, when the install script hasn't allowed them. No new permissions.
+- **Updating from an older glasshome skips the setup**, since your settings are already there.
+
 ## v1.8.1
 
 Top Shelf rows that mix card shapes, and long rows, look right.

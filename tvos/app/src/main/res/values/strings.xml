@@ -200,6 +200,32 @@
     <string name="hs_never">Never</string>
     <string name="hs_percent">%1$d%%</string>
 
+    <string name="st_welcome">Welcome to glasshome</string>
+    <string name="st_welcome_about">Set up Home for this TV: what the Top Shelf shows for your apps, Live TV, what glasshome may do, the screensaver and updates. It takes a minute, and everything can be changed later in Home Settings.</string>
+    <string name="st_set_up">Set Up</string>
+    <string name="st_not_now">Not Now</string>
+    <string name="st_not_now_about">Keep the defaults. Home Settings has all of this, and Set Up Again starts here once more.</string>
+    <string name="st_continue">Continue</string>
+    <string name="st_shelf_about">For each of your apps that has one, a row of what\'s in it above the top row while it\'s focused there. Turn one off for a backdrop in the colors of its art instead.</string>
+    <string name="st_shelf_app_about">On, the space above the top row shows a row from %1$s while %2$s is focused there. Off, a backdrop in the colors of its art.</string>
+    <string name="st_live_tv_about">The app Live TV, HDMI and the tuner open in, and its Top Shelf: what\'s on now, and the listings for your ZIP or postal code.</string>
+    <string name="st_access">Permissions</string>
+    <string name="st_access_about">What glasshome needs your permission for on this TV. Anything you don\'t allow just stays off.</string>
+    <string name="st_location">Wi-Fi Name</string>
+    <string name="st_location_about">Lets Control Center show the Wi-Fi network\'s name. Android counts that as location; glasshome reads nothing else, and nothing leaves the TV.</string>
+    <string name="st_location_blocked">Lets Control Center show the Wi-Fi network\'s name. Allow location for glasshome under Apps in the TV\'s Settings; OK opens its page there.</string>
+    <string name="st_location_adb">This TV has no page to allow it. Over ADB: pm grant io.github.ambercaravalho.glasshome android.permission.ACCESS_FINE_LOCATION</string>
+    <string name="st_installs">Install Updates</string>
+    <string name="st_installs_about">Lets Software Update install new glasshome releases when you choose to. Turn on glasshome in Install unknown apps, then come back.</string>
+    <string name="st_screensaver_about">Where its photos come from and how long Home waits before it starts.</string>
+    <string name="st_performance_about">Automatic picks Full, Reduced or Minimal from this TV\'s memory. Choose a lighter one if Home feels slow; each effect has its own switch in Home Settings.</string>
+    <string name="st_updates_about">glasshome can check GitHub once a day for a new release and tell you. Installing always waits for you.</string>
+    <string name="st_done">You\'re All Set</string>
+    <string name="st_done_about">Change any of this later in Home Settings, from Control Center.</string>
+    <string name="st_finish">Done</string>
+    <string name="st_set_up_again">Set Up Again</string>
+    <string name="st_set_up_again_about">The first-run setup once more: Top Shelf, Live TV, permissions, the screensaver, performance and updates.</string>
+
     <string name="ts_section_connections">Network &amp; Accessories</string>
     <string name="ts_section_display">Display &amp; Sound</string>
     <string name="ts_section_system">System</string>

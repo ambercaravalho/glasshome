@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -82,6 +83,12 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private String opened;
     /** Focus is in the Top Shelf's row, which is open. */
     private boolean shelfOpen;
+    /** Whether this Home has asked if the first-run setup is due, and since when it waits for the backdrop. */
+    private boolean setupAsked;
+    private long setupSince;
+    private final Runnable setupWhenReady = this::openSetupWhenReady;
+    /** How long the setup waits for the Top Shelf's picture, which its blurred backdrop is made from. */
+    private static final long SETUP_WAIT_MS = 3_000;
 
     private final BroadcastReceiver packages = new BroadcastReceiver() {
         @Override
@@ -151,6 +158,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         GlassBackdrop.removeListener(backdropSync);
         main.removeCallbacks(homeCapture);
         main.removeCallbacks(pillInk);
+        main.removeCallbacks(setupWhenReady);
         shelf.release();
         shelfLoader.release();
         shelfRow.release();
@@ -172,6 +180,35 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         shelfLoader.start();
         armIdle();
         scheduleUpdateCheck();
+        askForSetup();
+    }
+
+    /** On a new glasshome, once Home is up: the first-run setup. */
+    private void askForSetup() {
+        if (setupAsked) return;
+        setupAsked = true;
+        worker.execute(() -> {
+            if (!Setup.due(this)) return;
+            main.post(() -> {
+                setupSince = SystemClock.uptimeMillis();
+                openSetupWhenReady();
+            });
+        });
+    }
+
+    /** Opens the setup once Home has its picture, or after a few seconds without one; while Home is in front. */
+    private void openSetupWhenReady() {
+        if (isDestroyed()) return;
+        if (!resumed) {
+            setupAsked = false;
+            return;
+        }
+        boolean drawn = GlassBackdrop.get(GlassBackdrop.WALLPAPER) != null;
+        if (!drawn && SystemClock.uptimeMillis() - setupSince < SETUP_WAIT_MS) {
+            main.postDelayed(setupWhenReady, 100);
+            return;
+        }
+        startHomeSettings(new Intent(this, SettingsActivity.class).putExtra(SettingsActivity.EXTRA_SETUP, true));
     }
 
     /**
@@ -223,6 +260,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     void openHomeSettings(String pkg) {
         Intent i = new Intent(this, SettingsActivity.class);
         if (pkg != null) i.putExtra(SettingsActivity.EXTRA_APP, pkg);
+        startHomeSettings(i);
+    }
+
+    private void startHomeSettings(Intent i) {
         try {
             startActivity(i);
             Motion.fade(this);

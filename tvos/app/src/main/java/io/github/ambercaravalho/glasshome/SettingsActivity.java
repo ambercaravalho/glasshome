@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -72,6 +73,8 @@ import java.util.function.BooleanSupplier;
 public class SettingsActivity extends Activity implements HomeSettings.Host, HomeSettings.Strings {
     /** A package: open straight on that app's page. */
     static final String EXTRA_APP = "app";
+    /** True: open on the first-run setup, which ends back on Home. */
+    static final String EXTRA_SETUP = "setup";
     private static final long SLIDE_MS = 320;
     /** A sign-in asks whether its code was approved this often, only while its page shows, and for so long. */
     private static final long SIGN_IN_CHECK_MS = 5_000, SIGN_IN_MAX_MS = 10 * 60_000;
@@ -112,9 +115,13 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     private int signInFailures;
     private final Runnable checkSignIn = this::checkSignIn;
 
-    private static final int TV_LISTINGS_REQUEST = 1;
-    /** Whether Android was asked for TV listings, so a refusal it won't ask about again can be told apart. */
-    private static final String PERMISSIONS = "permissions", ASKED_TV_LISTINGS = "asked_tv_listings";
+    private static final int TV_LISTINGS_REQUEST = 1, LOCATION_REQUEST = 2;
+    /** Whether Android was asked for each, so a refusal it won't ask about again can be told apart. */
+    private static final String PERMISSIONS = "permissions", ASKED_TV_LISTINGS = "asked_tv_listings",
+            ASKED_LOCATION = "asked_location";
+    private static final String LOCATION = Manifest.permission.ACCESS_FINE_LOCATION;
+    /** Whether this setup has looked for the TV's Live TV app yet. */
+    private boolean liveTvAppChecked;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -122,7 +129,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         Motion.fadeWhenOpened(this, true);
         m = new HomeMetrics(getResources());
         setContentView(build(this));
-        stack.add(HomeSettings.ROOT);
+        stack.add(getIntent().getBooleanExtra(EXTRA_SETUP, false) ? Setup.WELCOME : HomeSettings.ROOT);
         boolean installing = saved == null && Updater.ACTION_STATUS.equals(getIntent().getAction());
         if (installing) {
             stack.add(HomeSettings.ABOUT);
@@ -144,12 +151,13 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> keyed = keyed();
             Map<String, String> accounts = accounts();
             HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
-            boolean asked = askedTvListings();
+            boolean askedListings = asked(ASKED_TV_LISTINGS), askedLocation = asked(ASKED_LOCATION);
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts, null,
-                        update, HomeSettings.LiveTvState.NONE.withAccess(tvListingsAccess(asked)));
+                        update, HomeSettings.LiveTvState.NONE.withAccess(access(TvGuide.PERMISSION, askedListings)),
+                        access(LOCATION, askedLocation));
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
                 if (installing) installerStatus(getIntent());
@@ -161,10 +169,10 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     protected void onResume() {
         super.onResume();
         if (state != null && top().startsWith(HomeSettings.SIGN_IN)) render(0, focusedIndex());
-        // Back from the app's page in the TV's Settings, which may have just allowed TV listings.
-        if (state != null) showTvListingsAccess();
+        // Back from the app's page in the TV's Settings, which may have just allowed TV listings or location.
+        if (state != null) showAccess();
         // Back from "Install unknown apps", which may have just allowed installs.
-        if (state != null && top().equals(HomeSettings.UPDATE)) write(() -> true);
+        if (state != null && (top().equals(HomeSettings.UPDATE) || top().equals(Setup.ACCESS))) write(() -> true);
     }
 
     @Override
@@ -261,6 +269,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
      */
     private void render(int direction, int focus) {
         if (state == null) return;
+        findLiveTvApp();
         HomeSettings settings = new HomeSettings(state, this, this);
         SettingsPage p = settings.page(top());
         while (p == null && stack.size() > 1) {
@@ -383,6 +392,14 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
 
     private String top() {
         return stack.get(stack.size() - 1);
+    }
+
+    /** Once a setup starts: the TV's own Live TV app, when the one set isn't installed. */
+    private void findLiveTvApp() {
+        if (liveTvAppChecked || !Setup.isSetup(top())) return;
+        liveTvAppChecked = true;
+        String pkg = Setup.liveTvApp(names.keySet(), state.cfg.liveTvPackage);
+        if (!pkg.equals(state.cfg.liveTvPackage)) set(Config.LIVE_TV_PACKAGE, pkg);
     }
 
     private int focusedIndex() {
@@ -520,20 +537,33 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
 
     @Override
     public void requestTvListings() {
-        if (state == null) return;
-        switch (state.liveTv.access) {
+        if (state != null) {
+            request(state.liveTv.access, TvGuide.PERMISSION, ASKED_TV_LISTINGS, TV_LISTINGS_REQUEST,
+                    R.string.hs_lt_access_adb);
+        }
+    }
+
+    @Override
+    public void requestLocation() {
+        if (state != null) request(state.location, LOCATION, ASKED_LOCATION, LOCATION_REQUEST, R.string.st_location_adb);
+    }
+
+    /** Asks Android for {@code permission} while it will ask, then opens glasshome's page in the TV's Settings. */
+    private void request(HomeSettings.LiveTvState.Access access, String permission, String askedKey, int code,
+                         int adb) {
+        switch (access) {
             case ALLOWED:
                 return;
             case ASK:
-                getSharedPreferences(PERMISSIONS, MODE_PRIVATE).edit().putBoolean(ASKED_TV_LISTINGS, true).apply();
-                requestPermissions(new String[]{TvGuide.PERMISSION}, TV_LISTINGS_REQUEST);
+                getSharedPreferences(PERMISSIONS, MODE_PRIVATE).edit().putBoolean(askedKey, true).apply();
+                requestPermissions(new String[]{permission}, code);
                 return;
             default:
                 try {
                     startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.fromParts("package", getPackageName(), null)));
                 } catch (ActivityNotFoundException | SecurityException e) {
-                    Toast.makeText(this, R.string.hs_lt_access_adb, Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, adb, Toast.LENGTH_LONG).show();
                 }
         }
     }
@@ -541,7 +571,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == TV_LISTINGS_REQUEST && state != null) showTvListingsAccess();
+        if ((requestCode == TV_LISTINGS_REQUEST || requestCode == LOCATION_REQUEST) && state != null) showAccess();
     }
 
     @Override
@@ -555,21 +585,28 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         lookUpProviders(postal);
     }
 
-    private boolean askedTvListings() {
-        return getSharedPreferences(PERMISSIONS, MODE_PRIVATE).getBoolean(ASKED_TV_LISTINGS, false);
+    private boolean asked(String key) {
+        return getSharedPreferences(PERMISSIONS, MODE_PRIVATE).getBoolean(key, false);
     }
 
     /** Once asked, Android only asks again while it would show a rationale; after that, only Settings can allow. */
-    private HomeSettings.LiveTvState.Access tvListingsAccess(boolean asked) {
-        if (TvGuide.allowed(this)) return HomeSettings.LiveTvState.Access.ALLOWED;
-        return asked && !shouldShowRequestPermissionRationale(TvGuide.PERMISSION)
+    private HomeSettings.LiveTvState.Access access(String permission, boolean asked) {
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            return HomeSettings.LiveTvState.Access.ALLOWED;
+        }
+        // Android 12 and newer ignore a request for fine location without coarse, which glasshome doesn't declare.
+        if (permission.equals(LOCATION) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return HomeSettings.LiveTvState.Access.BLOCKED;
+        }
+        return asked && !shouldShowRequestPermissionRationale(permission)
                 ? HomeSettings.LiveTvState.Access.BLOCKED : HomeSettings.LiveTvState.Access.ASK;
     }
 
-    private void showTvListingsAccess() {
-        HomeSettings.LiveTvState.Access access = tvListingsAccess(askedTvListings());
-        if (access == state.liveTv.access) return;
-        state = state.withLiveTv(state.liveTv.withAccess(access));
+    private void showAccess() {
+        HomeSettings.LiveTvState.Access listings = access(TvGuide.PERMISSION, asked(ASKED_TV_LISTINGS));
+        HomeSettings.LiveTvState.Access location = access(LOCATION, asked(ASKED_LOCATION));
+        if (listings == state.liveTv.access && location == state.location) return;
+        state = state.withLiveTv(state.liveTv.withAccess(listings)).withLocation(location);
         if (field == null) render(0, focusedIndex());
     }
 
@@ -1084,12 +1121,30 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     @Override
     public void back() {
         if (stack.size() <= 1) {
+            if (Setup.isSetup(top())) Setup.markDone(this);
             finish();
             Motion.fade(this);
             return;
         }
         stack.remove(stack.size() - 1);
         render(-1, focusStack.remove(focusStack.size() - 1));
+    }
+
+    /** Opened from Home, back to Home; from Set Up Again, back to the page it was chosen on. */
+    @Override
+    public void finishSetup() {
+        Setup.markDone(this);
+        int at = 0;
+        while (at < stack.size() && !Setup.isSetup(stack.get(at))) at++;
+        if (at == 0 || at == stack.size()) {
+            finish();
+            Motion.fade(this);
+            return;
+        }
+        int focus = focusStack.get(at - 1);
+        stack.subList(at, stack.size()).clear();
+        focusStack.subList(at - 1, focusStack.size()).clear();
+        render(-1, focus);
     }
 
     /** Runs a change on the writer thread, then shows the page again with what was saved. */
@@ -1101,7 +1156,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> keyed = keyed();
             Map<String, String> accounts = accounts();
             HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
-            boolean asked = askedTvListings();
+            boolean askedListings = asked(ASKED_TV_LISTINGS), askedLocation = asked(ASKED_LOCATION);
             main.post(() -> {
                 if (isDestroyed()) return;
                 Performance.apply(this, cfg);
@@ -1109,7 +1164,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
                 HomeSettings.LiveTvState liveTv = state != null ? state.liveTv : HomeSettings.LiveTvState.NONE;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts,
                         state != null ? state.signIn : null, update.with(now.status, now.percent, now.error),
-                        liveTv.withAccess(tvListingsAccess(asked)));
+                        liveTv.withAccess(access(TvGuide.PERMISSION, askedListings)), access(LOCATION, askedLocation));
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });
