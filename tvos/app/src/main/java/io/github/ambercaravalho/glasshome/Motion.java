@@ -3,11 +3,14 @@ package io.github.ambercaravalho.glasshome;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.os.Build;
+import android.view.View;
+import android.view.ViewPropertyAnimator;
 import android.view.animation.PathInterpolator;
 
 /**
  * Home's motion: whether it animates (not when Android's animator duration scale is off, its version of Reduce
- * Motion), and the easing, springs and timings every screen shares.
+ * Motion, nor when the owner turned Animations off in Home Settings), and the easing, springs, timings and fades
+ * every screen shares.
  */
 final class Motion {
     /** tvOS's focus ease: quick out of the gate, long settle. */
@@ -21,7 +24,42 @@ final class Motion {
     }
 
     static boolean on() {
-        return ValueAnimator.areAnimatorsEnabled();
+        return Performance.animations && ValueAnimator.areAnimatorsEnabled();
+    }
+
+    static void fade(View v, float alpha, long ms) {
+        fade(v, alpha, ms, null);
+    }
+
+    /**
+     * Fades {@code v} to {@code alpha}, then runs {@code end}. With motion off or {@code ms} 0 it sets the alpha and
+     * runs {@code end} at once. Cancels anything else {@code v} was animating.
+     */
+    static void fade(View v, float alpha, long ms, Runnable end) {
+        ViewPropertyAnimator a = start(v, alpha, ms, end);
+        if (a != null) a.start();
+    }
+
+    /**
+     * {@link #fade} through a hardware layer, for a group of views that is costly to draw (a row of cards, a caption
+     * over a photo): each frame then only blends the layer. Not for a single picture or a plain view, which fade as
+     * cheaply without one.
+     */
+    static void fadeLayer(View v, float alpha, long ms, Runnable end) {
+        ViewPropertyAnimator a = start(v, alpha, ms, end);
+        if (a != null) a.withLayer().start();
+    }
+
+    private static ViewPropertyAnimator start(View v, float alpha, long ms, Runnable end) {
+        v.animate().cancel();
+        if (ms <= 0 || !on()) {
+            v.setAlpha(alpha);
+            if (end != null) end.run();
+            return null;
+        }
+        ViewPropertyAnimator a = v.animate().alpha(alpha).setDuration(ms).setStartDelay(0);
+        if (end != null) a.withEndAction(end);
+        return a;
     }
 
     /**

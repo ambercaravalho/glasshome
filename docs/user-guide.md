@@ -11,6 +11,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 - [Screensaver](#screensaver)
   - [Photo sources](#photo-sources)
   - [Unsplash Access Key](#unsplash-access-key)
+- [Performance](#performance)
 - [Accessibility](#accessibility)
 - [Known limitations](#known-limitations)
 
@@ -66,6 +67,10 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | | Start After | `idle_screensaver_minutes` |
 | | Back Starts Screensaver | `back_opens_screensaver` |
 | | Start Screensaver Now | none |
+| **Performance** | Preset | `performance` |
+| | Animations | `animations` |
+| | Glass Effects | `glass_effects` |
+| | Screensaver Motion | `screensaver_motion` |
 | **Inputs** | Live TV App | `live_tv_package` |
 | **Apps** | an app's Name | `labels` |
 | | an app's Show on Home | the hidden list |
@@ -75,6 +80,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 - **Choices.** A saved value that isn't one of a row's choices, such as one from an older version, is listed among them, checked.
 - **Name.** Type a new name and choose Done. Leave the box empty, or choose Use, to go back to the app's own name.
 - **Categories.** Each category of the chosen photo source is a switch. At least one stays on, so the last one can't be turned off.
+- **Performance.** See [Performance](#performance).
 - **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and any access key, so every setting goes back to its default.
 
 ### config.json keys
@@ -94,6 +100,10 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
 | `shelf_connectors` | none | Package to the id of the connector that fills its Top Shelf, such as `"sample"`. An app not listed, or with an unknown id, shows its backdrop. |
+| `performance` | `auto` | The performance preset: `auto`, `full`, `reduced` or `minimal`. Anything else is `auto`. |
+| `animations` | the preset's | Springs, morphs and fades. Absent follows the preset; choosing a preset removes it. |
+| `glass_effects` | the preset's | The glass's edge lens, sharp layer and adapting tint; false draws a plainer frosted blur. Absent follows the preset. |
+| `screensaver_motion` | the preset's | The screensaver's pan and zoom; false keeps photos still and asks for 1920-pixel photos. Absent follows the preset. |
 
 ## Arranging apps
 
@@ -106,7 +116,7 @@ Hold OK, or press Menu, on an app:
 
 ## Screensaver
 
-High-resolution photos from the internet, each shown for 30 seconds with a slow pan and zoom and a long cross-fade. The photo's title and credit show for a few seconds after it appears, and the time stays in the corner. It starts after `idle_screensaver_minutes` on Home, from Control Center, or with Back on the top row. Any button ends it.
+High-resolution photos from the internet, each shown for 30 seconds with a slow pan and zoom (unless **Screensaver Motion** is off) and a long cross-fade. The photo's title and credit show for a few seconds after it appears, and the time stays in the corner. It starts after `idle_screensaver_minutes` on Home, from Control Center, or with Back on the top row. Any button ends it.
 
 Choose where the photos come from under **Screensaver** in Home Settings: **Photo Source** picks the service, and **Categories** picks what to show from it. Every photo is at least 1920 pixels wide and landscape. A 4K TV asks for photos up to 3840 pixels wide.
 
@@ -133,9 +143,25 @@ Unsplash only answers apps with an Access Key, and glasshome doesn't ship one. T
 
 The key stays in glasshome's private storage on the TV. Home Settings never shows it again, it isn't written to `config.json`, and **Remove Key** or Reset All Settings deletes it.
 
+## Performance
+
+Home Settings has a **Performance** page for TVs where Home feels slow. **Preset** sets three switches at once, and each switch can then be changed on its own; the preset then reads Custom.
+
+| Preset | Animations | Glass Effects | Screensaver Motion |
+| --- | --- | --- | --- |
+| **Full** | On | On | On |
+| **Reduced** | On | Off | Off |
+| **Minimal** | Off | Off | Off |
+
+**Automatic** (the default) picks one from the TV's memory: Minimal on a TV Android calls low-RAM or with about 1 GB, Reduced with about 1.5 GB, and Full on a TV with 2 GB or more. The row shows what it picked, such as "Automatic (Full)".
+
+- **Animations** off: cards grow without a spring, menus and Control Center open at once, and screens change without a fade. Android's own animator setting turns them off too.
+- **Glass Effects** off: glass is a frosted blur of what is behind it, without the bent edge, the sharp layer or the tint that adapts to the picture. The status pill is a plain dark tint, so Home no longer takes a picture of itself after every scroll.
+- **Screensaver Motion** off: photos stay still and cross-fade, and a 4K TV downloads 1920-pixel photos instead of 3840.
+
 ## Accessibility
 
-- With Android's **Animator duration scale** off (Developer options), Home doesn't animate: no springs, jiggle or morphs.
+- With Android's **Animator duration scale** off (Developer options), Home doesn't animate: no springs, jiggle, morphs or fades. **Animations** in Home Settings does the same for Home alone.
 - With **High contrast text** on (Accessibility settings), the glass is frosted and more opaque.
 
 ## Known limitations

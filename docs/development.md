@@ -31,7 +31,8 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | Test | Covers |
 | --- | --- |
 | `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key, list or label while keeping the rest |
-| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, and how times read |
+| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the Performance page and its presets, and how times read |
+| `PerformanceTest` | What Automatic picks from a TV's memory, what each preset turns off, switches that override the preset, and the cache budgets |
 | `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
 | `PhotoSourcesTest` | The photo sources' ids and default categories, choosing and toggling categories, the size rule, and cleaning titles and credits |
 | `screensaver/SourceParsersTest` | Each photo source's parser on a saved response: what it keeps, its URLs, titles and credits, and what it refuses |

@@ -36,6 +36,9 @@ final class GlassBackdrop {
         final Bitmap sharp, blurred;
         private final int[] blurredPx;
         private final int bw, bh;
+        /** The last area asked about, in the blurred copy's pixels, and its answer: a surface asks every frame. */
+        private int lastX0 = -1, lastX1, lastY0, lastY1;
+        private float lastLuminance;
 
         Layers(Bitmap sharp, Bitmap blurred, int[] blurredPx) {
             this.sharp = sharp;
@@ -50,6 +53,16 @@ final class GlassBackdrop {
             if (screenW <= 0 || screenH <= 0) return 0.3f;
             int x0 = clampInt((int) (left * bw / screenW), 0, bw - 1), x1 = clampInt((int) (right * bw / screenW), x0 + 1, bw);
             int y0 = clampInt((int) (top * bh / screenH), 0, bh - 1), y1 = clampInt((int) (bottom * bh / screenH), y0 + 1, bh);
+            if (x0 == lastX0 && x1 == lastX1 && y0 == lastY0 && y1 == lastY1) return lastLuminance;
+            lastX0 = x0;
+            lastX1 = x1;
+            lastY0 = y0;
+            lastY1 = y1;
+            lastLuminance = sample(x0, x1, y0, y1);
+            return lastLuminance;
+        }
+
+        private float sample(int x0, int x1, int y0, int y1) {
             int stepX = Math.max(1, (x1 - x0) / 24), stepY = Math.max(1, (y1 - y0) / 8);
             float sum = 0f;
             int n = 0;

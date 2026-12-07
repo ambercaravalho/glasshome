@@ -49,6 +49,12 @@ public final class ScrollEdge extends View {
         stale = true;
     }
 
+    /** One rectangle: its alpha can be applied to the draw itself, without an offscreen buffer every frame it fades. */
+    @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         int sw = GlassBackdrop.screenWidth(), sh = GlassBackdrop.screenHeight();

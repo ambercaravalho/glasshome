@@ -67,6 +67,11 @@ public class HomeSettingsTest {
         }
 
         @Override
+        public void setPerformance(String preset) {
+            calls.add("performance " + preset);
+        }
+
+        @Override
         public void resetAll() {
             calls.add("reset");
         }
@@ -87,12 +92,16 @@ public class HomeSettingsTest {
     }
 
     private static HomeSettings settings(String json, Recorder host, Set<String> keyed) {
+        return settings(json, host, keyed, Performance.Device.CAPABLE);
+    }
+
+    private static HomeSettings settings(String json, Recorder host, Set<String> keyed, Performance.Device device) {
         Map<String, String> names = new LinkedHashMap<>();
         names.put("com.example.alpha", "Alpha");
         names.put("com.example.beta", "Beta");
         Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
-        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed),
-                STRINGS, host);
+        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed,
+                device), STRINGS, host);
     }
 
     private static SettingsItem item(SettingsPage page, String key) {
@@ -266,6 +275,36 @@ public class HomeSettingsTest {
                 new HashSet<>(Arrays.asList("unsplash"))).page(row.target);
         keyed.items.get(0).action.run();
         assertEquals(Arrays.asList("key unsplash=abc123", "back", "back", "key unsplash=null", "back"), host.calls);
+    }
+
+    @Test
+    public void performanceShowsWhatAutomaticPickedAndSetsAPreset() {
+        Recorder host = new Recorder();
+        HomeSettings s = settings("{}", host, new HashSet<>(), new Performance.Device(1450, false, 192));
+        SettingsPage page = s.page(HomeSettings.PERFORMANCE);
+        String reduced = R.string.hs_preset_reduced + "[]";
+        assertEquals(R.string.hs_preset_auto_is + "[" + reduced + "]", item(page, Config.PERFORMANCE).value);
+        assertEquals(R.string.hs_on + "[]", item(page, Config.ANIMATIONS).value);
+        assertEquals(R.string.hs_off + "[]", item(page, Config.GLASS_EFFECTS).value);
+        assertEquals(R.string.hs_off + "[]", item(page, Config.SCREENSAVER_MOTION).value);
+        item(page, Config.GLASS_EFFECTS).action.run();
+
+        SettingsPage presets = s.page(HomeSettings.CHOICE + Config.PERFORMANCE);
+        assertEquals(Performance.Preset.values().length, presets.items.size());
+        assertTrue(presets.items.get(0).checked);
+        assertEquals(R.string.hs_preset_auto_is + "[" + reduced + "]", presets.items.get(0).title);
+        presets.items.get(3).action.run();
+        assertEquals(Arrays.asList("set glass_effects=true", "performance minimal", "back"), host.calls);
+    }
+
+    @Test
+    public void aSwitchThatDiffersFromThePresetIsCustom() {
+        SettingsPage page = settings("{\"performance\":\"full\",\"animations\":false}", new Recorder())
+                .page(HomeSettings.PERFORMANCE);
+        assertEquals(R.string.hs_preset_custom + "[]", item(page, Config.PERFORMANCE).value);
+        assertEquals(R.string.hs_off + "[]", item(page, Config.ANIMATIONS).value);
+        SettingsPage plain = settings("{\"performance\":\"full\"}", new Recorder()).page(HomeSettings.PERFORMANCE);
+        assertEquals(R.string.hs_preset_full + "[]", item(plain, Config.PERFORMANCE).value);
     }
 
     @Test

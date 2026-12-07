@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -80,7 +81,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
-                state = new HomeSettings.State(cfg, names, hidden, keyed);
+                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this));
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
             });
@@ -102,15 +103,16 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
 
     private View build(Context ctx) {
         FrameLayout root = new FrameLayout(ctx);
-        ImageView backdrop = new ImageView(ctx);
-        backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
         GlassBackdrop.Layers layers = GlassBackdrop.get(GlassBackdrop.WALLPAPER);
         Bitmap blurred = layers != null ? layers.blurred : null;
-        if (blurred != null) backdrop.setImageBitmap(blurred);
-        root.addView(backdrop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View scrim = new View(ctx);
-        scrim.setBackgroundColor(HomeStyle.PAGE_SCRIM);
-        root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (blurred != null) {
+            ImageView backdrop = new ImageView(ctx);
+            backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
+            backdrop.setImageBitmap(blurred);
+            backdrop.setColorFilter(HomeStyle.PAGE_SCRIM, PorterDuff.Mode.SRC_ATOP);
+            root.addView(backdrop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+        }
 
         title = HomeText.line(ctx, HomeText.Role.PAGE_TITLE, m);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -367,6 +369,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    public void setPerformance(String preset) {
+        write(() -> Config.save(this, Config.withPerformance(Config.read(this), preset)));
+    }
+
+    @Override
     public void setHidden(String pkg, boolean hidden) {
         write(() -> {
             Apps.setHidden(this, pkg, hidden);
@@ -417,7 +424,8 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> keyed = keyed();
             main.post(() -> {
                 if (isDestroyed()) return;
-                state = new HomeSettings.State(cfg, names, hidden, keyed);
+                Performance.apply(this, cfg);
+                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this));
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });

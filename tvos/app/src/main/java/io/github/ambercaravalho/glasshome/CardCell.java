@@ -65,8 +65,6 @@ class CardCell extends RecyclerView.ViewHolder {
 
     void updateName(boolean animate) {
         boolean show = showsName();
-        name.animate().cancel();
-        if (animate) name.animate().alpha(show ? 1f : 0f).setDuration(show ? Motion.NAME_IN_MS : Motion.NAME_OUT_MS).start();
-        else name.setAlpha(show ? 1f : 0f);
+        Motion.fade(name, show ? 1f : 0f, !animate ? 0 : show ? Motion.NAME_IN_MS : Motion.NAME_OUT_MS);
     }
 }

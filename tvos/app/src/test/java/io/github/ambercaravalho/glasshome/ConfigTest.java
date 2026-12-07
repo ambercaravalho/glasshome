@@ -7,6 +7,7 @@ import java.util.Arrays;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -119,6 +120,31 @@ public class ConfigTest {
 
         String none = Config.withLabel("{\"labels\":{\"a\":\"Alpha\"}}", "a", null);
         assertFalse(new JSONObject(none).has(Config.LABELS));
+    }
+
+    @Test
+    public void performanceSwitchesFollowThePresetUntilSet() {
+        Config d = Config.defaults();
+        assertEquals("auto", d.performance);
+        assertNull(d.animations);
+        assertNull(d.glassEffects);
+        assertNull(d.screensaverMotion);
+        Config c = Config.parse("{\"performance\":\"minimal\",\"animations\":false,\"screensaver_motion\":true,"
+                + "\"glass_effects\":1}", d);
+        assertEquals("minimal", c.performance);
+        assertEquals(Boolean.FALSE, c.animations);
+        assertEquals(Boolean.TRUE, c.screensaverMotion);
+        assertNull(c.glassEffects);
+    }
+
+    @Test
+    public void withPerformanceSetsThePresetAndDropsTheSwitches() throws Exception {
+        String json = "{\"grid_dim\":30,\"animations\":false,\"glass_effects\":true,\"screensaver_motion\":false}";
+        JSONObject o = new JSONObject(Config.withPerformance(json, "reduced"));
+        assertEquals("reduced", o.getString(Config.PERFORMANCE));
+        for (String key : Config.PERFORMANCE_SWITCHES) assertFalse(o.has(key));
+        assertEquals(30, o.getInt(Config.GRID_DIM));
+        assertEquals("auto", new JSONObject(Config.withPerformance("not json", "turbo")).getString(Config.PERFORMANCE));
     }
 
     @Test

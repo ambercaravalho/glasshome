@@ -31,11 +31,15 @@ final class Config {
             LIVE_TV_PACKAGE = "live_tv_package", IDLE_SCREENSAVER_MINUTES = "idle_screensaver_minutes",
             BACK_OPENS_SCREENSAVER = "back_opens_screensaver", GRID_DIM = "grid_dim", INPUTS_PILL = "inputs_pill",
             SHELF_CONNECTORS = "shelf_connectors", SCREENSAVER_SOURCE = "screensaver_source",
-            SCREENSAVER_CATEGORIES = "screensaver_categories";
+            SCREENSAVER_CATEGORIES = "screensaver_categories", PERFORMANCE = "performance",
+            ANIMATIONS = "animations", GLASS_EFFECTS = "glass_effects", SCREENSAVER_MOTION = "screensaver_motion";
     /** Every key {@link #parse} reads. */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
             LIVE_TV_PACKAGE, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM, INPUTS_PILL, SHELF_CONNECTORS,
-            SCREENSAVER_SOURCE, SCREENSAVER_CATEGORIES));
+            SCREENSAVER_SOURCE, SCREENSAVER_CATEGORIES, PERFORMANCE, ANIMATIONS, GLASS_EFFECTS, SCREENSAVER_MOTION));
+    /** The switches a preset gives values to; choosing a preset removes the owner's own. */
+    static final List<String> PERFORMANCE_SWITCHES = Collections.unmodifiableList(Arrays.asList(ANIMATIONS,
+            GLASS_EFFECTS, SCREENSAVER_MOTION));
     static final int MAX_IDLE = 120, MAX_GRID_DIM = 90;
     static final String DEFAULT_SOURCE = "wikimedia";
     private static final long MAX_BYTES = 64 * 1024;
@@ -63,10 +67,19 @@ final class Config {
     final String screensaverSource;
     /** The chosen categories of every source, each as "source/category"; none for a source means its defaults. */
     final List<String> screensaverCategories;
+    /** The {@link Performance.Preset} id: auto, full, reduced or minimal. */
+    final String performance;
+    /** The owner's switches over the preset; null follows it. */
+    final Boolean animations, glassEffects, screensaverMotion;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
                    int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim, boolean inputsPill,
-                   Map<String, String> shelfConnectors, String screensaverSource, List<String> screensaverCategories) {
+                   Map<String, String> shelfConnectors, String screensaverSource, List<String> screensaverCategories,
+                   String performance, Boolean animations, Boolean glassEffects, Boolean screensaverMotion) {
+        this.performance = performance;
+        this.animations = animations;
+        this.glassEffects = glassEffects;
+        this.screensaverMotion = screensaverMotion;
         this.appsOrder = Collections.unmodifiableList(appsOrder);
         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
         this.labels = Collections.unmodifiableMap(labels);
@@ -87,7 +100,7 @@ final class Config {
                         "com.spotify.tv.android", "com.vt.tv.tvcenter")),
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
                 new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true, new HashMap<>(), DEFAULT_SOURCE,
-                new ArrayList<>());
+                new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null);
     }
 
     static File dir(Context ctx) {
@@ -156,7 +169,17 @@ final class Config {
                 json.optBoolean(INPUTS_PILL, d.inputsPill),
                 map(json, SHELF_CONNECTORS, d.shelfConnectors),
                 nonBlank(json.optString(SCREENSAVER_SOURCE, d.screensaverSource), d.screensaverSource),
-                strings(json, SCREENSAVER_CATEGORIES, d.screensaverCategories));
+                strings(json, SCREENSAVER_CATEGORIES, d.screensaverCategories),
+                Performance.Preset.of(json.optString(PERFORMANCE, d.performance).trim()).id,
+                bool(json, ANIMATIONS, d.animations),
+                bool(json, GLASS_EFFECTS, d.glassEffects),
+                bool(json, SCREENSAVER_MOTION, d.screensaverMotion));
+    }
+
+    /** The boolean at {@code key}, or {@code fallback} when it is missing or not a boolean. */
+    private static Boolean bool(JSONObject json, String key, Boolean fallback) {
+        Object v = json.opt(key);
+        return v instanceof Boolean ? (Boolean) v : fallback;
     }
 
     private static String nonBlank(String s, String fallback) {
@@ -183,6 +206,18 @@ final class Config {
         JSONObject o = object(json);
         try {
             o.put(key, value);
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    /** {@code json} with the performance preset {@code preset} and the owner's switches over it removed. */
+    static String withPerformance(String json, String preset) {
+        JSONObject o = object(json);
+        try {
+            o.put(PERFORMANCE, Performance.Preset.of(preset).id);
+            for (String key : PERFORMANCE_SWITCHES) o.remove(key);
             return o.toString(2);
         } catch (Exception e) {
             return json;

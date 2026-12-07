@@ -19,7 +19,7 @@ final class HomeSettings {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
-            APPS = "apps", RESET = "reset", CATEGORIES = "categories";
+            APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance";
     static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:";
 
     static final int[] GRID_DIMS = {0, 15, 30, 45, 60, 75, 90};
@@ -49,6 +49,9 @@ final class HomeSettings {
         /** {@code pkg}'s Top Shelf from connector {@code id}, or its picture when {@code id} is null. */
         void setShelfConnector(String pkg, String id);
 
+        /** Chooses performance preset {@code preset} and drops the owner's switches over it. */
+        void setPerformance(String preset);
+
         void resetAll();
 
         void startScreensaver();
@@ -64,12 +67,19 @@ final class HomeSettings {
         final Set<String> hidden;
         /** The photo sources that have an access key. */
         final Set<String> keyed;
+        /** This TV, for what Automatic picks. */
+        final Performance.Device device;
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
+            this(cfg, names, hidden, keyed, Performance.Device.CAPABLE);
+        }
+
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
             this.keyed = keyed;
+            this.device = device;
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -101,6 +111,7 @@ final class HomeSettings {
             case APPS: return apps();
             case RESET: return reset();
             case CATEGORIES: return categories();
+            case PERFORMANCE: return performance();
             default: break;
         }
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
@@ -115,6 +126,8 @@ final class HomeSettings {
         List<SettingsItem> items = new ArrayList<>();
         items.add(SettingsItem.link(str.get(R.string.hs_home_screen), null, HOME_SCREEN, str.get(R.string.hs_home_screen_about)));
         items.add(SettingsItem.link(str.get(R.string.screensaver), null, SCREENSAVER, str.get(R.string.hs_screensaver_about)));
+        items.add(SettingsItem.link(str.get(R.string.hs_performance), null, PERFORMANCE,
+                str.get(R.string.hs_performance_about)));
         items.add(SettingsItem.link(str.get(R.string.inputs), null, INPUTS, str.get(R.string.hs_inputs_about)));
         items.add(SettingsItem.link(str.get(R.string.hs_apps), null, APPS, str.get(R.string.hs_apps_about)));
         items.add(SettingsItem.link(str.get(R.string.hs_reset), null, RESET, str.get(R.string.hs_reset_about)));
@@ -153,6 +166,52 @@ final class HomeSettings {
         items.add(SettingsItem.action(str.get(R.string.hs_start_screensaver), str.get(R.string.hs_start_screensaver_about),
                 host::startScreensaver));
         return new SettingsPage(SCREENSAVER, str.get(R.string.screensaver), R.drawable.ic_screensaver, null, items);
+    }
+
+    private SettingsPage performance() {
+        Performance.Flags f = Performance.resolve(s.cfg, s.device);
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.choice(Config.PERFORMANCE, str.get(R.string.hs_preset), presetValue(f),
+                CHOICE + Config.PERFORMANCE, str.get(R.string.hs_preset_about)));
+        items.add(toggle(Config.ANIMATIONS, R.string.hs_animations, f.animations, R.string.hs_animations_about));
+        items.add(toggle(Config.GLASS_EFFECTS, R.string.hs_glass_effects, f.glass, R.string.hs_glass_effects_about));
+        items.add(toggle(Config.SCREENSAVER_MOTION, R.string.hs_screensaver_motion, f.screensaverMotion,
+                R.string.hs_screensaver_motion_about));
+        return new SettingsPage(PERFORMANCE, str.get(R.string.hs_performance), R.drawable.ic_performance,
+                str.get(R.string.hs_performance_page_about), items);
+    }
+
+    /** The preset row's value: Custom once a switch differs, Automatic with what it picked, or the preset. */
+    private String presetValue(Performance.Flags f) {
+        if (f.custom) return str.get(R.string.hs_preset_custom);
+        if (Performance.Preset.of(s.cfg.performance) == Performance.Preset.AUTO) {
+            return str.get(R.string.hs_preset_auto_is, presetName(f.preset));
+        }
+        return presetName(f.preset);
+    }
+
+    private String presetName(Performance.Preset p) {
+        switch (p) {
+            case FULL: return str.get(R.string.hs_preset_full);
+            case REDUCED: return str.get(R.string.hs_preset_reduced);
+            case MINIMAL: return str.get(R.string.hs_preset_minimal);
+            default: return str.get(R.string.hs_preset_auto);
+        }
+    }
+
+    private SettingsPage presets() {
+        Performance.Preset chosen = Performance.Preset.of(s.cfg.performance);
+        List<SettingsItem> items = new ArrayList<>();
+        for (Performance.Preset p : Performance.Preset.values()) {
+            String title = p == Performance.Preset.AUTO
+                    ? str.get(R.string.hs_preset_auto_is, presetName(Performance.auto(s.device))) : presetName(p);
+            items.add(SettingsItem.option(Config.PERFORMANCE, title, p == chosen, () -> {
+                host.setPerformance(p.id);
+                host.back();
+            }));
+        }
+        return choicePage(Config.PERFORMANCE, R.string.hs_preset, R.drawable.ic_performance, R.string.hs_preset_about,
+                items);
     }
 
     /** The chosen categories as their names when there are one or two, else how many. */
@@ -313,6 +372,8 @@ final class HomeSettings {
                 for (String pkg : s.names.keySet()) items.add(option(key, s.label(pkg), pkg, pkg.equals(tv)));
                 if (!tv.isEmpty() && !s.names.containsKey(tv)) items.add(option(key, tv, tv, true));
                 return choicePage(key, R.string.hs_live_tv_app, R.drawable.ic_livetv, R.string.hs_live_tv_app_about, items);
+            case Config.PERFORMANCE:
+                return presets();
             default:
                 return null;
         }

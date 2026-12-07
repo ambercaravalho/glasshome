@@ -43,7 +43,8 @@ final class ShelfRow {
     private final Host host;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
-    private final LruCache<String, Bitmap> pictures = new LruCache<>(32);
+    /** Card pictures, as much as a sixteenth of the app's memory holds. */
+    private final LruCache<String, Bitmap> pictures;
     private final Adapter adapter = new Adapter();
     private List<ShelfItem> items = Collections.emptyList();
     /** The section title shown over each item, or null where the item doesn't start a section. */
@@ -57,8 +58,16 @@ final class ShelfRow {
         this.view = view;
         this.m = m;
         this.host = host;
+        int budget = Performance.cacheBytes(Performance.device(view.getContext()).memoryClassMb, 16);
+        this.pictures = new LruCache<String, Bitmap>(budget) {
+            @Override
+            protected int sizeOf(String key, Bitmap b) {
+                return b.getAllocationByteCount();
+            }
+        };
         view.setLayoutManager(new LinearLayoutManager(view.getContext(), RecyclerView.HORIZONTAL, false));
         view.setItemAnimator(null);
+        view.setHasFixedSize(true);
         view.setPadding(m.sideMargin + m.platterPad - m.shelfGap / 2, 0, m.sideMargin + m.platterPad, 0);
         view.setAdapter(adapter);
         view.setVisibility(View.GONE);
@@ -86,6 +95,7 @@ final class ShelfRow {
     void show(String pkg, ShelfContent content) {
         if (pkg.equals(this.pkg) && content == this.content) return;
         boolean focused = view.hasFocus();
+        int before = items.size();
         this.pkg = pkg;
         this.content = content;
         items = content.items();
@@ -95,20 +105,29 @@ final class ShelfRow {
         }
         labels = l;
         current = 0;
-        adapter.notifyDataSetChanged();
+        replaced(before);
         view.scrollToPosition(0);
         view.setVisibility(View.VISIBLE);
         if (focused) view.post(this::focus);
     }
 
     void clear() {
+        int before = items.size();
         pkg = null;
         content = null;
         items = Collections.emptyList();
         labels = Collections.emptyList();
         current = 0;
-        adapter.notifyDataSetChanged();
+        replaced(before);
         view.setVisibility(View.GONE);
+    }
+
+    /** The items changed from {@code before} of them: the cards there are bound again, the rest added or removed. */
+    private void replaced(int before) {
+        int after = items.size(), same = Math.min(before, after);
+        if (same > 0) adapter.notifyItemRangeChanged(0, same);
+        if (after > before) adapter.notifyItemRangeInserted(before, after - before);
+        else if (before > after) adapter.notifyItemRangeRemoved(after, before - after);
     }
 
     /** Focuses the card focused last; false when there is nothing to focus. */
@@ -131,7 +150,7 @@ final class ShelfRow {
     }
 
     void animateAlphaFor(int gridRow, long durationMs) {
-        view.animate().alpha(gridRow == 0 ? 1f : 0f).setDuration(durationMs).start();
+        Motion.fadeLayer(view, gridRow == 0 ? 1f : 0f, durationMs, null);
     }
 
     /** Home is going away: stops decoding, and drops any picture that finishes afterwards. */

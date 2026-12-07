@@ -37,7 +37,8 @@ final class TopShelf {
     private final float titlePx, longTitlePx;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
-    private final LruCache<String, Picture> cache = new LruCache<>(8);
+    /** Recent pictures with their glass copies, as much as an eighth of the app's memory holds. */
+    private final LruCache<String, Picture> cache;
     /** Each card art's colors, until Home loads the apps again and the art is a new drawable. */
     private final Map<Drawable, AppColors> palettes = new WeakHashMap<>();
     private int front;
@@ -56,6 +57,12 @@ final class TopShelf {
             this.image = image;
             this.glass = glass;
         }
+
+        int bytes() {
+            int n = image.getAllocationByteCount();
+            if (glass != null) n += glass.sharp.getAllocationByteCount() + glass.blurred.getAllocationByteCount();
+            return n;
+        }
     }
 
     /** Makes a picture on the decoder thread; null when it can't. */
@@ -72,6 +79,12 @@ final class TopShelf {
         this.title = title;
         this.screenW = screenW;
         this.screenH = screenH;
+        this.cache = new LruCache<String, Picture>(Performance.cacheBytes(Performance.device(ctx).memoryClassMb, 8)) {
+            @Override
+            protected int sizeOf(String key, Picture p) {
+                return p.bytes();
+            }
+        };
         requestColors(AppColors.NEUTRAL, null);
     }
 
@@ -184,15 +197,14 @@ final class TopShelf {
         front = 1 - front;
         ImageView in = layers[front];
         in.animate().cancel();
-        out.animate().cancel();
         in.setImageBitmap(p.image);
         in.setAlpha(0f);
         in.bringToFront();
         boolean first = out.getDrawable() == null;
-        in.animate().alpha(1f).setDuration(first ? 300 : FADE_MS).withEndAction(() -> {
+        Motion.fade(out, 0f, FADE_MS);
+        Motion.fade(in, 1f, first ? 300 : FADE_MS, () -> {
             if (key.equals(shownKey)) out.setImageDrawable(null);
-        }).start();
-        out.animate().alpha(0f).setDuration(FADE_MS).start();
+        });
         if (p.glass != null) GlassBackdrop.set(p.glass, screenW, screenH);
         setTitle(name);
     }
@@ -202,19 +214,14 @@ final class TopShelf {
         CharSequence now = title.getText();
         boolean same = name == null ? now.length() == 0 : name.toString().contentEquals(now);
         if (same) return;
-        title.animate().cancel();
-        title.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+        Motion.fade(title, 0f, 160, () -> {
             title.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     name != null && name.length() > 18 ? longTitlePx : titlePx);
             title.setText(name == null ? "" : name);
             title.setVisibility(name == null ? View.INVISIBLE : View.VISIBLE);
             title.setAlpha(0f);
-            title.animate().alpha(1f).setDuration(320).start();
-        }).start();
-    }
-
-    void stop() {
-        main.removeCallbacks(settle);
+            Motion.fade(title, 1f, 320);
+        });
     }
 
     /** Home is going away: stops decoding, and drops any picture that finishes afterwards. */

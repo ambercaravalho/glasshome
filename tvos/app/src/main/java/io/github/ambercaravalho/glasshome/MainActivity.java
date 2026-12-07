@@ -9,6 +9,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,6 +25,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -82,6 +84,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         setContentView(R.layout.activity_main);
         m = new HomeMetrics(getResources());
         cfg = Config.load(this);
+        Performance.apply(this, cfg);
         LiquidGlassDrawable.Painter.frosted = highTextContrast();
 
         grid = findViewById(R.id.grid);
@@ -166,6 +169,16 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     private void applyConfig(Config c) {
         cfg = c;
+        boolean glassWas = Performance.glass;
+        Performance.apply(this, cfg);
+        if (glassWas != Performance.glass) {
+            if (!Performance.glass) {
+                snapshot.clear(GlassBackdrop.HOME);
+                adaptPills();
+            }
+            grid.invalidate();
+            topBar.getBackground().invalidateSelf();
+        }
         boolean onInputs = inputsPill.isFocused();
         inputsPill.setVisibility(cfg.inputsPill ? View.VISIBLE : View.GONE);
         if (onInputs && !cfg.inputsPill) timePill.requestFocus();
@@ -416,6 +429,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         grid.setLayoutManager(lm);
         grid.setItemAnimator(null);
         grid.setHasFixedSize(true);
+        grid.setItemViewCacheSize(HomeMetrics.COLUMNS * 2);
         grid.setPadding(m.gridPadH, m.firstRowTop, m.gridPadH, m.screenH);
         grid.addItemDecoration(new PlatterDecoration(m, getResources().getDisplayMetrics().density));
         GlassBackdrop.watch(grid);
@@ -441,9 +455,9 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         main.postDelayed(homeCapture, delayMs);
     }
 
+    /** Without Glass Effects the pill is a flat tint that doesn't adapt, so it needs no picture of Home. */
     private void captureHome() {
-        if (isDestroyed()) return;
-        if (overlay.isOpen()) return;
+        if (isDestroyed() || overlay.isOpen() || !Performance.glass) return;
         snapshot.capture(GlassBackdrop.HOME, 0, this::adaptPills, topBar, overlay);
     }
 
@@ -481,9 +495,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             main.post(() -> {
                 if (generation != loadGeneration || isDestroyed()) return;
                 boolean first = apps.isEmpty();
+                DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new AppsDiff(new ArrayList<>(apps), loaded));
                 apps.clear();
                 apps.addAll(loaded);
-                adapter.notifyDataSetChanged();
+                diff.dispatchUpdatesTo(adapter);
                 scheduleHomeCapture(400);
                 int pos = indexOf(focusedKey);
                 if (first || grid.hasFocus() || getCurrentFocus() == null) {
@@ -539,10 +554,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
         boolean lower = target > 0;
         long d = animate ? 380 : 0;
-        titleBox.animate().alpha(lower ? 0f : 1f).setDuration(d).start();
+        Motion.fadeLayer(titleBox, lower ? 0f : 1f, d, null);
         shelfRow.animateAlphaFor(target, d);
-        lowerBackdrop.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
-        scrollEdge.animate().alpha(lower ? 1f : 0f).setDuration(d).start();
+        Motion.fade(lowerBackdrop, lower ? 1f : 0f, d);
+        Motion.fade(scrollEdge, lower ? 1f : 0f, d);
         adapter.refreshLabels();
         scheduleHomeCapture(animate ? 560 : 60);
     }
@@ -619,9 +634,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     }
 
     private void showHint(CharSequence text) {
-        hint.animate().cancel();
         if (text != null) hint.setText(text);
-        hint.animate().alpha(text == null ? 0f : 1f).setDuration(220).start();
+        Motion.fade(hint, text == null ? 0f : 1f, 220);
     }
 
     // ---- app menu and Move --------------------------------------------------------------------------
@@ -681,7 +695,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         moving = -1;
         List<String> keys = new ArrayList<>();
         for (Apps.App a : apps) keys.add(a.key);
-        Order.save(Order.file(this), new Order(Order.dockKey(cfg.appsOrder), keys));
+        Order order = new Order(Order.dockKey(cfg.appsOrder), keys);
+        worker.execute(() -> Order.save(Order.file(this), order));
         showHint(editing ? getString(R.string.edit_hint) : null);
         int pos = indexOf(focusedKey);
         if (pos >= 0 && pos < HomeMetrics.COLUMNS) showShelf(apps.get(pos));
@@ -726,6 +741,46 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
         void refreshLabels() {
             for (Cell c : bound) c.updateName(true);
+        }
+    }
+
+    /** The same app with the same name and art keeps its card; anything else is bound again. */
+    private static final class AppsDiff extends DiffUtil.Callback {
+        private final List<Apps.App> before, after;
+
+        AppsDiff(List<Apps.App> before, List<Apps.App> after) {
+            this.before = before;
+            this.after = after;
+        }
+
+        @Override
+        public int getOldListSize() {
+            return before.size();
+        }
+
+        @Override
+        public int getNewListSize() {
+            return after.size();
+        }
+
+        @Override
+        public boolean areItemsTheSame(int o, int n) {
+            return before.get(o).key.equals(after.get(n).key);
+        }
+
+        @Override
+        public boolean areContentsTheSame(int o, int n) {
+            Apps.App a = before.get(o), b = after.get(n);
+            return a.component.equals(b.component) && a.label.equals(b.label) && sameArt(a.banner, b.banner)
+                    && sameArt(a.icon, b.icon);
+        }
+
+        /** PackageManager hands out drawables of one cached state while the app is unchanged. */
+        private static boolean sameArt(Drawable a, Drawable b) {
+            if (a == b) return true;
+            if (a == null || b == null) return false;
+            Drawable.ConstantState s = a.getConstantState();
+            return s != null && s == b.getConstantState();
         }
     }
 

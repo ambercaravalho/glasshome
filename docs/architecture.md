@@ -31,7 +31,7 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and the shared easing, springs and fades, and whether to animate at all. |
 | Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
 | Screensaver | `AerialActivity`, `PhotoSource`, `PhotoSources`, `PhotoCategory`, `Photo`, `PhotoCache`, `Http`, `screensaver/` | The slideshow with a slow pan and zoom, the caption and the time; the source contract, the list of sources and their keys; a category; one photo; the photo list and downloads on disk; the https client; the built-in sources. |
-| Settings | `Config` | The `config.json` keys and defaults, kept in app-private storage. |
+| Settings | `Config`, `Performance` | The `config.json` keys and defaults, kept in app-private storage; the performance preset, what Automatic picks from the TV's memory, and the switches every effect checks. |
 | TV state | `Apps`, `Inputs`, `Order`, `Network`, `SystemIntents` | The leanback apps, the HDMI and other sources, the saved app order, the network tile, and the TV's own settings screens. |
 
 ## Liquid Glass
@@ -55,6 +55,8 @@ flowchart LR
 - **Controls on glass** are `VibrantFill`s, flat fills that take their colour from the glass under them; glass never samples glass.
 
 `SmoothCorner`, `LensProfile`, `LensMesh` and `GlassRecipe` are plain arithmetic, so the JVM unit tests check them without a TV.
+
+The painter keeps its outline, rim paths, rim gradients and shadow mask for the last size it drew, so a frame that only moves the glass allocates nothing. With **Glass Effects** off (`Performance.glass`), it draws only the blurred copy and a fixed tint: no sharp layer, no lens mesh and no luminance sampling. Home then stops taking a snapshot for the status pill after each scroll, so the pill is a flat tint; Control Center and the menus still take one snapshot as they open.
 
 ## Top Shelf backdrops
 
@@ -146,6 +148,8 @@ flowchart LR
 `Config` reads `config.json` from the app's private files folder and overlays it on its built-in defaults; a missing or badly typed key keeps its default, and a file over 64 KB is ignored. Before 1.3.0 the file lived in the external files folder, where `tools/theme.sh` pushed themes; the first time 1.3.0 starts, `Config` copies that file into private storage if there is none there yet, and deletes it and the old theme pictures.
 
 Home Settings is the only thing that writes the file. `HomeSettings` builds each page afresh from the settings, and a row asks `SettingsActivity` for a change. The activity makes it on one writer thread: it reads `config.json`, sets the one key with `Config.with`, `Config.withList` or `Config.withLabel`, keeping every other key, and replaces the file atomically. When Home comes back, `MainActivity.applyConfig()` reads the file on that same thread, so it sees the last change, and puts every setting into effect without a restart. `HomeSettings`, `SettingsPage` and `SettingsItem` are plain Java, so the unit tests walk the whole page tree.
+
+`Performance` turns `performance`, `animations`, `glass_effects` and `screensaver_motion` into three switches that each activity sets when it reads the config. Automatic reads the TV's total memory, whether Android calls it low-RAM, and the app's memory class. `Motion.on()` is false when Animations is off, so every spring, morph and fade checks one place; `Motion.fade` sets the end value at once in that case. The picture caches in `TopShelf` and `ShelfRow` are sized in bytes as a share of the memory class, so a small TV keeps fewer pictures.
 
 ## Network access
 

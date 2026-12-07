@@ -150,10 +150,18 @@ final class LiquidGlassDrawable extends Drawable {
         return PixelFormat.TRANSLUCENT;
     }
 
-    /** Draws glass into a rectangle of any canvas, given where that canvas's origin sits on the screen. */
+    /**
+     * Draws glass into a rectangle of any canvas, given where that canvas's origin sits on the screen. It draws in the
+     * rectangle's own coordinates, so its outline, rim and shadow are built once per size, not every frame a surface
+     * moves.
+     */
     static final class Painter {
         /** High-contrast text is on: every surface draws frosted. Set once by Home at start. */
         static boolean frosted;
+        /** What a surface takes to be under it when it doesn't look: mid-dark, as with no picture yet. */
+        private static final float UNKNOWN_LUMINANCE = 0.3f;
+        /** The platter shadow's blur and drop, in dp. */
+        private static final float SHADOW_BLUR = 16f, SHADOW_DY = 6f;
 
         private final Paint blurredPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint sharpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -161,8 +169,10 @@ final class LiquidGlassDrawable extends Drawable {
         private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint dark = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadowMaskPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final Matrix matrix = new Matrix();
-        private final Path path = new Path();
+        private final Path body = new Path(), darkRim = new Path(), lightRim = new Path(), shadowPath = new Path();
+        private final RectF local = new RectF();
         private final RectF inner = new RectF();
         private final LensMesh mesh = new LensMesh();
         private final float density;
@@ -172,7 +182,11 @@ final class LiquidGlassDrawable extends Drawable {
         private float progress = 1f, lens = 1f;
         private Bitmap sharpBitmap, blurredBitmap;
         private BitmapShader sharpShader, blurredShader;
-        private float rimTop = Float.NaN, rimBottom, rimLeft, rimRight, rimRadius;
+        /** The size and radius {@link #body} and the rim are built for. */
+        private float builtW = -1f, builtH, builtRadius;
+        private Bitmap shadowMask;
+        private float shadowW = -1f, shadowH, shadowRadius;
+        private int shadowPad;
 
         Painter(float density, int variant) {
             this.density = density;
@@ -182,6 +196,7 @@ final class LiquidGlassDrawable extends Drawable {
             light.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
             dark.setStyle(Paint.Style.STROKE);
             dark.setStrokeWidth(Math.max(1f, 0.75f * density));
+            shadowMaskPaint.setColor(0xFF000000);
         }
 
         /** Which backdrop this surface samples: GlassBackdrop.WALLPAPER, HOME or OVERLAY. */
@@ -220,49 +235,82 @@ final class LiquidGlassDrawable extends Drawable {
             return lightGlass ? GlassRecipe.LIGHT : GlassRecipe.DARK;
         }
 
-        /** The mean luminance of what this surface sits on, for a rectangle in canvas coordinates. */
+        /**
+         * The mean luminance of what this surface sits on, for a rectangle in canvas coordinates. With Glass Effects
+         * off nothing adapts, so it doesn't look.
+         */
         float luminance(RectF r, float originX, float originY) {
             GlassBackdrop.Layers g = GlassBackdrop.get(source);
-            return g == null ? 0.3f
-                    : g.luminance(originX + r.left, originY + r.top, originX + r.right, originY + r.bottom);
-        }
-
-        Path shape(RectF r, float radius) {
-            return GlassShape.build(path, r, radius);
+            if (g == null || !Performance.glass) return UNKNOWN_LUMINANCE;
+            return g.luminance(originX + r.left, originY + r.top, originX + r.right, originY + r.bottom);
         }
 
         /**
          * A soft shadow under a surface drawn through this painter (views use their elevation instead). The glass
-         * fill is opaque, so the shape this draws is covered and only the shadow around it shows.
+         * fill is opaque, so the shape under it is covered and only the shadow around it shows. The blur is drawn
+         * once per size into a mask, then each frame only places it.
          */
         void drawShadow(Canvas canvas, RectF r, float radius, float alpha) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || GlassBackdrop.get(source) == null) return;
+            int a = Math.round(255 * GlassRecipe.clamp01(alpha * progress));
+            if (a <= 0 || !shadowMask(r.width(), r.height(), radius)) return;
+            shadowMaskPaint.setAlpha(a);
+            canvas.drawBitmap(shadowMask, r.left - shadowPad, r.top - shadowPad, shadowMaskPaint);
+        }
+
+        private boolean shadowMask(float w, float h, float radius) {
+            if (shadowMask != null && w == shadowW && h == shadowH && radius == shadowRadius) return true;
+            if (shadowMask != null) shadowMask.recycle();
+            shadowMask = null;
+            float blur = SHADOW_BLUR * density, dy = SHADOW_DY * density;
+            int pad = (int) Math.ceil(blur * 1.5f + dy);
+            try {
+                shadowMask = Bitmap.createBitmap((int) Math.ceil(w) + 2 * pad, (int) Math.ceil(h) + 2 * pad,
+                        Bitmap.Config.ALPHA_8);
+            } catch (IllegalArgumentException | OutOfMemoryError e) {
+                return false;
+            }
+            shadowW = w;
+            shadowH = h;
+            shadowRadius = radius;
+            shadowPad = pad;
             shadow.setColor(0xFF000000);
-            shadow.setShadowLayer(16 * density, 0, 6 * density, Color.argb(Math.round(255 * alpha * progress), 0, 0, 0));
-            canvas.drawPath(shape(r, radius), shadow);
+            shadow.setShadowLayer(blur, 0, dy, 0xFF000000);
+            local.set(pad, pad, pad + w, pad + h);
+            new Canvas(shadowMask).drawPath(GlassShape.build(shadowPath, local, radius), shadow);
+            return true;
         }
 
         void paint(Canvas canvas, RectF r, float radius, float originX, float originY, boolean focused) {
             GlassRecipe recipe = recipe(focused);
-            float p = progress;
-            Path shape = shape(r, radius);
+            float p = progress, w = r.width(), h = r.height();
+            if (w <= 0f || h <= 0f) return;
+            Path shape = build(w, h, radius);
+            local.set(0, 0, w, h);
+            float ox = originX + r.left, oy = originY + r.top;
+            int save = canvas.save();
+            canvas.translate(r.left, r.top);
             GlassBackdrop.Layers g = GlassBackdrop.get(source);
             if (g == null || GlassBackdrop.screenWidth() <= 0) {
                 fill.setColor(focused ? 0xE6FFFFFF : variant == CLEAR ? 0x40FFFFFF : 0xB32C2C2E);
                 fill.setAlpha(Math.round(fill.getAlpha() * p));
                 canvas.drawPath(shape, fill);
-                drawRim(canvas, r, radius, p);
+                drawRim(canvas, p);
+                canvas.restoreToCount(save);
                 return;
             }
-            bind(g, originX, originY);
+            bind(g, ox, oy);
             blurredPaint.setAlpha(255);
             canvas.drawPath(shape, blurredPaint);
-            int sharpAlpha = Math.round(255 * recipe.sharpAlpha(p));
-            sharpPaint.setAlpha(sharpAlpha);
-            canvas.drawPath(shape, sharpPaint);
-            if (!frosted) drawLens(canvas, g, r, radius, originX, originY, sharpAlpha, lens * p);
+            // Glass Effects off: the blurred backdrop and the tint only, no sharp layer and no lens.
+            if (Performance.glass) {
+                int sharpAlpha = Math.round(255 * recipe.sharpAlpha(p));
+                sharpPaint.setAlpha(sharpAlpha);
+                canvas.drawPath(shape, sharpPaint);
+                if (!frosted) drawLens(canvas, g, local, radius, ox, oy, sharpAlpha, lens * p);
+            }
 
-            float lum = recipe == GlassRecipe.CLEAR || recipe == GlassRecipe.DARK ? luminance(r, originX, originY) : 0f;
+            float lum = recipe == GlassRecipe.CLEAR || recipe == GlassRecipe.DARK ? luminance(local, ox, oy) : 0f;
             if (recipe == GlassRecipe.CLEAR) {
                 float dim = GlassRecipe.clearDim(lum) * p;
                 if (dim > 0.004f) {
@@ -275,7 +323,32 @@ final class LiquidGlassDrawable extends Drawable {
             fill.setColor(recipe.tintColor);
             fill.setAlpha(Math.round(255 * tint));
             canvas.drawPath(shape, fill);
-            drawRim(canvas, r, radius, focused ? 0.6f * p : p);
+            drawRim(canvas, focused ? 0.6f * p : p);
+            canvas.restoreToCount(save);
+        }
+
+        /** The outline, rim paths and rim gradients for a {@code w} x {@code h} surface, rebuilt only when it changes. */
+        private Path build(float w, float h, float radius) {
+            if (w == builtW && h == builtH && radius == builtRadius) return body;
+            builtW = w;
+            builtH = h;
+            builtRadius = radius;
+            local.set(0, 0, w, h);
+            GlassShape.build(body, local, radius);
+            float di = dark.getStrokeWidth() / 2f;
+            inner.set(di, di, w - di, h - di);
+            GlassShape.build(darkRim, inner, Math.max(0f, radius - di));
+            float li = light.getStrokeWidth() / 2f;
+            inner.set(li, li, w - li, h - li);
+            GlassShape.build(lightRim, inner, Math.max(0f, radius - li));
+            float fy = Math.min(0.5f, Math.max(0.01f, radius / h)), fx = Math.min(0.5f, Math.max(0.01f, radius / w));
+            light.setShader(new LinearGradient(0, 0, 0, h,
+                    new int[] {0x4DFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x40FFFFFF},
+                    new float[] {0f, fy, 1f - fy, 1f}, Shader.TileMode.CLAMP));
+            dark.setShader(new LinearGradient(0, 0, w, 0,
+                    new int[] {0x4D000000, 0x00000000, 0x00000000, 0x4D000000},
+                    new float[] {0f, fx, 1f - fx, 1f}, Shader.TileMode.CLAMP));
+            return body;
         }
 
         /**
@@ -327,35 +400,15 @@ final class LiquidGlassDrawable extends Drawable {
         /**
          * The rim: additive white lobes at the top and bottom edges that fade out through the corners (a vertical
          * gradient, which for a round corner follows the normal's vertical part exactly), and under it a dark
-         * hairline strongest at the sides.
+         * hairline strongest at the sides. Drawn in the surface's own coordinates, after {@link #build}.
          */
-        void drawRim(Canvas canvas, RectF r, float radius, float intensity) {
+        private void drawRim(Canvas canvas, float intensity) {
             if (intensity <= 0.01f) return;
-            if (r.top != rimTop || r.bottom != rimBottom || r.left != rimLeft || r.right != rimRight
-                    || radius != rimRadius) {
-                float h = r.height(), w = r.width();
-                float fy = Math.min(0.5f, Math.max(0.01f, radius / h)), fx = Math.min(0.5f, Math.max(0.01f, radius / w));
-                light.setShader(new LinearGradient(0, r.top, 0, r.bottom,
-                        new int[] {0x4DFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x40FFFFFF},
-                        new float[] {0f, fy, 1f - fy, 1f}, Shader.TileMode.CLAMP));
-                dark.setShader(new LinearGradient(r.left, 0, r.right, 0,
-                        new int[] {0x4D000000, 0x00000000, 0x00000000, 0x4D000000},
-                        new float[] {0f, fx, 1f - fx, 1f}, Shader.TileMode.CLAMP));
-                rimTop = r.top;
-                rimBottom = r.bottom;
-                rimLeft = r.left;
-                rimRight = r.right;
-                rimRadius = radius;
-            }
             int a = Math.round(255 * GlassRecipe.clamp01(intensity));
             dark.setAlpha(a);
             light.setAlpha(a);
-            float di = dark.getStrokeWidth() / 2f;
-            inner.set(r.left + di, r.top + di, r.right - di, r.bottom - di);
-            canvas.drawPath(shape(inner, Math.max(0f, radius - di)), dark);
-            float li = light.getStrokeWidth() / 2f;
-            inner.set(r.left + li, r.top + li, r.right - li, r.bottom - li);
-            canvas.drawPath(shape(inner, Math.max(0f, radius - li)), light);
+            canvas.drawPath(darkRim, dark);
+            canvas.drawPath(lightRim, light);
         }
     }
 }

@@ -2,6 +2,23 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.3.2
+
+A Performance page for older TVs, and lighter animation and glass everywhere.
+
+### Added
+
+- **Performance in Home Settings.** Choose a **Preset**: Automatic (the default, picked from the TV's memory), Full, Reduced or Minimal. Then turn **Animations**, **Glass Effects** and **Screensaver Motion** on or off one at a time; the preset then reads Custom. See [Performance](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#performance).
+- New `config.json` keys `performance`, `animations`, `glass_effects` and `screensaver_motion`. See the [keys table](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#configjson-keys).
+
+### Changed
+
+- **Every animation follows Animations.** Springs, morphs, card names, the Top Shelf cross-fade, the screensaver's cross-fade and captions all stop when Animations is off, as they do with Android's animator setting off.
+- **Plainer glass when Glass Effects is off.** Glass becomes a frosted blur without the bent edge, the sharp layer or the adapting tint, and Home stops taking a picture of itself after every scroll for the status pill.
+- **Still photos when Screensaver Motion is off.** The screensaver drops its pan and zoom, and a 4K TV downloads 1920-pixel photos instead of 3840.
+- **Smaller caches on small TVs.** The Top Shelf's picture caches are sized from the memory Android gives the app, rather than a fixed number of pictures.
+- **Smoother scrolling.** The glass keeps its outline, rim and shadow between frames instead of rebuilding them, the grid updates only the apps that changed, and Home draws less of the screen twice.
+
 ## v1.3.1
 
 Home, its menus, Control Center, Home Settings and the screensaver now share one set of sizes, fonts and colors.

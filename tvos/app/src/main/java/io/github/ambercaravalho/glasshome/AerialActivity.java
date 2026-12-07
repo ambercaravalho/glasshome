@@ -42,6 +42,7 @@ public class AerialActivity extends Activity {
     private static final long LOADING_MS = 1_500, ERROR_MS = 5_000;
     /** Photos downloaded ahead of the one on screen. */
     private static final int AHEAD = 2;
+    private static final LinearInterpolator LINEAR = new LinearInterpolator();
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
@@ -70,6 +71,7 @@ public class AerialActivity extends Activity {
     private boolean showing, decoding;
     private String failure;
     private final Runnable next = this::advance;
+    private final Runnable hideCaption = () -> captionBox.setAlpha(0f);
     private final Runnable showLoading = () -> {
         if (!showing && failure == null) setStatus(getString(R.string.ss_loading, source != null ? source.label() : ""));
     };
@@ -77,6 +79,7 @@ public class AerialActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Performance.apply(this, Config.load(this));
         Motion.fadeWhenOpened(this, false);
         setContentView(R.layout.activity_aerial);
         layers = new ImageView[] {findViewById(R.id.aerial_a), findViewById(R.id.aerial_b)};
@@ -122,9 +125,13 @@ public class AerialActivity extends Activity {
         }
     }
 
-    /** The panel's own width, so a 4K TV gets 4K photos even when the UI is drawn at 1080p. */
+    /**
+     * The panel's own width, so a 4K TV gets 4K photos even when the UI is drawn at 1080p. Without Screensaver
+     * Motion nothing zooms in, so a 1920 photo is enough and lighter to download and decode.
+     */
     @SuppressWarnings("deprecation")
     private int requestWidth() {
+        if (!Performance.screensaverMotion) return Photo.MIN_WIDTH;
         int w = screenW;
         Display d = getWindowManager().getDefaultDisplay();
         if (d != null) w = Math.max(w, Math.max(d.getMode().getPhysicalWidth(), d.getMode().getPhysicalHeight()));
@@ -359,9 +366,8 @@ public class AerialActivity extends Activity {
     }
 
     private void setStatus(String text) {
-        status.animate().cancel();
         if (text != null) status.setText(text);
-        status.animate().alpha(text == null ? 0f : 1f).setDuration(400).start();
+        Motion.fade(status, text == null ? 0f : 1f, 400);
     }
 
     private void show(Bitmap b, Photo photo) {
@@ -378,29 +384,47 @@ public class AerialActivity extends Activity {
         in.bringToFront();
         captionBox.bringToFront();
         findViewById(R.id.aerial_clock).bringToFront();
-        // Ken Burns: from a slight zoom on one side drifting to the other, alternating direction.
+        // Ken Burns: from a slight zoom on one side drifting to the other, alternating direction. Without motion
+        // the photos crossfade still, and without animations they cut.
+        boolean animate = Motion.on(), pan = animate && Performance.screensaverMotion;
         boolean left = front == 0;
-        float shift = screenW * 0.03f;
-        in.setScaleX(1.08f);
-        in.setScaleY(1.08f);
+        float shift = pan ? screenW * 0.03f : 0f;
+        in.setScaleX(pan ? 1.08f : 1f);
+        in.setScaleY(pan ? 1.08f : 1f);
         in.setTranslationX(left ? -shift : shift);
-        in.setAlpha(0f);
-        in.animate().alpha(1f).setDuration(FADE_MS).setInterpolator(new LinearInterpolator()).start();
-        in.animate().scaleX(1.16f).scaleY(1.16f).translationX(left ? shift : -shift)
-                .setDuration(SLIDE_MS + FADE_MS).setInterpolator(new LinearInterpolator()).start();
-        out.animate().alpha(0f).setDuration(FADE_MS).withEndAction(() -> {
-            if (out != layers[front]) out.setImageDrawable(null);
-        }).start();
+        if (animate) {
+            in.setAlpha(0f);
+            in.animate().alpha(1f).setDuration(FADE_MS).setStartDelay(0).setInterpolator(LINEAR).start();
+            if (pan) {
+                in.animate().scaleX(1.16f).scaleY(1.16f).translationX(left ? shift : -shift)
+                        .setDuration(SLIDE_MS + FADE_MS).setInterpolator(LINEAR).start();
+            }
+            out.animate().alpha(0f).setDuration(FADE_MS).setStartDelay(0).withEndAction(() -> {
+                if (out != layers[front]) out.setImageDrawable(null);
+            }).start();
+        } else {
+            in.setAlpha(1f);
+            out.animate().cancel();
+            out.setAlpha(0f);
+            out.setImageDrawable(null);
+        }
 
         boolean titled = !photo.title.isEmpty(), credited = !photo.credit.isEmpty();
         caption.setText(titled ? photo.title : photo.credit);
         credit.setText(titled ? photo.credit : "");
         credit.setVisibility(titled && credited ? View.VISIBLE : View.GONE);
         captionBox.animate().cancel();
+        main.removeCallbacks(hideCaption);
         captionBox.setAlpha(0f);
         if (!titled && !credited) return;
-        captionBox.animate().alpha(1f).setStartDelay(FADE_MS / 2).setDuration(900)
-                .withEndAction(() -> captionBox.animate().alpha(0f).setStartDelay(CAPTION_MS).setDuration(1200).start())
-                .start();
+        if (animate) {
+            captionBox.animate().alpha(1f).setStartDelay(FADE_MS / 2).setDuration(900).withLayer()
+                    .withEndAction(() -> captionBox.animate().alpha(0f).setStartDelay(CAPTION_MS).setDuration(1200)
+                            .withLayer().start())
+                    .start();
+        } else {
+            captionBox.setAlpha(1f);
+            main.postDelayed(hideCaption, CAPTION_MS);
+        }
     }
 }

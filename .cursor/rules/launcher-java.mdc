@@ -22,6 +22,15 @@ alwaysApply: false
   DynamicAnimation springs for motion with `Motion`'s easing and spring constants, skip motion when `Motion.on()` is
   false, and keep D-pad focus correct from every edge. Activity fades go through `Motion.fadeWhenOpened` and
   `Motion.fade`. Overlays open with `GlassMorph` and keep focus inside themselves through `FocusTrap`.
+- Keep animation cheap on a 1 GB TV. Animate only RenderNode properties (alpha, scale, translation, elevation),
+  never layout, padding or a size that remeasures. Fade a view with `Motion.fade`, or `Motion.fadeLayer` for a
+  group of views that overlap; both cancel the view's last animation and jump to the end when motion is off.
+  Allocate nothing in update listeners, `onDraw` or a drawable's `draw`: build paths, shaders, gradients and masks
+  once per size and keep them. Never sample pixels or blur per frame.
+- `Performance` holds the switches (`animations`, `glass`, `screensaverMotion`) that each activity sets from the
+  config. Every new effect has a plain path for when its switch is off: glass draws its blurred copy and tint when
+  `Performance.glass` is false. A new performance switch is a key in `Config`, a field in `Performance.Flags` with
+  a value for each preset, and a row on the Performance page. Size caches in bytes with `Performance.cacheBytes`.
 - Decode bitmaps off the main thread, on the class's single-thread executor, with `Bitmaps.decodeSampled`, which
   downsamples to the screen, decodes as `RGB_565` and catches `OutOfMemoryError`. A class that posts decoded
   pictures back drops them once it has been released.

@@ -22,6 +22,9 @@ import android.view.animation.DecelerateInterpolator;
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /**
  * One app on Home: its banner edge to edge on a 16:9 card with tvOS's continuous corners, or its icon on a card
  * tinted from it. Focused, the card springs up to 1.2x and lifts with a shadow. It doesn't tilt or sway: without the
@@ -32,6 +35,8 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 final class AppCardView extends View {
     /** An empty card's gradient, and the color an icon's tint leans toward. */
     private static final int TILE_TOP = 0xFF2C2C2E, TILE_BOTTOM = 0xFF1C1C1E;
+    /** Each icon's tint, so a card bound again as the grid scrolls doesn't draw its icon again to find it. */
+    private static final Map<Drawable, Integer> TINTS = new WeakHashMap<>();
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bounds = new RectF();
     /** The card's continuous-corner outline, which its content is clipped to. */
@@ -90,7 +95,9 @@ final class AppCardView extends View {
         this.banner = banner;
         this.icon = icon;
         if (banner == null && icon != null) {
-            int c = dominant(icon);
+            Integer known = TINTS.get(icon);
+            int c = known != null ? known : dominant(icon);
+            if (known == null) TINTS.put(icon, c);
             tileTop = mix(c, Color.WHITE, 0.12f);
             tileBottom = mix(c, Color.BLACK, 0.28f);
         } else {
