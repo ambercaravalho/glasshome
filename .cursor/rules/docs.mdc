@@ -16,8 +16,8 @@ alwaysApply: false
 - Describe what the code actually does. Anything the launcher doesn't do belongs in `docs/user-guide.md` "Known
   limitations", not in feature lists.
 - Where things live: `README.md` (pitch, quickstart, features, docs index), `docs/setup.md` (install, update,
-  going back to the stock launcher, troubleshooting), `docs/user-guide.md` (remote, Home, Control Center, themes and the
-  `config.json` keys table), `docs/architecture.md` (classes, glass, theme path), `docs/development.md` (build, test,
+  going back to the stock launcher, troubleshooting), `docs/user-guide.md` (remote, Home, Control Center, the screensaver and
+  the `config.json` keys table), `docs/architecture.md` (classes, glass, screensaver photos), `docs/development.md` (build, test,
   release, release key).
 - Keep the headings other files point to: "Going back to the stock launcher" in `docs/setup.md` (named by
   `build-and-install.sh`) and `docs/user-guide.md#known-limitations` and `#configjson-keys`.

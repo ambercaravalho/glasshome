@@ -30,10 +30,13 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 
 | Test | Covers |
 | --- | --- |
-| `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key or label while keeping the rest |
-| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when a theme set it by hand, what each row asks for, and how times read |
+| `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key, list or label while keeping the rest |
+| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, and how times read |
 | `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
-| `ThemeFilesTest` | The files `ThemeProvider` may write, shelf image names, captions and title text |
+| `PhotoSourcesTest` | The photo sources' ids and default categories, choosing and toggling categories, the size rule, and cleaning titles and credits |
+| `screensaver/SourceParsersTest` | Each photo source's parser on a saved response: what it keeps, its URLs, titles and credits, and what it refuses |
+| `PhotoCacheTest` | The screensaver's cache: when the list is stale, the index on disk, refreshing, eviction and file names |
+| `AppColorsTest` | The colors found in app art, such as Spotify's green on black, and the neutral palette for art without color |
 | `GlassRecipeTest` | The glass mix: shares that add up, the layer alphas that reproduce them, materialising and adapting |
 | `SmoothCornerTest` | Continuous-corner geometry: where corners start and end, symmetry, smoothness, and when they fit |
 | `LensTest` | The lens profile and the mesh built from it |
@@ -42,7 +45,6 @@ For the scripts:
 
 ```sh
 bash -n tvos/build-and-install.sh
-bash -n tools/theme.sh
 tools/venv/bin/python -I tools/tv.py --help
 ```
 
@@ -105,7 +107,7 @@ Definition of done, also run by [CI](../.github/workflows/ci.yml):
 - [ ] `bash -n` on the shell scripts you changed
 - [ ] Docs updated: a new `config.json` key goes into `Config`, `ConfigTest`, and the [keys table](user-guide.md#configjson-keys)
 
-The launcher keeps `minSdk` 26, plain Java and no new libraries. Only Top Shelf connectors may use the network, from their `load` alone and never in the background; see [Adding a connector](architecture.md#adding-a-connector). Its permissions stay as they are until a connector needs `INTERNET`, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
+The launcher keeps `minSdk` 26, plain Java and no new libraries. Only Top Shelf connectors (from their `load` alone) and screensaver photo sources (only while the screensaver shows) may use the network, never in the background; see [Network access](architecture.md#network-access). Its permissions stay as they are, no API keys or secrets go into the repository, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
 
 ## Licensing
 

@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Display;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -14,33 +15,62 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The screensaver, after tvOS's Aerials: the landscape photos one after another with a slow Ken Burns drift and a
- * long cross-fade, the place name in the lower left as each one arrives, and the time. Any button closes it.
+ * The screensaver, after tvOS's Aerials: photos from the chosen {@link PhotoSource} one after another with a slow
+ * Ken Burns drift and a long cross-fade, the title and credit in the lower left as each one arrives, and the time.
+ * It plays what is already downloaded at once, fetches a new list while it shows when the old one is stale, and
+ * downloads a couple of photos ahead. Nothing runs once it closes. Any button closes it.
  */
 public class AerialActivity extends Activity {
     private static final long SLIDE_MS = 30_000;
     private static final long FADE_MS = 2_500;
     private static final long CAPTION_MS = 7_000;
+    private static final long LOADING_MS = 1_500, ERROR_MS = 5_000;
+    /** Photos downloaded ahead of the one on screen. */
+    private static final int AHEAD = 2;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
+    /** Fetching, downloading and the cache's bookkeeping, one after another; only this thread touches the cache. */
+    private final ExecutorService net = Executors.newSingleThreadExecutor();
     private ImageView[] layers;
-    private TextView caption, credit;
+    private TextView caption, credit, status;
     private View captionBox;
-    private List<File> photos;
-    private Map<String, String> captions;
-    private int index = -1, front;
-    private int screenW, screenH;
+    private int front;
+    private int screenW, screenH, width;
     private boolean sawDown;
+    private Http http;
+    private PhotoCache cache;
+    private PhotoSource source;
+    private String key;
+
+    // The play list, on the main thread.
+    private final List<PhotoCache.Item> queue = new ArrayList<>();
+    private final Map<PhotoCache.Item, File> files = new HashMap<>();
+    private final Set<PhotoCache.Item> loading = new HashSet<>();
+    private int index = -1;
+    /** The list is complete: nothing more is coming from the source. */
+    private boolean listed;
+    /** The next photo is still downloading; it is shown as soon as it arrives. */
+    private boolean waiting;
+    private boolean showing, decoding;
+    private String failure;
     private final Runnable next = this::advance;
+    private final Runnable showLoading = () -> {
+        if (!showing && failure == null) setStatus(getString(R.string.ss_loading, source != null ? source.label() : ""));
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -50,23 +80,24 @@ public class AerialActivity extends Activity {
         caption = findViewById(R.id.caption);
         credit = findViewById(R.id.credit);
         captionBox = findViewById(R.id.caption_box);
+        status = findViewById(R.id.aerial_status);
         screenW = getResources().getDisplayMetrics().widthPixels;
         screenH = getResources().getDisplayMetrics().heightPixels;
-        photos = new ArrayList<>(TopShelf.landscapes(this));
-        Collections.shuffle(photos);
-        captions = Captions.read(Config.wallpapers(this));
-        if (photos.isEmpty()) {
-            finish();
-            return;
-        }
+        width = requestWidth();
+        http = new Http(this);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        main.postDelayed(showLoading, LOADING_MS);
+        net.execute(this::prepare);
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (photos != null && !photos.isEmpty()) advance();
+    /** The panel's own width, so a 4K TV gets 4K photos even when the UI is drawn at 1080p. */
+    @SuppressWarnings("deprecation")
+    private int requestWidth() {
+        int w = screenW;
+        Display d = getWindowManager().getDefaultDisplay();
+        if (d != null) w = Math.max(w, Math.max(d.getMode().getPhysicalWidth(), d.getMode().getPhysicalHeight()));
+        return Math.max(Photo.MIN_WIDTH, Math.min(3840, w));
     }
 
     @Override
@@ -82,6 +113,7 @@ public class AerialActivity extends Activity {
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         decoder.shutdownNow();
+        net.shutdownNow();
         for (ImageView v : layers) {
             v.animate().cancel();
             v.setImageDrawable(null);
@@ -102,18 +134,203 @@ public class AerialActivity extends Activity {
         return true;
     }
 
+    // ---- the list (net thread) --------------------------------------------------------------------
+
+    /**
+     * Plays the downloaded photos, fetches a new list when the old one is stale, then queues what is left to
+     * download. When the source or categories changed, the old photos only play if the new list can't be had.
+     */
+    private void prepare() {
+        Config cfg = Config.load(this);
+        PhotoSource src = PhotoSources.of(cfg);
+        List<PhotoCategory> cats = PhotoSources.chosen(cfg.screensaverCategories, src);
+        List<String> ids = new ArrayList<>();
+        for (PhotoCategory c : cats) ids.add(PhotoSources.settingId(src, c));
+        String k = src.needsKey() ? PhotoSources.key(this, src) : null;
+        PhotoCache c = PhotoCache.open(this);
+        cache = c;
+        boolean changed = !src.id().equals(c.source) || !ids.equals(c.categories);
+        Map<PhotoCache.Item, File> ready = readyFiles(c, c.downloaded());
+        post(() -> {
+            source = src;
+            key = k;
+            if (!changed) enqueue(ready);
+        });
+
+        long now = System.currentTimeMillis();
+        String error = null;
+        boolean refreshed = false;
+        if (c.stale(src.id(), ids, now)) {
+            if (src.needsKey() && k == null) {
+                error = getString(R.string.ss_needs_key, src.label());
+            } else {
+                try {
+                    List<Photo> fresh = src.fetch(http, cats, width, k);
+                    if (fresh.isEmpty()) {
+                        error = getString(R.string.ss_nothing, src.label());
+                    } else {
+                        c.refresh(src.id(), ids, fresh, now);
+                        refreshed = true;
+                    }
+                } catch (IOException e) {
+                    error = getString(src.needsKey() ? R.string.ss_key_failed : R.string.ss_failed, src.label());
+                }
+            }
+        }
+        Map<PhotoCache.Item, File> rest = changed && !refreshed ? readyFiles(c, c.downloaded()) : new HashMap<>();
+        List<PhotoCache.Item> pending = c.pending();
+        String err = error;
+        post(() -> {
+            enqueue(rest);
+            for (PhotoCache.Item i : pending) if (!queue.contains(i)) queue.add(i);
+            listed = true;
+            if (queue.isEmpty()) {
+                fail(err != null ? err : getString(R.string.ss_nothing, src.label()));
+            } else {
+                if (err != null && !showing) failure = err;
+                prefetch();
+                if (!showing) advance();
+            }
+        });
+    }
+
+    private static Map<PhotoCache.Item, File> readyFiles(PhotoCache c, List<PhotoCache.Item> items) {
+        Collections.shuffle(items);
+        Map<PhotoCache.Item, File> out = new LinkedHashMap<>();
+        for (PhotoCache.Item i : items) out.put(i, c.file(i));
+        return out;
+    }
+
+    private void post(Runnable r) {
+        main.post(() -> {
+            if (!isFinishing() && !isDestroyed()) r.run();
+        });
+    }
+
+    // ---- playing (main thread) --------------------------------------------------------------------
+
+    private void enqueue(Map<PhotoCache.Item, File> ready) {
+        for (Map.Entry<PhotoCache.Item, File> e : ready.entrySet()) {
+            if (queue.contains(e.getKey())) continue;
+            queue.add(e.getKey());
+            files.put(e.getKey(), e.getValue());
+        }
+        if (!showing && !queue.isEmpty()) advance();
+    }
+
+    /** Starts downloading the next few photos that aren't on disk yet. */
+    private void prefetch() {
+        int scheduled = loading.size();
+        for (int step = 1; step <= queue.size() && scheduled < AHEAD; step++) {
+            PhotoCache.Item item = queue.get((index + step) % queue.size());
+            if (files.containsKey(item) || loading.contains(item)) continue;
+            loading.add(item);
+            scheduled++;
+            net.execute(() -> download(item));
+        }
+    }
+
+    /** Net thread. */
+    private void download(PhotoCache.Item item) {
+        try {
+            cache.download(item, http);
+            File f = cache.file(item);
+            post(() -> {
+                loading.remove(item);
+                files.put(item, f);
+                if (waiting || !showing) advance();
+                else prefetch();
+            });
+        } catch (IOException e) {
+            cache.remove(item);
+            post(() -> {
+                loading.remove(item);
+                drop(item);
+                if (waiting || !showing) advance();
+                else prefetch();
+            });
+        }
+    }
+
+    private void drop(PhotoCache.Item item) {
+        int at = queue.indexOf(item);
+        if (at < 0) return;
+        queue.remove(at);
+        files.remove(item);
+        if (at <= index) index--;
+    }
+
     private void advance() {
+        if (decoding) return;
         main.removeCallbacks(next);
-        index = (index + 1) % photos.size();
-        final File f = photos.get(index);
+        if (queue.isEmpty()) {
+            if (listed && loading.isEmpty() && !showing) fail(failure != null ? failure : getString(R.string.ss_failed, source.label()));
+            return;
+        }
+        int n = index + 1;
+        if (n >= queue.size()) {
+            if (!listed) {
+                waiting = true;
+                return;
+            }
+            n = 0;
+        }
+        PhotoCache.Item item = queue.get(n);
+        File f = files.get(item);
+        if (f == null) {
+            waiting = true;
+            prefetch();
+            return;
+        }
+        waiting = false;
+        index = n;
+        decoding = true;
         decoder.execute(() -> {
             Bitmap b = decode(f.getAbsolutePath());
-            main.post(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (b != null) show(b, f.getName());
-                main.postDelayed(next, b != null ? SLIDE_MS : 1_000);
+            post(() -> {
+                decoding = false;
+                if (b == null) {
+                    drop(item);
+                    net.execute(() -> cache.remove(item));
+                    advance();
+                    return;
+                }
+                show(b, item.photo);
+                shown(item);
+                prefetch();
+                main.postDelayed(next, SLIDE_MS);
             });
         });
+    }
+
+    /** Records that {@code item} was on screen, and tells its source the first time. */
+    private void shown(PhotoCache.Item item) {
+        PhotoSource src = source;
+        String k = key;
+        net.execute(() -> {
+            boolean first = item.shownAt == 0;
+            cache.markShown(item, System.currentTimeMillis());
+            if (!first) return;
+            try {
+                src.shown(http, item.photo, k);
+            } catch (IOException ignored) {
+                // Reporting a view is best effort; the photo is on screen either way.
+            }
+        });
+    }
+
+    private void fail(String message) {
+        if (showing || isFinishing()) return;
+        failure = message;
+        main.removeCallbacks(showLoading);
+        setStatus(message);
+        main.postDelayed(this::finish, ERROR_MS);
+    }
+
+    private void setStatus(String text) {
+        status.animate().cancel();
+        if (text != null) status.setText(text);
+        status.animate().alpha(text == null ? 0f : 1f).setDuration(400).start();
     }
 
     private Bitmap decode(String path) {
@@ -133,7 +350,12 @@ public class AerialActivity extends Activity {
         }
     }
 
-    private void show(Bitmap b, String name) {
+    private void show(Bitmap b, Photo photo) {
+        if (!showing) {
+            showing = true;
+            main.removeCallbacks(showLoading);
+            setStatus(null);
+        }
         ImageView out = layers[front];
         front = 1 - front;
         ImageView in = layers[front];
@@ -143,7 +365,7 @@ public class AerialActivity extends Activity {
         captionBox.bringToFront();
         findViewById(R.id.aerial_clock).bringToFront();
         // Ken Burns: from a slight zoom on one side drifting to the other, alternating direction.
-        boolean left = (index % 2) == 0;
+        boolean left = front == 0;
         float shift = screenW * 0.03f;
         in.setScaleX(1.08f);
         in.setScaleY(1.08f);
@@ -156,19 +378,13 @@ public class AerialActivity extends Activity {
             if (out != layers[front]) out.setImageDrawable(null);
         }).start();
 
-        String full = captions.get(name);
-        String place = TopShelf.place(full);
-        String by = full != null && place != null && full.length() > place.length()
-                ? full.substring(full.indexOf(" - ") + 3).trim() : null;
-        caption.setText(place == null ? "" : place);
-        credit.setText(by == null ? "" : by);
-        credit.setVisibility(by == null ? View.GONE : View.VISIBLE);
+        boolean titled = !photo.title.isEmpty(), credited = !photo.credit.isEmpty();
+        caption.setText(titled ? photo.title : photo.credit);
+        credit.setText(titled ? photo.credit : "");
+        credit.setVisibility(titled && credited ? View.VISIBLE : View.GONE);
         captionBox.animate().cancel();
-        if (place == null) {
-            captionBox.setAlpha(0f);
-            return;
-        }
         captionBox.setAlpha(0f);
+        if (!titled && !credited) return;
         captionBox.animate().alpha(1f).setStartDelay(FADE_MS / 2).setDuration(900)
                 .withEndAction(() -> captionBox.animate().alpha(0f).setStartDelay(CAPTION_MS).setDuration(1200).start())
                 .start();

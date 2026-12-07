@@ -122,15 +122,14 @@ def check_flags(args):
 
 
 if __name__ == "__main__":
-    # Only tv.py's own command line: theme_restart.py and b64push.py import this file,
-    # and the words their commands take are not this script's flags.
+    # Only tv.py's own command line: b64push.py imports this file,
+    # and the words its commands take are not this script's flags.
     check_flags(sys.argv[1:])
 
 # The docs type `tools/tv.py ...`, which starts the first python3 on PATH, and that one seldom has
 # adb_shell: the README installs it into tools/venv only. Run that way, tv.py starts again under the
 # venv's Python, or says how to make the venv, instead of ending in a ModuleNotFoundError traceback.
-# Only when run as a script: theme_restart.py and b64push.py import this file and
-# handle a missing client themselves.
+# Only when run as a script: b64push.py imports this file and handles a missing client itself.
 try:
     from adb_shell.adb_device import AdbDeviceTcp
     from adb_shell.auth.keygen import keygen

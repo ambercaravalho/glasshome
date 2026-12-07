@@ -21,24 +21,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Home's settings: the defaults below, overlaid by {@code config.json} in the app's external files folder
- * ({@code /sdcard/Android/data/io.github.ambercaravalho.glasshome/files/}), which {@code tools/theme.sh} pushes along with the
- * wallpapers and Home Settings edits a key at a time. Every key is optional; a missing or badly typed one keeps its
- * default.
+ * Home's settings: the defaults below, overlaid by {@code config.json} in the app's private files folder, which
+ * Home Settings edits a key at a time. Every key is optional; a missing or badly typed one keeps its default.
  */
 final class Config {
     private static final String TAG = "Home.Config";
     static final String FILE_NAME = "config.json";
     static final String APPS_ORDER = "apps_order", HIDDEN_APPS = "hidden_apps", LABELS = "labels",
-            LIVE_TV_PACKAGE = "live_tv_package", SHELF_ROTATION_MINUTES = "shelf_rotation_minutes",
-            IDLE_SCREENSAVER_MINUTES = "idle_screensaver_minutes", BACK_OPENS_SCREENSAVER = "back_opens_screensaver",
-            GRID_DIM = "grid_dim", INPUTS_PILL = "inputs_pill", SHELF_CONNECTORS = "shelf_connectors";
+            LIVE_TV_PACKAGE = "live_tv_package", IDLE_SCREENSAVER_MINUTES = "idle_screensaver_minutes",
+            BACK_OPENS_SCREENSAVER = "back_opens_screensaver", GRID_DIM = "grid_dim", INPUTS_PILL = "inputs_pill",
+            SHELF_CONNECTORS = "shelf_connectors", SCREENSAVER_SOURCE = "screensaver_source",
+            SCREENSAVER_CATEGORIES = "screensaver_categories";
     /** Every key {@link #parse} reads. */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
-            LIVE_TV_PACKAGE, SHELF_ROTATION_MINUTES, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM,
-            INPUTS_PILL, SHELF_CONNECTORS));
-    static final int MAX_SHELF_ROTATION = 24 * 60, MAX_IDLE = 120, MAX_GRID_DIM = 90;
+            LIVE_TV_PACKAGE, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM, INPUTS_PILL, SHELF_CONNECTORS,
+            SCREENSAVER_SOURCE, SCREENSAVER_CATEGORIES));
+    static final int MAX_IDLE = 120, MAX_GRID_DIM = 90;
+    static final String DEFAULT_SOURCE = "wikimedia";
     private static final long MAX_BYTES = 64 * 1024;
+    /** What tools/theme.sh used to leave in the external files folder, removed once the settings have moved. */
+    private static final String[] LEGACY_FILES = {FILE_NAME, "wallpaper.jpg", "theme_revision"};
+    private static boolean migrated;
 
     /** Packages first in this order (the top row); the rest follow alphabetically. */
     final List<String> appsOrder;
@@ -47,8 +50,6 @@ final class Config {
     final Map<String, String> labels;
     /** The TV's Live TV app: the Inputs menu's last row, and the app HDMI and the tuner open through. */
     final String liveTvPackage;
-    /** How often the fallback Top Shelf photo changes; 0 keeps one photo. */
-    final int shelfRotationMinutes;
     /** Idle time on Home before the screensaver; 0 is off. */
     final int idleScreensaverMinutes;
     final boolean backOpensScreensaver;
@@ -58,20 +59,25 @@ final class Config {
     final boolean inputsPill;
     /** Package to the id of the connector whose content its Top Shelf shows; an app not listed shows its picture. */
     final Map<String, String> shelfConnectors;
+    /** The id of the screensaver's photo source; an unknown one is the default source. */
+    final String screensaverSource;
+    /** The chosen categories of every source, each as "source/category"; none for a source means its defaults. */
+    final List<String> screensaverCategories;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
-                   int shelfRotationMinutes, int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim,
-                   boolean inputsPill, Map<String, String> shelfConnectors) {
+                   int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim, boolean inputsPill,
+                   Map<String, String> shelfConnectors, String screensaverSource, List<String> screensaverCategories) {
         this.appsOrder = Collections.unmodifiableList(appsOrder);
         this.hiddenApps = Collections.unmodifiableList(hiddenApps);
         this.labels = Collections.unmodifiableMap(labels);
         this.liveTvPackage = liveTvPackage;
-        this.shelfRotationMinutes = shelfRotationMinutes;
         this.idleScreensaverMinutes = idleScreensaverMinutes;
         this.backOpensScreensaver = backOpensScreensaver;
         this.gridDim = gridDim;
         this.inputsPill = inputsPill;
         this.shelfConnectors = Collections.unmodifiableMap(shelfConnectors);
+        this.screensaverSource = screensaverSource;
+        this.screensaverCategories = Collections.unmodifiableList(screensaverCategories);
     }
 
     /** The defaults: this TV's apps (Hisense hengshan, Google TV 12). */
@@ -80,16 +86,43 @@ final class Config {
                 new ArrayList<>(Arrays.asList("io.gh.reisxd.tizentube.cobalt", "app.stremioorigin.tv",
                         "com.spotify.tv.android", "com.vt.tv.tvcenter")),
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
-                new HashMap<>(), "com.vt.tv.tvcenter", 15, 3, true, 45, true, new HashMap<>());
+                new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true, new HashMap<>(), DEFAULT_SOURCE,
+                new ArrayList<>());
     }
 
     static File dir(Context ctx) {
-        return ctx.getExternalFilesDir(null);
+        migrate(ctx);
+        return ctx.getFilesDir();
     }
 
-    static File wallpapers(Context ctx) {
-        File dir = dir(ctx);
-        return dir == null ? null : new File(dir, ThemeFiles.WALLPAPERS);
+    /**
+     * Moves a config.json that tools/theme.sh or an older Home Settings left on /sdcard, where other apps can read
+     * it, into private storage, and removes the wallpapers that came with it. Once a process.
+     */
+    private static synchronized void migrate(Context ctx) {
+        if (migrated) return;
+        migrated = true;
+        File legacy = ctx.getExternalFilesDir(null);
+        if (legacy == null) return;
+        File old = new File(legacy, FILE_NAME);
+        File now = new File(ctx.getFilesDir(), FILE_NAME);
+        try {
+            if (old.isFile() && !now.exists() && old.length() <= MAX_BYTES) {
+                Files.copy(old.toPath(), now.toPath());
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "cannot move config.json: " + e);
+            return;
+        }
+        for (String name : LEGACY_FILES) deleteQuietly(new File(legacy, name));
+        File wallpapers = new File(legacy, "wallpapers");
+        File[] files = wallpapers.listFiles();
+        if (files != null) for (File f : files) deleteQuietly(f);
+        deleteQuietly(wallpapers);
+    }
+
+    private static void deleteQuietly(File f) {
+        if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f.getName());
     }
 
     static Config load(Context ctx) {
@@ -117,12 +150,30 @@ final class Config {
                 strings(json, HIDDEN_APPS, d.hiddenApps),
                 map(json, LABELS, d.labels),
                 json.optString(LIVE_TV_PACKAGE, d.liveTvPackage),
-                clamp(json.optInt(SHELF_ROTATION_MINUTES, d.shelfRotationMinutes), 0, MAX_SHELF_ROTATION),
                 clamp(json.optInt(IDLE_SCREENSAVER_MINUTES, d.idleScreensaverMinutes), 0, MAX_IDLE),
                 json.optBoolean(BACK_OPENS_SCREENSAVER, d.backOpensScreensaver),
                 clamp(json.optInt(GRID_DIM, d.gridDim), 0, MAX_GRID_DIM),
                 json.optBoolean(INPUTS_PILL, d.inputsPill),
-                map(json, SHELF_CONNECTORS, d.shelfConnectors));
+                map(json, SHELF_CONNECTORS, d.shelfConnectors),
+                nonBlank(json.optString(SCREENSAVER_SOURCE, d.screensaverSource), d.screensaverSource),
+                strings(json, SCREENSAVER_CATEGORIES, d.screensaverCategories));
+    }
+
+    private static String nonBlank(String s, String fallback) {
+        String t = s == null ? "" : s.trim();
+        return t.isEmpty() ? fallback : t;
+    }
+
+    /** {@code json} with the list at {@code key} set to {@code values}, or removed when there are none. */
+    static String withList(String json, String key, List<String> values) {
+        JSONObject o = object(json);
+        try {
+            if (values == null || values.isEmpty()) o.remove(key);
+            else o.put(key, new JSONArray(values));
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
     }
 
     // ---- writing, for Home Settings -------------------------------------------------------------

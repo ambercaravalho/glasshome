@@ -22,11 +22,18 @@ final class SettingsPage {
     static final class TextField {
         final String initial, hint;
         final Consumer<String> save;
+        /** A code such as an access key: typed as it is, with no capitals or suggestions added. */
+        final boolean code;
 
-        TextField(String initial, String hint, Consumer<String> save) {
+        TextField(String initial, String hint, Consumer<String> save, boolean code) {
             this.initial = initial;
             this.hint = hint;
             this.save = save;
+            this.code = code;
+        }
+
+        TextField(String initial, String hint, Consumer<String> save) {
+            this(initial, hint, save, false);
         }
     }
 

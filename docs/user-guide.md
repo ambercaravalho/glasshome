@@ -1,16 +1,16 @@
 # User guide
 
-What each part of glasshome does, which remote buttons drive it, how to change its settings on the TV, and how to change its pictures with a theme.
+What each part of glasshome does, which remote buttons drive it, how to change its settings on the TV, and where the screensaver's photos come from.
 
 - [The remote](#the-remote)
 - [Home](#home)
 - [Control Center](#control-center)
 - [Home Settings](#home-settings)
+  - [config.json keys](#configjson-keys)
 - [Arranging apps](#arranging-apps)
 - [Screensaver](#screensaver)
-- [Themes](#themes)
-  - [config.json keys](#configjson-keys)
-  - [Pictures](#pictures)
+  - [Photo sources](#photo-sources)
+  - [Unsplash Access Key](#unsplash-access-key)
 - [Accessibility](#accessibility)
 - [Known limitations](#known-limitations)
 
@@ -26,8 +26,8 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 
 ## Home
 
-- **Top Shelf.** The focused top-row app's key image fills the screen, with its name, or its title art, at the top left. An app without a key image shows a landscape photo, titled with its caption, that changes every `shelf_rotation_minutes`. Pictures cross-fade.
-- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Up Next, each titled over its first card. Up from the app goes into the row, and the focused card's picture fills the screen with its name under the card. OK opens it in that app, and Down or Back returns to the app. Content loads once you rest on the app, and is kept for a few minutes. If it can't load, the app shows its picture.
+- **Top Shelf.** The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon, with its name at the top left: Spotify gets deep greens, Netflix deep reds. The backdrop is a dark gradient with soft glows of the app's main and second colors and a faint light from above. An app whose art has almost no color, such as white on black, gets a neutral slate blue. Backdrops cross-fade.
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Up Next, each titled over its first card. Up from the app goes into the row, and the focused card's picture fills the screen with its name under the card. OK opens it in that app, and Down or Back returns to the app. Content loads once you rest on the app, and is kept for a few minutes. If it can't load, the app shows its backdrop.
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
@@ -60,8 +60,10 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | --- | --- | --- |
 | **Home Screen** | Inputs Button | `inputs_pill` |
 | | Dim Behind Apps | `grid_dim` |
-| | Change Photo | `shelf_rotation_minutes` |
-| **Screensaver** | Start After | `idle_screensaver_minutes` |
+| **Screensaver** | Photo Source | `screensaver_source` |
+| | Categories | `screensaver_categories` |
+| | Unsplash Access Key (Unsplash only) | none; kept apart from `config.json` |
+| | Start After | `idle_screensaver_minutes` |
 | | Back Starts Screensaver | `back_opens_screensaver` |
 | | Start Screensaver Now | none |
 | **Inputs** | Live TV App | `live_tv_package` |
@@ -70,9 +72,28 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | | an app's Top Shelf | `shelf_connectors` |
 | **Reset All Settings** | Reset | everything |
 
-- **Choices.** A value set in a theme that isn't one of a row's choices is listed among them, checked.
+- **Choices.** A saved value that isn't one of a row's choices, such as one from an older version, is listed among them, checked.
 - **Name.** Type a new name and choose Done. Leave the box empty, or choose Use, to go back to the app's own name.
-- **Reset All Settings** asks first. It removes `config.json`, the app order and the apps hidden on the TV, so every setting goes back to its default. The pictures stay.
+- **Categories.** Each category of the chosen photo source is a switch. At least one stays on, so the last one can't be turned off.
+- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and any access key, so every setting goes back to its default.
+
+### config.json keys
+
+Home Settings saves everything in a `config.json` in glasshome's private storage, where other apps can't read it. Uninstalling glasshome removes it. Version 1.3.0 copies an older `config.json` from the shared storage the first time it starts, then deletes the old theme files there. Every key is optional, and every one but `apps_order` and `hidden_apps` has a row in [Home Settings](#home-settings):
+
+| Key | Default | What it changes |
+| --- | --- | --- |
+| `apps_order` | this TV's apps | Packages in the order they come first; the rest follow alphabetically. Moving an app on the TV sets it. |
+| `hidden_apps` | `com.vt.tv.ai_sense`, `com.vt.tv.singlelisten` | Packages left off Home. Hide and Show on the TV adjust it. |
+| `labels` | none | Package to the name shown instead of the app's own. |
+| `live_tv_package` | `com.vt.tv.tvcenter` | The TV's Live TV app, which HDMI and the tuner open through. |
+| `idle_screensaver_minutes` | 3 | Idle time on Home before the screensaver; 0 is off. |
+| `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
+| `screensaver_source` | `wikimedia` | Where the screensaver's photos come from: `wikimedia`, `unsplash`, `nasa` or `artic`. |
+| `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
+| `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
+| `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
+| `shelf_connectors` | none | Package to the id of the connector that fills its Top Shelf, such as `"sample"`. An app not listed, or with an unknown id, shows its backdrop. |
 
 ## Arranging apps
 
@@ -83,65 +104,34 @@ Hold OK, or press Menu, on an app:
 - **Rename:** opens the app's page in Home Settings, where you can change its name or show it again.
 - **App Info:** the TV's page for the app.
 
-An order you set on the TV overrides `apps_order` until the theme's list changes. Hiding and showing apps on the TV updates the hidden list.
-
 ## Screensaver
 
-The landscape photos with a slow pan and zoom and a long cross-fade, with the place name and the time. It starts after `idle_screensaver_minutes` on Home, from Control Center, or with Back on the top row. Any button ends it.
+High-resolution photos from the internet, each shown for 30 seconds with a slow pan and zoom and a long cross-fade. The photo's title and credit show for a few seconds after it appears, and the time stays in the corner. It starts after `idle_screensaver_minutes` on Home, from Control Center, or with Back on the top row. Any button ends it.
 
-## Themes
+Choose where the photos come from under **Screensaver** in Home Settings: **Photo Source** picks the service, and **Categories** picks what to show from it. Every photo is at least 1920 pixels wide and landscape. A 4K TV asks for photos up to 3840 pixels wide.
 
-A theme is a folder with a `config.json` and, optionally, a `wallpapers/` folder. You need one for pictures; settings can be changed on the TV in [Home Settings](#home-settings) instead. Keep yours in `work/`, which git ignores, and push it from the repository root:
+glasshome connects to the photo source only while the screensaver is showing. When it starts, it shows the photos it already downloaded straight away. Once a day, or when you change the source or categories, it also asks the source for a new list. It downloads the next two photos while one is showing, and keeps up to 40 photos (at most 250 MB) in its cache, dropping the ones shown longest ago. Nothing is downloaded while you use the TV. If the TV is offline the first time, or the source refuses, the screensaver says so for a few seconds and closes.
 
-```sh
-TV_HOST=<tv ip> tools/theme.sh work/mytheme     # push a theme folder and restart Home
-TV_HOST=<tv ip> tools/theme.sh --reset          # back to the built-in defaults
-```
+### Photo sources
 
-`theme.sh` checks the folder before it sends anything and says what it refused. A theme lives in glasshome's own folder on the TV, so uninstalling glasshome removes it; push it again after a reinstall.
+| Source | Photos | Categories (on by default in bold) | Account |
+| --- | --- | --- | --- |
+| [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Featured_pictures) (default) | Featured pictures, chosen by the Commons community, under free licences | **Landscapes**, **Mountains**, **Coasts**, Lakes and Rivers, Forests, **Cityscapes**, Architecture, Animals, Space, Aurora | None |
+| [Unsplash](https://unsplash.com) | Photos from Unsplash's topics, under the Unsplash licence | **Nature**, **Wallpapers**, **Travel**, Architecture and Interiors, Street Photography, Animals | A free Access Key |
+| [NASA Image Library](https://images.nasa.gov) | NASA's photos of Earth and space, mostly public domain | **Earth from Space**, **Earth's Horizon**, **Galaxies**, **Nebulae**, Planets, Aurora, James Webb Telescope, Launches | None |
+| [Art Institute of Chicago](https://www.artic.edu/collection) | Public-domain paintings and works from the museum's collection, 3000 pixels wide | **Landscapes**, **Impressionism**, **Seascapes**, Cityscapes, Gardens and Flowers | None |
 
-> [!IMPORTANT]
-> Home Settings saves its changes in the `config.json` on the TV. Pushing a theme replaces that file, and `--reset` removes it, so settings changed on the TV since are lost. Copy them into the theme's `config.json` before you push it; a theme's `config.json` can be just `{}`.
+Each photo shows the credit its licence asks for: the author and licence on Wikimedia Commons, "Photo by … on Unsplash", the NASA photographer or center, and the artist and date for the Art Institute.
 
-### config.json keys
+### Unsplash Access Key
 
-`config.json` must be a JSON object of 64 KB or less. Every key is optional, and every one but `apps_order` and `hidden_apps` has a row in [Home Settings](#home-settings):
+Unsplash only answers apps with an Access Key, and glasshome doesn't ship one. To use Unsplash:
 
-| Key | Default | What it changes |
-| --- | --- | --- |
-| `apps_order` | this TV's apps | Packages in the order they come first; the rest follow alphabetically. Moving an app on the TV overrides it until the list changes. |
-| `hidden_apps` | `com.vt.tv.ai_sense`, `com.vt.tv.singlelisten` | Packages left off Home. Hide and Show on the TV adjust it. |
-| `labels` | none | Package to the name shown instead of the app's own. |
-| `live_tv_package` | `com.vt.tv.tvcenter` | The TV's Live TV app, which HDMI and the tuner open through. |
-| `shelf_rotation_minutes` | 15 | How often the fallback landscape changes; 0 keeps one. |
-| `idle_screensaver_minutes` | 3 | Idle time on Home before the screensaver; 0 is off. |
-| `back_opens_screensaver` | true | Back on the first row starts the screensaver. |
-| `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
-| `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | none | Package to the id of the connector that fills its Top Shelf, such as `"sample"`. An app not listed, or with an unknown id, shows its picture. |
+1. Sign in at [unsplash.com/developers](https://unsplash.com/developers), create a new app, and copy its **Access Key**. A new app in demo mode allows 50 requests an hour. glasshome asks for a new list (one request per category) about once a day, and tells Unsplash the first time each photo is shown, as Unsplash's guidelines require; if an hour's requests run out, the photos already listed still show.
+2. On the TV, open Home Settings, then **Screensaver**, set **Photo Source** to Unsplash, and open **Unsplash Access Key**.
+3. Type the key and choose Done.
 
-For example:
-
-```json
-{
-  "apps_order": ["com.netflix.ninja", "com.google.android.youtube.tv"],
-  "labels": { "com.google.android.youtube.tv": "YouTube" },
-  "idle_screensaver_minutes": 10
-}
-```
-
-### Pictures
-
-In `wallpapers/`:
-
-| File | What it is |
-| --- | --- |
-| `shelf-<package>.jpg` | That app's Top Shelf key image: 1920x1080, with no text or logo, since the launcher draws the name. |
-| `title-<package>.png` | Optional title art drawn instead of the app's name: a transparent wordmark, shown at up to 40% of the screen's width and 20% of its height. |
-| Any other picture | A landscape for the fallback Top Shelf and the screensaver. |
-| `captions.txt` | One line per landscape, `file<TAB>Place - credit`. |
-
-File names use only letters, digits, `.`, `_` and `-`; `theme.sh` refuses anything else. A theme with no landscapes in `wallpapers/` can instead have one `wallpaper.jpg` beside its `config.json`.
+The key stays in glasshome's private storage on the TV. Home Settings never shows it again, it isn't written to `config.json`, and **Remove Key** or Reset All Settings deletes it.
 
 ## Accessibility
 
@@ -150,9 +140,10 @@ File names use only letters, digits, `.`, `_` and `-`; `theme.sh` refuses anythi
 
 ## Known limitations
 
-- **Top Shelf images come only from your theme.** glasshome has no network access yet, so it can't fetch artwork, and Android apps can't hand their content rows or recommendations to another launcher. An app without a `shelf-<package>.jpg` gets a landscape.
-- **The only connector is the sample.** It shows how Top Shelf content works, using your landscape photos. Connectors for real app content (YouTube, Stremio, Spotify) are still to come.
-- **Pictures come only from a theme.** Home Settings changes every setting on the TV, but key images, title art and landscapes are pushed with `theme.sh`.
+- **Top Shelf pictures are app colors.** Android apps can't hand their content rows or recommendations to another launcher, so an app without a connector gets a backdrop in its colors rather than artwork from the app.
+- **The only connector is the sample.** It shows how Top Shelf content works, using the screensaver's downloaded photos, and is empty until the screensaver has run once. Connectors for real app content (YouTube, Stremio, Spotify) are still to come.
+- **The screensaver needs the internet the first time.** After that it shows the photos it already has when the TV is offline.
+- **No photos of your own.** The screensaver shows only the four photo sources; there is no way to push your own pictures.
 - **No search or voice.** Use the TV's own assistant button or app.
 - **English only.**
-- **The defaults suit one TV.** `hidden_apps` and `live_tv_package` default to packages on the TV glasshome was made on; set them for yours.
+- **The defaults suit one TV.** `hidden_apps` and `live_tv_package` default to packages on the TV glasshome was made on; change them in Home Settings for yours.

@@ -11,20 +11,18 @@ import java.util.concurrent.Executors;
 
 /**
  * The Home Settings pages, built afresh from the settings each time one is shown. Every config.json key but the
- * app order (Edit Home Screen) and hidden_apps (Show on Home) has a row here, shelf_connectors on each app's page;
- * pictures stay with theme.sh. Plain
- * Java: the activity supplies the strings and does the writing through {@link Host}.
+ * app order (Edit Home Screen) and hidden_apps (Show on Home) has a row here, shelf_connectors on each app's page.
+ * Plain Java: the activity supplies the strings and does the writing through {@link Host}.
  */
 final class HomeSettings {
     /** Writes the settings, one change after another; Home reads them back on the same thread. */
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
-            APPS = "apps", RESET = "reset";
-    static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:";
+            APPS = "apps", RESET = "reset", CATEGORIES = "categories";
+    static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:";
 
     static final int[] GRID_DIMS = {0, 15, 30, 45, 60, 75, 90};
-    static final int[] SHELF_ROTATIONS = {0, 5, 15, 30, 60, 1440};
     static final int[] IDLE_TIMES = {0, 1, 3, 5, 10, 15, 30, 60};
 
     /** The text the pages show, from the app's resources. */
@@ -37,6 +35,12 @@ final class HomeSettings {
     /** What the rows do. */
     interface Host {
         void set(String key, Object value);
+
+        /** Sets the list at {@code key}, or removes it when {@code values} is empty. */
+        void setList(String key, List<String> values);
+
+        /** Keeps the access key for photo source {@code sourceId}, or forgets it when null or blank. */
+        void setKey(String sourceId, String key);
 
         void setLabel(String pkg, String name);
 
@@ -58,11 +62,14 @@ final class HomeSettings {
         /** Each leanback app's package and its own name, by name. */
         final Map<String, String> names;
         final Set<String> hidden;
+        /** The photo sources that have an access key. */
+        final Set<String> keyed;
 
-        State(Config cfg, Map<String, String> names, Set<String> hidden) {
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
+            this.keyed = keyed;
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -93,9 +100,11 @@ final class HomeSettings {
             case INPUTS: return inputs();
             case APPS: return apps();
             case RESET: return reset();
+            case CATEGORIES: return categories();
             default: break;
         }
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
+        if (id.startsWith(KEY)) return key(id.substring(KEY.length()));
         if (id.startsWith(APP)) return app(id.substring(APP.length()));
         if (id.startsWith(NAME)) return name(id.substring(NAME.length()));
         if (id.startsWith(SHELF)) return shelf(id.substring(SHELF.length()));
@@ -119,15 +128,23 @@ final class HomeSettings {
         items.add(toggle(Config.INPUTS_PILL, R.string.hs_inputs_pill, c.inputsPill, R.string.hs_inputs_pill_about));
         items.add(SettingsItem.choice(Config.GRID_DIM, str.get(R.string.hs_grid_dim), percent(c.gridDim),
                 CHOICE + Config.GRID_DIM, str.get(R.string.hs_grid_dim_about)));
-        items.add(SettingsItem.choice(Config.SHELF_ROTATION_MINUTES, str.get(R.string.hs_shelf_rotation),
-                minutes(c.shelfRotationMinutes, str), CHOICE + Config.SHELF_ROTATION_MINUTES,
-                str.get(R.string.hs_shelf_rotation_about)));
         return new SettingsPage(HOME_SCREEN, str.get(R.string.hs_home_screen), R.drawable.ic_home_settings, null, items);
     }
 
     private SettingsPage screensaver() {
         Config c = s.cfg;
+        PhotoSource source = PhotoSources.of(c);
         List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.choice(Config.SCREENSAVER_SOURCE, str.get(R.string.hs_photo_source), source.label(),
+                CHOICE + Config.SCREENSAVER_SOURCE, str.get(R.string.hs_photo_source_about)));
+        items.add(SettingsItem.choice(Config.SCREENSAVER_CATEGORIES, str.get(R.string.hs_categories),
+                categoriesValue(PhotoSources.chosen(c.screensaverCategories, source)), CATEGORIES,
+                str.get(R.string.hs_categories_about)));
+        if (source.needsKey()) {
+            items.add(SettingsItem.text(null, str.get(R.string.hs_access_key, source.label()),
+                    str.get(s.keyed.contains(source.id()) ? R.string.hs_key_set : R.string.hs_key_not_set),
+                    KEY + source.id(), keyAbout(source)));
+        }
         items.add(SettingsItem.choice(Config.IDLE_SCREENSAVER_MINUTES, str.get(R.string.hs_idle),
                 minutes(c.idleScreensaverMinutes, str), CHOICE + Config.IDLE_SCREENSAVER_MINUTES,
                 str.get(R.string.hs_idle_about)));
@@ -136,6 +153,55 @@ final class HomeSettings {
         items.add(SettingsItem.action(str.get(R.string.hs_start_screensaver), str.get(R.string.hs_start_screensaver_about),
                 host::startScreensaver));
         return new SettingsPage(SCREENSAVER, str.get(R.string.screensaver), R.drawable.ic_screensaver, null, items);
+    }
+
+    /** The chosen categories as their names when there are one or two, else how many. */
+    private String categoriesValue(List<PhotoCategory> chosen) {
+        if (chosen.size() == 1) return chosen.get(0).label;
+        if (chosen.size() == 2) return chosen.get(0).label + ", " + chosen.get(1).label;
+        return str.plural(R.plurals.hs_category_count, chosen.size());
+    }
+
+    private String keyAbout(PhotoSource source) {
+        String site = source.keySite();
+        return site != null ? str.get(R.string.hs_access_key_about_site, source.label(), site)
+                : str.get(R.string.hs_access_key_about, source.label());
+    }
+
+    /** A toggle for each category of the current source; the last one on stays on. */
+    private SettingsPage categories() {
+        Config c = s.cfg;
+        PhotoSource source = PhotoSources.of(c);
+        List<PhotoCategory> chosen = PhotoSources.chosen(c.screensaverCategories, source);
+        List<SettingsItem> items = new ArrayList<>();
+        for (PhotoCategory cat : source.categories()) {
+            items.add(SettingsItem.toggle(Config.SCREENSAVER_CATEGORIES, cat.label, onOff(chosen.contains(cat)), null,
+                    () -> {
+                        List<String> next = PhotoSources.toggled(c.screensaverCategories, source, cat);
+                        if (next != null) host.setList(Config.SCREENSAVER_CATEGORIES, next);
+                    }));
+        }
+        return new SettingsPage(CATEGORIES, str.get(R.string.hs_categories), R.drawable.ic_screensaver,
+                str.get(R.string.hs_categories_page_about, source.label()), items);
+    }
+
+    /** Types or removes the access key of the source {@code id}. */
+    private SettingsPage key(String id) {
+        PhotoSource source = PhotoSources.byId(id);
+        if (!source.id().equals(id) || !source.needsKey()) return null;
+        List<SettingsItem> items = new ArrayList<>();
+        if (s.keyed.contains(id)) {
+            items.add(SettingsItem.action(str.get(R.string.hs_remove_key), null, () -> {
+                host.setKey(id, null);
+                host.back();
+            }));
+        }
+        SettingsPage.TextField field = new SettingsPage.TextField("", str.get(R.string.hs_key_hint), text -> {
+            if (text != null && !text.trim().isEmpty()) host.setKey(id, text.trim());
+            host.back();
+        }, true);
+        return new SettingsPage(KEY + id, str.get(R.string.hs_access_key, source.label()), R.drawable.ic_screensaver,
+                null, keyAbout(source), items, field);
     }
 
     private SettingsPage inputs() {
@@ -231,22 +297,21 @@ final class HomeSettings {
             case Config.GRID_DIM:
                 for (int v : withCurrent(GRID_DIMS, c.gridDim)) items.add(option(key, percent(v), v, v == c.gridDim));
                 return choicePage(key, R.string.hs_grid_dim, R.drawable.ic_home_settings, R.string.hs_grid_dim_about, items);
-            case Config.SHELF_ROTATION_MINUTES:
-                for (int v : withCurrent(SHELF_ROTATIONS, c.shelfRotationMinutes)) {
-                    items.add(option(key, minutes(v, str), v, v == c.shelfRotationMinutes));
-                }
-                return choicePage(key, R.string.hs_shelf_rotation, R.drawable.ic_home_settings,
-                        R.string.hs_shelf_rotation_about, items);
+            case Config.SCREENSAVER_SOURCE:
+                PhotoSource current = PhotoSources.of(c);
+                for (PhotoSource p : PhotoSources.ALL) items.add(option(key, p.label(), p.id(), p == current));
+                return choicePage(key, R.string.hs_photo_source, R.drawable.ic_screensaver,
+                        R.string.hs_photo_source_about, items);
             case Config.IDLE_SCREENSAVER_MINUTES:
                 for (int v : withCurrent(IDLE_TIMES, c.idleScreensaverMinutes)) {
                     items.add(option(key, minutes(v, str), v, v == c.idleScreensaverMinutes));
                 }
                 return choicePage(key, R.string.hs_idle, R.drawable.ic_screensaver, R.string.hs_idle_about, items);
             case Config.LIVE_TV_PACKAGE:
-                String current = c.liveTvPackage;
-                items.add(option(key, str.get(R.string.hs_none), "", current.isEmpty()));
-                for (String pkg : s.names.keySet()) items.add(option(key, s.label(pkg), pkg, pkg.equals(current)));
-                if (!current.isEmpty() && !s.names.containsKey(current)) items.add(option(key, current, current, true));
+                String tv = c.liveTvPackage;
+                items.add(option(key, str.get(R.string.hs_none), "", tv.isEmpty()));
+                for (String pkg : s.names.keySet()) items.add(option(key, s.label(pkg), pkg, pkg.equals(tv)));
+                if (!tv.isEmpty() && !s.names.containsKey(tv)) items.add(option(key, tv, tv, true));
                 return choicePage(key, R.string.hs_live_tv_app, R.drawable.ic_livetv, R.string.hs_live_tv_app_about, items);
             default:
                 return null;

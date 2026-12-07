@@ -40,7 +40,7 @@
         android:importantForAccessibility="no"
         android:scaleType="fitXY" />
 
-    <!-- The Top Shelf title: the app's name, or its title art when the theme has some. -->
+    <!-- The Top Shelf title: the focused app's name. -->
     <FrameLayout
         android:id="@+id/title_box"
         android:layout_width="wrap_content"
@@ -58,14 +58,6 @@
             android:shadowDy="2"
             android:shadowRadius="12"
             android:textColor="#FFFFFF" />
-
-        <ImageView
-            android:id="@+id/title_art"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@null"
-            android:scaleType="fitStart"
-            android:visibility="gone" />
     </FrameLayout>
 
     <!-- The Top Shelf's row of content from the focused app's connector, above the platter. -->

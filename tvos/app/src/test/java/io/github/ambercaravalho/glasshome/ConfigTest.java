@@ -32,19 +32,47 @@ public class ConfigTest {
     @Test
     public void readsEveryKey() {
         Config c = Config.parse("{\"apps_order\":[\"a\",\" b \",\"a\",\"\"],\"hidden_apps\":[\"h\"],"
-                + "\"labels\":{\"a\":\"Alpha\",\"x\":\"\"},\"live_tv_package\":\"tv\",\"shelf_rotation_minutes\":5,"
+                + "\"labels\":{\"a\":\"Alpha\",\"x\":\"\"},\"live_tv_package\":\"tv\","
                 + "\"idle_screensaver_minutes\":0,\"back_opens_screensaver\":false,\"grid_dim\":30,"
-                + "\"inputs_pill\":false}", Config.defaults());
+                + "\"inputs_pill\":false,\"screensaver_source\":\" nasa \","
+                + "\"screensaver_categories\":[\"nasa/galaxies\",\"wikimedia/coasts\"]}", Config.defaults());
         assertEquals(Arrays.asList("a", "b"), c.appsOrder);
         assertEquals(Arrays.asList("h"), c.hiddenApps);
         assertEquals("Alpha", c.labels.get("a"));
         assertFalse(c.labels.containsKey("x"));
         assertEquals("tv", c.liveTvPackage);
-        assertEquals(5, c.shelfRotationMinutes);
         assertEquals(0, c.idleScreensaverMinutes);
         assertFalse(c.backOpensScreensaver);
         assertEquals(30, c.gridDim);
         assertFalse(c.inputsPill);
+        assertEquals("nasa", c.screensaverSource);
+        assertEquals(Arrays.asList("nasa/galaxies", "wikimedia/coasts"), c.screensaverCategories);
+    }
+
+    @Test
+    public void screensaverDefaultsToWikimediaAndItsOwnCategories() {
+        Config d = Config.defaults();
+        assertEquals("wikimedia", d.screensaverSource);
+        assertTrue(d.screensaverCategories.isEmpty());
+        assertEquals("wikimedia", Config.parse("{\"screensaver_source\":\"  \"}", d).screensaverSource);
+        assertEquals("wikimedia", PhotoSources.of(Config.parse("{\"screensaver_source\":\"gone\"}", d)).id());
+    }
+
+    @Test
+    public void withListSetsAndRemovesAList() throws Exception {
+        String set = Config.withList("{\"grid_dim\":30}", Config.SCREENSAVER_CATEGORIES, Arrays.asList("nasa/aurora"));
+        Config c = Config.parse(set, Config.defaults());
+        assertEquals(Arrays.asList("nasa/aurora"), c.screensaverCategories);
+        assertEquals(30, c.gridDim);
+        String cleared = Config.withList(set, Config.SCREENSAVER_CATEGORIES, Arrays.asList());
+        assertFalse(new JSONObject(cleared).has(Config.SCREENSAVER_CATEGORIES));
+    }
+
+    @Test
+    public void ignoresTheOldShelfRotationKey() {
+        assertFalse(Config.KEYS.contains("shelf_rotation_minutes"));
+        Config c = Config.parse("{\"shelf_rotation_minutes\":5,\"grid_dim\":60}", Config.defaults());
+        assertEquals(60, c.gridDim);
     }
 
     @Test

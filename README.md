@@ -16,7 +16,7 @@
   </tr>
   <tr>
     <td align="center"><img src="docs/images/rows.png" alt="Lower rows over the blurred picture, with the focused app's name" width="400"><br><sub><b>More rows</b></sub></td>
-    <td align="center"><img src="docs/images/screensaver.png" alt="The screensaver with a landscape, its place name and the time" width="400"><br><sub><b>Screensaver</b></sub></td>
+    <td align="center"><img src="docs/images/screensaver.png" alt="The screensaver with a photo, its title and credit, and the time" width="400"><br><sub><b>Screensaver</b></sub></td>
   </tr>
 </table>
 -->
@@ -24,12 +24,12 @@
 </div>
 
 > [!NOTE]
-> glasshome is not affiliated with Apple. It started as a fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) and keeps only the launcher and the tools that install it and push its settings; for debloat lists and restoring a TV, use the upstream project.
+> glasshome is not affiliated with Apple. It started as a fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) and keeps only the launcher and the tools that install it; for debloat lists and restoring a TV, use the upstream project.
 
 ## Why glasshome
 
 - **It looks like tvOS 27.** Glass that shows what is behind it and bends it at the edge, Apple's continuous corners, a full-screen Top Shelf, and focus that springs up with a shadow.
-- **No network access.** The launcher has no internet permission, no analytics and no background services; it only reads the TV's apps, inputs and network state.
+- **Quiet on the network.** No analytics, accounts or background services. The only time glasshome goes online is while the screensaver is showing, to fetch its photos over https.
 - **Safe to install.** The install script disables the stock launcher only once glasshome is confirmed as Home, and puts the stock one back if anything goes wrong.
 
 ## Quickstart
@@ -38,7 +38,7 @@ You need an Android TV or Google TV on Android 8.0 or newer with Network debuggi
 
 1. **Set up the tools.** Clone this repository and run `python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.txt`.
 2. **Install.** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest) and run `APK=<path to the apk> TV_HOST=<tv ip> tvos/build-and-install.sh`, or leave out `APK=` to build from source (that needs JDK 17 and the Android SDK).
-3. **Make it yours.** Press Home on the remote. Change settings in Control Center's Home Settings, and push your own pictures with `tools/theme.sh`.
+3. **Make it yours.** Press Home on the remote, open Control Center from the time, and choose Home Settings: rename and hide apps, and pick the screensaver's photo source and categories.
 
 The [setup guide](docs/setup.md) covers every install route and what to do if something goes wrong.
 
@@ -46,8 +46,8 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 
 | Part | What it does |
 | --- | --- |
-| **Top Shelf** | The focused top-row app's key image fills the screen, with its name (or its title art) at the top left. An app without one shows a landscape photo, titled with its caption, that changes every `shelf_rotation_minutes`. Pictures cross-fade. |
-| **Top Shelf content** | Connectors fill an app's Top Shelf with a row of cards in sections, like Up Next. The focused card fills the screen, and OK opens it in the app. Choose one per app in Home Settings; connectors are interchangeable, and new ones plug in without changing Home. Today there is a sample connector built from your landscape photos. |
+| **Top Shelf** | The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon (deep greens for Spotify, reds for Netflix), with its name at the top left. Backdrops cross-fade. |
+| **Top Shelf content** | Connectors fill an app's Top Shelf with a row of cards in sections, like Up Next. The focused card fills the screen, and OK opens it in the app. Choose one per app in Home Settings; connectors are interchangeable, and new ones plug in without changing Home. Today there is a sample connector built from the screensaver's photos. |
 | **Liquid Glass** | Glass shows what is behind it, partly sharp and partly blurred under a grey tint, and bends it inward at the edge. Its rim is lit from above, and its corners are Apple's continuous ones. The status pill and the overlays see Home as drawn, and the pill turns light or dark with what is under it. |
 | **Glass platter** | The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. Cards are 16:9, the shape of a TV banner, so banners show whole. |
 | **More rows** | Down scrolls the next row up to the top and blurs the picture behind it; the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill. |
@@ -55,7 +55,7 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 | **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, TV Settings, Home Settings and Edit Home Screen. |
 | **Home Settings** | Full screen, like Settings on an Apple TV: every setting, app names and hidden apps, changed on the TV and in effect as soon as you go back to Home. |
 | **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, Rename, App Info. |
-| **Screensaver** | The landscape photos with a slow pan and zoom and a long cross-fade, the place name and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
+| **Screensaver** | High-resolution photos from Wikimedia Commons featured pictures, Unsplash, the NASA Image Library or the Art Institute of Chicago, in the categories you choose, with a slow pan and zoom, a long cross-fade, each photo's title and credit, and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
 
 For what glasshome doesn't do, see [Known limitations](docs/user-guide.md#known-limitations).
 
@@ -64,8 +64,8 @@ For what glasshome doesn't do, see [Known limitations](docs/user-guide.md#known-
 | Guide | Covers |
 | --- | --- |
 | [Setup](docs/setup.md) | Installing, updating, going back to the stock launcher, and troubleshooting |
-| [User guide](docs/user-guide.md) | The remote, every part of Home, Home Settings, and themes: `config.json` keys and pictures |
-| [Architecture](docs/architecture.md) | How the launcher's classes, the glass and the theme files fit together |
+| [User guide](docs/user-guide.md) | The remote, every part of Home, Home Settings and its `config.json` keys, and the screensaver's photo sources |
+| [Architecture](docs/architecture.md) | How the launcher's classes, the glass, the Top Shelf backdrops and the screensaver's photos fit together |
 | [Development](docs/development.md) | Building, testing, and releasing |
 | [Changelog](CHANGELOG.md) | Release notes |
 | [Known limitations](docs/user-guide.md#known-limitations) | What glasshome doesn't do, and why |

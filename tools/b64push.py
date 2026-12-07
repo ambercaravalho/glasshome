@@ -60,8 +60,8 @@ def main():
     except (AttributeError, ValueError):
         pass
     args = sys.argv[1:]
-    # -h/--help is a reader asking for this note, not an argument the run cannot use: tv.py and
-    # theme_restart.py answer it at 0 with the note on stdout. This one answered it with the two-line usage on stderr and 2, the status its own
+    # -h/--help is a reader asking for this note, not an argument the run cannot use: tv.py
+    # answers it at 0 with the note on stdout. This one answered it with the two-line usage on stderr and 2, the status its own
     # docstring gives to "the arguments were refused", so `tools/b64push.py --help | less` showed
     # nothing and the md5sum and rename fallback the note explains were never printed by the command
     # that asks for the note.

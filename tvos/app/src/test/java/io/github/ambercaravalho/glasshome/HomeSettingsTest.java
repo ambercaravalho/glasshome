@@ -42,6 +42,16 @@ public class HomeSettingsTest {
         }
 
         @Override
+        public void setList(String key, List<String> values) {
+            calls.add("list " + key + "=" + values);
+        }
+
+        @Override
+        public void setKey(String sourceId, String key) {
+            calls.add("key " + sourceId + "=" + key);
+        }
+
+        @Override
         public void setLabel(String pkg, String name) {
             calls.add("label " + pkg + "=" + name);
         }
@@ -73,11 +83,15 @@ public class HomeSettingsTest {
     }
 
     private static HomeSettings settings(String json, Recorder host) {
+        return settings(json, host, new HashSet<>());
+    }
+
+    private static HomeSettings settings(String json, Recorder host, Set<String> keyed) {
         Map<String, String> names = new LinkedHashMap<>();
         names.put("com.example.alpha", "Alpha");
         names.put("com.example.beta", "Beta");
         Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
-        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden),
+        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed),
                 STRINGS, host);
     }
 
@@ -193,6 +207,65 @@ public class HomeSettingsTest {
         page.items.get(0).action.run();
         assertEquals(Arrays.asList("shelf com.example.alpha=sample", "back", "shelf com.example.alpha=null", "back"),
                 host.calls);
+    }
+
+    @Test
+    public void photoSourceListsEverySourceAndSetsTheChosenOne() {
+        Recorder host = new Recorder();
+        HomeSettings s = settings("{}", host);
+        SettingsItem row = item(s.page(HomeSettings.SCREENSAVER), Config.SCREENSAVER_SOURCE);
+        assertEquals("Wikimedia Commons", row.value);
+        SettingsPage page = s.page(row.target);
+        assertEquals(PhotoSources.ALL.size(), page.items.size());
+        assertTrue(page.items.get(0).checked);
+        page.items.get(2).action.run();
+        assertEquals(Arrays.asList("set screensaver_source=nasa", "back"), host.calls);
+    }
+
+    @Test
+    public void categoriesToggleButKeepOneOn() {
+        Recorder host = new Recorder();
+        HomeSettings s = settings("{\"screensaver_source\":\"nasa\",\"screensaver_categories\":"
+                + "[\"nasa/aurora\",\"wikimedia/coasts\"]}", host);
+        SettingsItem row = item(s.page(HomeSettings.SCREENSAVER), Config.SCREENSAVER_CATEGORIES);
+        assertEquals("Aurora", row.value);
+        SettingsPage page = s.page(HomeSettings.CATEGORIES);
+        PhotoSource nasa = PhotoSources.byId("nasa");
+        assertEquals(nasa.categories().size(), page.items.size());
+        int aurora = nasa.categories().indexOf(PhotoSources.chosen(Arrays.asList("nasa/aurora"), nasa).get(0));
+        page.items.get(aurora).action.run();
+        page.items.get(0).action.run();
+        assertEquals(Arrays.asList("list screensaver_categories=[wikimedia/coasts, nasa/earth, nasa/aurora]"),
+                host.calls);
+    }
+
+    @Test
+    public void unsplashAsksForItsKey() {
+        Recorder host = new Recorder();
+        HomeSettings none = settings("{}", host);
+        assertNull(none.page(HomeSettings.KEY + "wikimedia"));
+        for (SettingsItem i : none.page(HomeSettings.SCREENSAVER).items) {
+            assertTrue(i.target == null || !i.target.startsWith(HomeSettings.KEY));
+        }
+
+        HomeSettings s = settings("{\"screensaver_source\":\"unsplash\"}", host);
+        SettingsItem row = null;
+        for (SettingsItem i : s.page(HomeSettings.SCREENSAVER).items) {
+            if ((HomeSettings.KEY + "unsplash").equals(i.target)) row = i;
+        }
+        assertNotNull(row);
+        assertEquals(R.string.hs_key_not_set + "[]", row.value);
+        SettingsPage page = s.page(row.target);
+        assertTrue(page.field.code);
+        assertEquals("", page.field.initial);
+        assertTrue(page.items.isEmpty());
+        page.field.save.accept("  abc123  ");
+        page.field.save.accept(" ");
+
+        SettingsPage keyed = settings("{\"screensaver_source\":\"unsplash\"}", host,
+                new HashSet<>(Arrays.asList("unsplash"))).page(row.target);
+        keyed.items.get(0).action.run();
+        assertEquals(Arrays.asList("key unsplash=abc123", "back", "back", "key unsplash=null", "back"), host.calls);
     }
 
     @Test

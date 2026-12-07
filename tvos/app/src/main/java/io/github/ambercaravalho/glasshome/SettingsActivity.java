@@ -31,6 +31,7 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -79,10 +80,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Map<String, String> n = Apps.names(this);
             Config cfg = Config.load(this);
             Set<String> hidden = Apps.hidden(this, cfg);
+            Set<String> keyed = keyed();
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
-                state = new HomeSettings.State(cfg, names, hidden);
+                state = new HomeSettings.State(cfg, names, hidden, keyed);
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
             });
@@ -360,7 +362,9 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         e.setText(f.initial);
         e.setSelection(e.getText().length());
         e.setSingleLine(true);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        e.setInputType(f.code
+                ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         e.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         e.setPadding(m.px(18), 0, m.px(18), 0);
         e.setGravity(Gravity.CENTER_VERTICAL);
@@ -403,6 +407,16 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    public void setList(String key, List<String> values) {
+        write(() -> Config.save(this, Config.withList(Config.read(this), key, values)));
+    }
+
+    @Override
+    public void setKey(String sourceId, String key) {
+        write(() -> PhotoSources.setKey(this, PhotoSources.byId(sourceId), key));
+    }
+
+    @Override
     public void setLabel(String pkg, String name) {
         write(() -> Config.save(this, Config.withLabel(Config.read(this), pkg, name)));
     }
@@ -426,16 +440,20 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Config.delete(this);
             new AtomicFile(Order.file(this)).delete();
             Apps.clearHidden(this);
-            return true;
+            PhotoCache.clear(this);
+            return PhotoSources.clearKeys(this);
         });
+    }
+
+    /** The photo sources with an access key. Off the main thread. */
+    private Set<String> keyed() {
+        Set<String> out = new HashSet<>();
+        for (PhotoSource s : PhotoSources.ALL) if (s.needsKey() && PhotoSources.key(this, s) != null) out.add(s.id());
+        return out;
     }
 
     @Override
     public void startScreensaver() {
-        if (TopShelf.landscapes(this).isEmpty()) {
-            Toast.makeText(this, R.string.hs_no_screensaver, Toast.LENGTH_SHORT).show();
-            return;
-        }
         try {
             startActivity(new Intent(this, AerialActivity.class));
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
@@ -461,9 +479,10 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             boolean ok = change.getAsBoolean();
             Config cfg = Config.load(this);
             Set<String> hidden = Apps.hidden(this, cfg);
+            Set<String> keyed = keyed();
             main.post(() -> {
                 if (isDestroyed()) return;
-                state = new HomeSettings.State(cfg, names, hidden);
+                state = new HomeSettings.State(cfg, names, hidden, keyed);
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });

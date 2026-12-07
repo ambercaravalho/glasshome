@@ -7,6 +7,8 @@
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Screensaver photos, fetched only while the screensaver shows, and Top Shelf connectors. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- The Wi-Fi name in Control Center (Android 10+). Granted with pm grant by build-and-install.sh. -->
@@ -75,7 +77,8 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.Home" />
 
-        <!-- Home Settings, from Control Center and an app's Rename. It writes config.json; Home reads it back. -->
+        <!-- Home Settings, from Control Center and an app's Rename. It writes the private config.json; Home reads
+             it back. -->
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
@@ -83,13 +86,5 @@
             android:screenOrientation="landscape"
             android:windowSoftInputMode="adjustNothing|stateHidden"
             android:theme="@style/Theme.Home" />
-
-        <!-- tools/theme.sh writes config.json and the wallpapers through this where the shell can't reach
-             Android/data. WRITE_SECURE_SETTINGS: the adb shell has it, ordinary apps don't. -->
-        <provider
-            android:name=".ThemeProvider"
-            android:authorities="${applicationId}.theme"
-            android:exported="true"
-            android:permission="android.permission.WRITE_SECURE_SETTINGS" />
     </application>
 </manifest>

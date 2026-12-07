@@ -2,23 +2,21 @@ package io.github.ambercaravalho.glasshome.connectors;
 
 import android.content.Context;
 
+import io.github.ambercaravalho.glasshome.PhotoCache;
 import io.github.ambercaravalho.glasshome.ShelfConnector;
 import io.github.ambercaravalho.glasshome.ShelfContent;
 import io.github.ambercaravalho.glasshome.ShelfImage;
 import io.github.ambercaravalho.glasshome.ShelfItem;
 import io.github.ambercaravalho.glasshome.ShelfSection;
-import io.github.ambercaravalho.glasshome.ShelfTheme;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Demo content for any app, made from the theme's landscape photos: an Up Next row of wide cards and a Featured
- * row of posters. Every card opens the app. It shows the Top Shelf working end to end without an account or the
- * network, and is the smallest example of a connector.
+ * Demo content for any app, made from the photos the screensaver has downloaded: an Up Next row of wide cards and
+ * a Featured row of posters. Every card opens the app. It shows the Top Shelf working end to end without an account
+ * or the network (it is empty until the screensaver has run once), and is the smallest example of a connector.
  */
 public final class SampleConnector implements ShelfConnector {
     static final int UP_NEXT = 6, FEATURED = 8;
@@ -40,15 +38,14 @@ public final class SampleConnector implements ShelfConnector {
 
     @Override
     public ShelfContent load(Context ctx, String pkg) {
-        List<File> photos = ShelfTheme.landscapes(ctx);
+        List<PhotoCache.Entry> photos = PhotoCache.photos(ctx);
         if (photos.isEmpty()) return ShelfContent.EMPTY;
-        Map<String, String> captions = ShelfTheme.captions(ctx);
         List<ShelfItem> upNext = new ArrayList<>(), featured = new ArrayList<>();
         for (int i = 0; i < Math.min(UP_NEXT, photos.size()); i++) {
-            upNext.add(item(photos.get(i), captions, ShelfItem.Shape.WIDE, "Episode " + (i + 1)));
+            upNext.add(item(photos.get(i), ShelfItem.Shape.WIDE, "Episode " + (i + 1)));
         }
         for (int i = 0; i < Math.min(FEATURED, photos.size()); i++) {
-            featured.add(item(photos.get(photos.size() - 1 - i), captions, ShelfItem.Shape.POSTER, null));
+            featured.add(item(photos.get(photos.size() - 1 - i), ShelfItem.Shape.POSTER, null));
         }
         return ShelfContent.of(Arrays.asList(new ShelfSection("Up Next", upNext),
                 new ShelfSection("Featured", featured)));
@@ -59,13 +56,8 @@ public final class SampleConnector implements ShelfConnector {
         return 5 * 60_000L;
     }
 
-    private static ShelfItem item(File photo, Map<String, String> captions, ShelfItem.Shape shape, String subtitle) {
-        String place = ShelfTheme.place(captions, photo);
-        if (place == null) {
-            String name = photo.getName();
-            int dot = name.lastIndexOf('.');
-            place = (dot > 0 ? name.substring(0, dot) : name).replace('-', ' ').replace('_', ' ');
-        }
-        return new ShelfItem(shape + ":" + photo.getName(), place, subtitle, shape, ShelfImage.file(photo), null);
+    private static ShelfItem item(PhotoCache.Entry photo, ShelfItem.Shape shape, String subtitle) {
+        String title = photo.photo.title.isEmpty() ? "Photo" : photo.photo.title;
+        return new ShelfItem(shape + ":" + photo.file.getName(), title, subtitle, shape, ShelfImage.file(photo.file), null);
     }
 }

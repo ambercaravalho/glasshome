@@ -27,7 +27,7 @@ In the TV's **Settings**, open **About** (under **Device Preferences** on Androi
 The first time a tool connects, the TV asks whether to allow debugging from this computer; choose **Always allow**.
 
 > [!TIP]
-> Leave debugging on after the install: `tools/theme.sh` and future updates use it.
+> Leave debugging on after the install: updates use it.
 
 ## 2. Set up the tools
 
@@ -44,7 +44,7 @@ Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.s
 **From a release (recommended).** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest), check it against the SHA-256 in the release notes if you like, then run:
 
 ```sh
-APK=~/Downloads/glasshome-1.1.0.apk TV_HOST=<tv ip> tvos/build-and-install.sh
+APK=~/Downloads/glasshome-1.3.0.apk TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 **From source.** With JDK 17 and the Android SDK installed:
@@ -53,7 +53,7 @@ APK=~/Downloads/glasshome-1.1.0.apk TV_HOST=<tv ip> tvos/build-and-install.sh
 TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
-Press Home on the remote to see it. To make it yours, push a theme as the [user guide](user-guide.md#themes) explains.
+Press Home on the remote to see it. To make it yours, open Control Center from the time at the top right and choose **Home Settings**; the [user guide](user-guide.md#home-settings) explains every row, including the screensaver's photo sources.
 
 ## Script variables
 
@@ -69,11 +69,14 @@ The script recognises these stock launchers: `com.google.android.tvlauncher`, `c
 
 ## Updating
 
-Run the same command again with the new APK, or with a fresh checkout when you build from source. When glasshome is already Home, the script installs over it and disables nothing. Your theme stays.
+Run the same command again with the new APK, or with a fresh checkout when you build from source. When glasshome is already Home, the script installs over it and disables nothing. Your settings and the screensaver's photos stay.
+
+> [!NOTE]
+> Version 1.3.0 removed themes. The first time it starts, it moves your `config.json` into its private storage and deletes the old theme pictures; `tools/theme.sh` is gone, and every setting is changed in Home Settings.
 
 ## Coming from com.gathin.tvhome
 
-That is this launcher's package from before the rename. If it is Home, the script installs glasshome beside it and disables nothing. Once glasshome is Home, uninstall `com.gathin.tvhome` from the TV's app settings and push your theme again, since it lived in the old package's folder.
+That is this launcher's package from before the rename. If it is Home, the script installs glasshome beside it and disables nothing. Once glasshome is Home, uninstall `com.gathin.tvhome` from the TV's app settings. Its settings stayed in the old package's folder, so set them again in Home Settings.
 
 ## Going back to the stock launcher
 
@@ -139,7 +142,7 @@ The TV runs an Android version older than 8.0, which glasshome doesn't support. 
 <details>
 <summary><strong>INSTALL_FAILED_UPDATE_INCOMPATIBLE: "the TV has a glasshome signed with a different key"</strong></summary>
 
-Release APKs are signed with the glasshome release key and builds from source with your computer's debug key, and Android only updates an app with an APK signed by the same key. The stock launcher was left untouched. Install the same kind of build the TV already has, or [go back to the stock launcher](#going-back-to-the-stock-launcher), install again, and push your theme again.
+Release APKs are signed with the glasshome release key and builds from source with your computer's debug key, and Android only updates an app with an APK signed by the same key. The stock launcher was left untouched. Install the same kind of build the TV already has, or [go back to the stock launcher](#going-back-to-the-stock-launcher), install again, and set your Home Settings again.
 
 </details>
 

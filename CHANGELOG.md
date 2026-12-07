@@ -2,6 +2,31 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.3.0
+
+A screensaver with high-resolution photos from the internet in the categories you choose, a Top Shelf in each app's own colors, and no more themes.
+
+### Added
+
+- **Screensaver photos from the internet.** Choose a **Photo Source** in Home Settings, under **Screensaver**: [Wikimedia Commons featured pictures](https://commons.wikimedia.org/wiki/Commons:Featured_pictures) (the default), [Unsplash](https://unsplash.com), the [NASA Image Library](https://images.nasa.gov) or the [Art Institute of Chicago](https://www.artic.edu/collection). Every photo is at least 1920 pixels wide and landscape, and a 4K TV gets photos up to 3840 pixels wide.
+- **Categories** for each source, such as Mountains, Coasts and Aurora on Wikimedia Commons, Galaxies and Earth from Space from NASA, or Impressionism at the Art Institute. Turn them on and off in Home Settings; at least one stays on.
+- **Titles and credits.** Each photo shows its title and the credit its licence asks for.
+- **Unsplash Access Key**, typed in Home Settings on the TV. Unsplash needs a free key from [unsplash.com/developers](https://unsplash.com/developers); glasshome keeps it in its private storage and never shows it again.
+- New `config.json` keys `screensaver_source` and `screensaver_categories`. See the [keys table](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#configjson-keys).
+
+### Changed
+
+- **The Top Shelf is painted in the app's colors.** An app without connector content gets a backdrop made from the colors of its banner or icon, like deep greens for Spotify or reds for Netflix: a dark gradient with soft glows and a light from above. Art with almost no color gets a neutral slate blue.
+- **glasshome now has the internet permission.** It goes online only while the screensaver is showing, over https, to fetch the photo list and download photos. There is still no analytics and nothing runs in the background. Downloaded photos are kept in its cache (40 photos, 250 MB at most), so the screensaver starts at once and works offline after the first time.
+- **Settings are private.** `config.json` moved into glasshome's private storage, where other apps can't read it. The first start of 1.3.0 moves your existing settings there and deletes the old theme files.
+- **The sample connector** uses the screensaver's downloaded photos.
+- **Reset All Settings** also removes the downloaded photos and any access key.
+
+### Removed
+
+- **Themes.** `tools/theme.sh`, `tools/theme_restart.py`, the theme provider, `wallpapers/`, `captions.txt`, Top Shelf key images and title art are gone. Change settings in Home Settings instead.
+- **Change Photo** in Home Settings and the `shelf_rotation_minutes` key, since the Top Shelf no longer shows landscapes.
+
 ## v1.2.0
 
 Top Shelf connectors, and fixes from using glasshome on a TV.

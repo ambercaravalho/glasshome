@@ -26,8 +26,13 @@ alwaysApply: false
   fails for a key without a row. Settings are written on `HomeSettings.IO` through `Config.with`, which keeps the
   other keys; never write `config.json` another way.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
-  and its permissions. No services, alarms or polling. Only connectors touch the network, from `load` alone; add
-  `INTERNET` with the first connector that needs it.
+  and its permissions. No services, alarms or polling. Only connectors (from `load` alone) and screensaver photo
+  sources (from `fetch` and `shown`, which `AerialActivity` calls only while it shows) touch the network, through `Http`.
+- A screensaver photo source is a `PhotoSource` in `screensaver/` plus a line in `PhotoSources.ALL`. It returns
+  only https photos at least `Photo.MIN_WIDTH` wide and landscape (`Photo.fits`), with a plain-text title and the
+  credit its licence asks for. Parse in a static method that `SourceParsersTest` feeds a saved response. A source
+  that needs a key says so in `needsKey`; the owner types the key in Home Settings and `PhotoSources` keeps it in
+  private `SharedPreferences`.
 - A Top Shelf connector is a `ShelfConnector` in `connectors/` plus a line in `Connectors.ALL`; never change the
   launcher's code for one connector. Build its result with `ShelfContent.of`, which caps and cleans it; links open
   only in the connector's app (`Apps.open`). Pictures are `ShelfImage`s that Home decodes; a connector never decodes

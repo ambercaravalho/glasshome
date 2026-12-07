@@ -19,7 +19,7 @@ import java.util.Map;
  *
  * Saved apps come first in this order; apps not in it (new installs) follow by the usual rule (apps_order, then
  * alphabetical) and uninstalled ones simply drop out. The file also records the apps_order it was made under: when
- * apps_order changes (a pushed theme), the saved order is ignored, so the new order takes effect until the owner
+ * apps_order changes (a new default in an update), the saved order is ignored, so the new order takes effect until the owner
  * moves an app again.
  *
  * Format, UTF-8 text: {@code tvhome-order 1}, then {@code dock <comma-separated apps_order>}, then optionally

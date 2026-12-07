@@ -1,13 +1,16 @@
 # Architecture
 
-How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid Glass is drawn, and how a theme gets from your computer to the TV.
+How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid Glass and the Top Shelf backdrops are drawn, where the screensaver's photos come from, and where settings are kept.
 
 - [Overview](#overview)
 - [Classes](#classes)
 - [Liquid Glass](#liquid-glass)
+- [Top Shelf backdrops](#top-shelf-backdrops)
 - [Top Shelf connectors](#top-shelf-connectors)
   - [Adding a connector](#adding-a-connector)
-- [Themes on the TV](#themes-on-the-tv)
+- [Screensaver photos](#screensaver-photos)
+  - [Adding a photo source](#adding-a-photo-source)
+- [Settings on the TV](#settings-on-the-tv)
 - [Network access](#network-access)
 - [Installing as Home](#installing-as-home)
 
@@ -21,13 +24,13 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 
 | Area | Classes | What they do |
 | --- | --- | --- |
-| Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppCardView`, `ScrollEdge` | The grid, scrolling and menus; the geometry; the full-screen key image and its title; one app card, or one Top Shelf card; the fade under the status pill over lower rows. |
-| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfTheme`, `ShelfLoader`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; what a connector returns, cleaned and capped; where its pictures come from; what it may read of the theme; loading and caching on focus; the row of cards above the platter. |
+| Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppColors`, `AppBackdrop`, `AppCardView`, `ScrollEdge` | The grid, scrolling and menus; the geometry; the full-screen picture and its title; the colors of an app's art and the backdrop painted from them; one app card, or one Top Shelf card; the fade under the status pill over lower rows. |
+| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfLoader`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; what a connector returns, cleaned and capped; where its pictures come from; loading and caching on focus; the row of cards above the platter. |
 | Glass | `LiquidGlassDrawable`, `GlassRecipe`, `GlassBackdrop`, `GlassShape`, `SmoothCorner`, `LensProfile`, `LensMesh`, `PlatterDecoration`, `VibrantFill`, `HomeSnapshot` | The glass surface, its mix, what it sees, its outline, its edge lensing, the top-row platter, controls on glass, and pictures of Home for glass that sits on Home. |
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and whether to animate at all. |
 | Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
-| Screensaver | `AerialActivity` | The landscapes with a slow pan and zoom, the place name and the time. |
-| Theme | `Config`, `ThemeFiles`, `ThemeProvider`, `Captions` | The `config.json` keys and defaults, the files a theme may contain, the provider `theme.sh` writes through, and `captions.txt`. |
+| Screensaver | `AerialActivity`, `PhotoSource`, `PhotoSources`, `PhotoCategory`, `Photo`, `PhotoCache`, `Http`, `screensaver/` | The slideshow with a slow pan and zoom, the caption and the time; the source contract, the list of sources and their keys; a category; one photo; the photo list and downloads on disk; the https client; the built-in sources. |
+| Settings | `Config` | The `config.json` keys and defaults, kept in app-private storage. |
 | TV state | `Apps`, `Inputs`, `Order`, `Network`, `SystemIntents` | The leanback apps, the HDMI and other sources, the saved app order, the network tile, and the TV's own settings screens. |
 
 ## Liquid Glass
@@ -52,14 +55,31 @@ flowchart LR
 
 `SmoothCorner`, `LensProfile`, `LensMesh` and `GlassRecipe` are plain arithmetic, so the JVM unit tests check them without a TV.
 
+## Top Shelf backdrops
+
+An app without connector content fills the Top Shelf with a backdrop in its own colors, the way tvOS falls back to an app's brand color.
+
+```mermaid
+flowchart LR
+  art["The app's banner, or its icon"] --> sample["TopShelf: drawn at 48x27 on the decoder thread"]
+  sample --> colors["AppColors.from: main and second color, dark or light art"]
+  colors --> backdrop["AppBackdrop.render: half-screen bitmap"]
+  backdrop --> glass["GlassBackdrop.make: the glass's copies"]
+  glass --> present["TopShelf.present: cross-fade"]
+```
+
+- **Finding the colors.** `AppColors.from` sorts the opaque pixels into 24 hue bins, counting only the vivid ones (saturation and brightness above a floor) and weighting each by how vivid it is, so a logo's brand color outweighs a large grey or white field. The main color is the strongest window of three neighbouring bins, averaged. The second is the strongest bin at least 45° away with a fair share of the weight, or else the main hue turned 32°. Art with almost no vivid pixels gets a neutral slate palette. It also notes whether the art is mostly dark.
+- **Painting.** `AppBackdrop.render` draws a dark diagonal gradient in the main color, a large glow of it from the top right, a glow of the second color from the bottom left, a faint highlight and a light sweep from above, and darkens the bottom so the platter stands out. It renders at half the screen's size in `ARGB_8888` with dithering, so the gradients don't band.
+- **Caching.** Colors are kept per drawable, and finished backdrops in a small LRU cache keyed by the palette, so going back to an app shows its backdrop at once. `AppColors` is plain arithmetic on an `int[]`, so `AppColorsTest` checks it without a TV.
+
 ## Top Shelf connectors
 
-On tvOS an app fills its own Top Shelf with what's in it: Up Next, recent playlists, a channel's new videos. Android apps can't do that for a third-party launcher, so glasshome fetches that content itself through connectors. A connector is a `ShelfConnector`: an id stored in `config.json`, a name for Home Settings, `serves(pkg)` for the apps it has content for, and `load(ctx, pkg)`, which returns a `ShelfContent`. `config.json`'s `shelf_connectors` names one connector per app, and an app with none shows its picture, as before. Connectors are interchangeable: swap an app's connector in Home Settings, and Home's code doesn't change.
+On tvOS an app fills its own Top Shelf with what's in it: Up Next, recent playlists, a channel's new videos. Android apps can't do that for a third-party launcher, so glasshome fetches that content itself through connectors. A connector is a `ShelfConnector`: an id stored in `config.json`, a name for Home Settings, `serves(pkg)` for the apps it has content for, and `load(ctx, pkg)`, which returns a `ShelfContent`. `config.json`'s `shelf_connectors` names one connector per app, and an app with none shows its backdrop. Connectors are interchangeable: swap an app's connector in Home Settings, and Home's code doesn't change.
 
 ```mermaid
 flowchart LR
   focus["Top-row app focused"] --> pick["Connectors.forPackage: shelf_connectors"]
-  pick -->|"none"| picture["TopShelf: key image or landscape"]
+  pick -->|"none"| picture["TopShelf: the app's backdrop"]
   pick -->|"a connector"| loader["ShelfLoader: after 260 ms, on its own thread, cached for maxAgeMs"]
   loader --> load["ShelfConnector.load"]
   load --> content["ShelfContent.of: cleaned and capped"]
@@ -76,7 +96,7 @@ flowchart LR
 - **Focus.** Up from an app with content goes into the row and Down comes back to the app. Up from the row goes to the status pill, and Down from the pill goes back into the row. Back in the row returns to the app.
 - **Opening.** OK on a card sends `ACTION_VIEW` with its link to that app's package only, so a connector can never open another app. Without a link, or if the app can't open it, the app opens as usual.
 
-`connectors/SampleConnector` (id `sample`) serves every app with an Up Next row and a Featured row made from the theme's landscape photos. It needs no account or network.
+`connectors/SampleConnector` (id `sample`) serves every app with an Up Next row and a Featured row made from the photos the screensaver has downloaded, most recently shown first. It needs no account or network, and is empty until the screensaver has run.
 
 ### Adding a connector
 
@@ -84,31 +104,58 @@ flowchart LR
 2. Add it to `Connectors.ALL`. It shows up on each app page in Home Settings for which `serves` is true.
 3. Choose it for an app in Home Settings (the app's page, then **Top Shelf**), or in `config.json`: `"shelf_connectors": {"<package>": "<id>"}`.
 
-A connector that needs the network does it only inside `load`, keeps any account token in the app's private storage, and never in `config.json`. See [Network access](#network-access).
+A connector that needs the network does it only inside `load`, through `Http`, keeps any account token in the app's private storage, and never in `config.json`. See [Network access](#network-access).
 
-## Themes on the TV
+## Screensaver photos
+
+`AerialActivity` shows photos from one `PhotoSource`, chosen in `screensaver_source`, in the categories chosen in `screensaver_categories`. Everything it does on the network happens while it is on screen, on one thread of its own.
 
 ```mermaid
 flowchart LR
-  folder["Theme folder: config.json and wallpapers"] --> themeSh["tools/theme.sh"]
-  themeSh --> b64push["tools/b64push.py: copy over the ADB shell"]
-  b64push --> staged["/data/local/tmp"]
-  staged -->|"content write"| provider["ThemeProvider"]
-  staged -->|"cp, where the shell may"| files["App's files folder"]
-  provider --> files
-  files --> config["Config, TopShelf, Captions"]
-  themeSh --> restart["tools/theme_restart.py: restart Home"]
+  start["Screensaver starts"] --> cache["PhotoCache: index.json and photos in the cache folder"]
+  cache -->|"downloaded photos, shuffled"| show["Slideshow: decode, cross-fade, pan and zoom"]
+  cache -->|"list older than a day, or settings changed"| fetch["PhotoSource.fetch: one request per category"]
+  fetch --> refresh["PhotoCache.refresh: the new list"]
+  refresh --> download["Http.download: two photos ahead"]
+  download --> show
+  show -->|"first time shown"| shown["PhotoSource.shown: Unsplash's download ping"]
 ```
 
-The launcher reads its theme from its external files folder, `/sdcard/Android/data/io.github.ambercaravalho.glasshome/files/`. Some firmware locks the ADB shell out of `Android/data`, so `theme.sh` writes through `ThemeProvider` first and falls back to copying. The provider only accepts callers holding `WRITE_SECURE_SETTINGS`, which the ADB shell has and ordinary apps can't get, and only the file names `ThemeFiles` allows. `Config` overlays `config.json` on its built-in defaults; a missing or badly typed key keeps its default, and a file over 64 KB is ignored.
+- **Sources.** A `PhotoSource` has an id, a label, its `PhotoCategory`s (each with the query it sends and whether it is on by default), and `fetch`, which returns `Photo`s: an https URL, the pixel size, a plain-text title and the credit the licence asks for. Every source keeps only photos at least 1920 pixels wide and landscape (`Photo.fits`), asks for a width that suits the screen (1920 to 3840), and parses its response in a static method that `SourceParsersTest` feeds a saved one.
 
-Home Settings writes the same file from the TV. `HomeSettings` builds each page afresh from the settings, and a row asks `SettingsActivity` for a change. The activity makes it on one writer thread: it reads `config.json`, sets the one key with `Config.with` or `Config.withLabel`, keeping every other key, and replaces the file atomically. When Home comes back, `MainActivity.applyConfig()` reads the file on that same thread, so it sees the last change, and puts every setting into effect without a restart. `HomeSettings`, `SettingsPage` and `SettingsItem` are plain Java, so the unit tests walk the whole page tree.
+| Source | Endpoint | Notes |
+| --- | --- | --- |
+| `WikimediaSource` | The [MediaWiki API](https://www.mediawiki.org/wiki/API:Search) on Commons: a random search in `deepcat:"Featured_pictures_of_…"` for files over 2400 pixels wide, with `imageinfo` thumbnails and `extmetadata` | Title from `ObjectName`, credit from `Artist` and `LicenseShortName`, both stripped of HTML. |
+| `UnsplashSource` | The [Unsplash API](https://unsplash.com/documentation): `/topics/<slug>/photos?orientation=landscape` | Needs the owner's Access Key, sent as `Client-ID`. Requests the photo's `download_location` the first time it is shown, as the API guidelines require. |
+| `NasaSource` | The [NASA Image and Video Library API](https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf): `/search?media_type=image` on a random page of the first three | Uses the original JPEG when it is no larger than 30 MB, else the large rendition. |
+| `ArticSource` | The [Art Institute of Chicago API](https://api.artic.edu/docs/): public-domain artworks only, with images from its IIIF server at 3000 pixels wide | Keeps only works whose image is at least 3000 pixels wide. Sends `AIC-User-Agent`, as the API asks. |
+
+- **The cache.** `PhotoCache` keeps `index.json` and the photos in `getCacheDir()/screensaver/`, named by a hash of their URL, so Android may clear them when it runs short of space. The list holds up to 120 photos and is refreshed after 24 hours or when the source or categories change; the photos already downloaded are kept when only the day has passed. At most 40 photos and 250 MB stay on disk, and the ones shown longest ago go first. A photo downloads to a `.part` file that is moved into place once complete, and the index is replaced atomically.
+- **The slideshow.** On start, the downloaded photos play at once in a shuffled order while the list refreshes. `AerialActivity` keeps two downloads in flight ahead of the photo on screen, decodes one photo at a time downsampled to the screen, and drops a photo that fails to download or decode. If nothing can be shown, it says why (no key, offline, no photos in those categories) for five seconds and closes.
+- **Keys.** A source that needs a key says so in `needsKey`. `PhotoSources` keeps keys in the app's private `SharedPreferences`, one per source; Home Settings writes them and never reads them back to the screen. They are never in `config.json`, logs or the repository.
+
+### Adding a photo source
+
+1. Write a class in `screensaver/` that implements `PhotoSource`, with a static `parse` for its response, and fetch only through the `Http` it is given.
+2. Add it to `PhotoSources.ALL`. It shows up under **Photo Source** in Home Settings, and its categories under **Categories**.
+3. Add a saved response to `SourceParsersTest`, and the source to the tables in `docs/user-guide.md` and here.
+
+## Settings on the TV
+
+`Config` reads `config.json` from the app's private files folder and overlays it on its built-in defaults; a missing or badly typed key keeps its default, and a file over 64 KB is ignored. Before 1.3.0 the file lived in the external files folder, where `tools/theme.sh` pushed themes; the first time 1.3.0 starts, `Config` copies that file into private storage if there is none there yet, and deletes it and the old theme pictures.
+
+Home Settings is the only thing that writes the file. `HomeSettings` builds each page afresh from the settings, and a row asks `SettingsActivity` for a change. The activity makes it on one writer thread: it reads `config.json`, sets the one key with `Config.with`, `Config.withList` or `Config.withLabel`, keeping every other key, and replaces the file atomically. When Home comes back, `MainActivity.applyConfig()` reads the file on that same thread, so it sees the last change, and puts every setting into effect without a restart. `HomeSettings`, `SettingsPage` and `SettingsItem` are plain Java, so the unit tests walk the whole page tree.
 
 ## Network access
 
-Today the launcher has no `INTERNET` permission, no analytics, and no services, alarms or polling. Its permissions are `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name. Everything it shows comes from the TV or from your theme.
+The launcher has no analytics, and no services, alarms or polling. Its permissions are `INTERNET` for the screensaver's photos and Top Shelf connectors, `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name.
 
-Top Shelf connectors are the one place the network may come in. A connector may fetch only from its `load`, which runs when focus settles on its app and is cached, so nothing fetches in the background. `INTERNET` is added together with the first connector that needs it, and an app with no connector chosen never causes a fetch.
+The network comes in at two places only, both through `Http`:
+
+- **Screensaver photo sources.** `AerialActivity` calls `PhotoSource.fetch` and `shown`, and downloads photos, only while the screensaver is on screen. It stops when the screensaver closes, and nothing is fetched while you use Home.
+- **Top Shelf connectors.** A connector may fetch only from its `load`, which runs when focus settles on its app and is cached, so nothing fetches in the background. An app with no connector chosen never causes a fetch.
+
+`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB and an image at 30 MB, accepts only `image/*` for downloads, and logs nothing. It sends no identifier of the TV or its owner; the only secret it ever carries is an Unsplash Access Key, in a header to `api.unsplash.com`.
 
 ## Installing as Home
 

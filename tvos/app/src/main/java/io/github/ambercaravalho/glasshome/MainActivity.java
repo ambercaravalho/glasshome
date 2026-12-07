@@ -104,10 +104,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
         placeChrome();
         setUpGrid();
-        shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title,
-                findViewById(R.id.title_art), m.screenW, m.screenH,
+        shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title, m.screenW, m.screenH,
                 m.titleSp * m.dp, 32 * m.dp);
-        shelf.reload(cfg);
         shelfLoader = new ShelfLoader(this, main);
         shelfRow = new ShelfRow(findViewById(R.id.shelf_row), m, shelfHost);
         placeShelfRow();
@@ -174,7 +172,6 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         if (onInputs && !cfg.inputsPill) timePill.requestFocus();
         lowerBackdrop.setColorFilter(Color.argb(gridDim(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
         syncLowerBackdrop();
-        shelf.reload(cfg);
         shelfLoader.clear();
         clearShelfRow();
         shelfApp = null;
@@ -570,7 +567,6 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     @Override
     public void startScreensaver() {
-        if (TopShelf.landscapes(this).isEmpty()) return;
         try {
             startActivity(new Intent(this, AerialActivity.class));
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
