@@ -2,6 +2,15 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.8.1
+
+Top Shelf rows that mix card shapes, and long rows, look right.
+
+### Fixed
+
+- **Wide cards in a mixed row now sit along the bottom.** In a Top Shelf row with posters and wide cards, the wide cards hung from the posters' top edge, leaving a gap above the app row. Every card now ends at the same line, and a section title rests just above its own card.
+- **Every card grows with the row when it opens, however long the row.** In a long Top Shelf row, a few cards kept their closed size after the row opened, until they scrolled away and back. They now take the open size as soon as they come on screen.
+
 ## v1.8.0
 
 A Live TV Top Shelf: what's on your channels now, and OK tunes to one.

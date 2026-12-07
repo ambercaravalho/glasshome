@@ -110,7 +110,13 @@ final class ShelfRow {
             @Override
             public void onChildViewAttachedToWindow(@NonNull View child) {
                 RecyclerView.ViewHolder h = view.getChildViewHolder(child);
-                if (h instanceof Cell) ((Cell) h).part(partFor(view.getChildAdapterPosition(child)), false);
+                if (!(h instanceof Cell)) return;
+                Cell c = (Cell) h;
+                // A cell back from the view cache or a prefetch isn't bound again, so it may be sized for another
+                // row height.
+                if (c.item != null) c.size(c.item);
+                c.part(partFor(view.getChildAdapterPosition(child)), false);
+                c.placeTitle(focusedCell(), false);
             }
 
             @Override
@@ -386,6 +392,8 @@ final class ShelfRow {
         private final SpringAnimation slide;
         /** Where {@link #slide} is going. */
         private float partTo;
+        /** How far below the row's top the card sits, so it ends where the row's tallest card does. */
+        private int inset;
         private int radius = -1;
         ShelfItem item;
 
@@ -434,12 +442,11 @@ final class ShelfRow {
         }
 
         /**
-         * The section title rests {@link HomeMetrics#shelfLabelRest} above the card, and rises by the focused card's
-         * growth while that card is under the title's text: its own card, or a neighbour grown under it.
+         * The section title rests {@link HomeMetrics#shelfLabelRest} above the highest card under its text, its own
+         * or a taller neighbour it runs over, and rises by the focused card's growth while that card is under it.
          */
         void placeTitle(Cell focused, boolean animate) {
-            int up = covered(focused) ? ShelfLayout.growth(ShelfLayout.cardH(focused.item.shape, cardH)) : 0;
-            float y = m.shelfLabelGap - m.shelfLabelRest - up;
+            float y = m.shelfLabelGap - m.shelfLabelRest + clearance(focused);
             if (animate && Motion.on()) {
                 rise.animateToFinalPosition(y);
             } else {
@@ -448,18 +455,40 @@ final class ShelfRow {
             }
         }
 
-        private boolean covered(Cell focused) {
-            if (focused == null || section.getVisibility() != View.VISIBLE) return false;
+        /** How far below the row's top the title may rest: see {@link ShelfLayout#titleClearance}. */
+        private int clearance(Cell focused) {
+            if (section.getVisibility() != View.VISIBLE || item == null) return inset;
             float left = frame.getLeft() + partTo + m.shelfGap / 2f;
             float right = left + Math.min(section.getPaint().measureText(section.getText().toString()), titleW);
-            int cardW = ShelfLayout.cardW(focused.item.shape, cardH), grow = ShelfLayout.growth(cardW);
-            int cardLeft = focused.frame.getLeft() + m.shelfGap / 2;
-            return right > cardLeft - grow && left < cardLeft + cardW + grow;
+            List<int[]> under = new ArrayList<>();
+            under.add(new int[] {inset, this == focused ? lift(this) : 0});
+            for (int i = 0; i < view.getChildCount(); i++) {
+                Cell c = (Cell) view.getChildViewHolder(view.getChildAt(i));
+                if (c == this || c.item == null) continue;
+                int cardW = ShelfLayout.cardW(c.item.shape, cardH);
+                int grow = c == focused ? ShelfLayout.growth(cardW) : 0;
+                float cardLeft = c.frame.getLeft() + c.partTo + m.shelfGap / 2f;
+                if (right > cardLeft - grow && left < cardLeft + cardW + grow) {
+                    under.add(new int[] {c.inset, c == focused ? lift(c) : 0});
+                }
+            }
+            int[] insets = new int[under.size()], lifts = new int[under.size()];
+            for (int i = 0; i < under.size(); i++) {
+                insets[i] = under.get(i)[0];
+                lifts[i] = under.get(i)[1];
+            }
+            return ShelfLayout.titleClearance(insets, lifts);
+        }
+
+        /** How far the focused {@code c}'s top rises as it grows. */
+        private int lift(Cell c) {
+            return ShelfLayout.growth(ShelfLayout.cardH(c.item.shape, cardH));
         }
 
         /** Sizes the card for {@code item}'s shape at the row's height now. */
         void size(ShelfItem item) {
             int w = ShelfLayout.cardW(item.shape, cardH), h = ShelfLayout.cardH(item.shape, cardH);
+            inset = ShelfLayout.inset(item.shape, tallest, cardH);
             ViewGroup.LayoutParams fl = frame.getLayoutParams();
             if (fl instanceof RecyclerView.LayoutParams) {
                 if (fl.width != w + m.shelfGap) {
@@ -470,7 +499,7 @@ final class ShelfRow {
                 frame.setLayoutParams(new RecyclerView.LayoutParams(w + m.shelfGap,
                         ViewGroup.LayoutParams.MATCH_PARENT));
             }
-            resize(w, h, Math.max(m.px(200), Math.round(w * HomeMetrics.FOCUS_SCALE) + m.shelfGap));
+            resize(w, h, Math.max(m.px(200), Math.round(w * HomeMetrics.FOCUS_SCALE) + m.shelfGap), inset);
             int r = ShelfLayout.radius(w, h);
             if (r != radius) {
                 radius = r;

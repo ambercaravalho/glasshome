@@ -48,6 +48,25 @@ final class ShelfLayout {
         return rowH - Math.round(rowH * tallest);
     }
 
+    /**
+     * How far below the row's top a {@code shape} card sits in a row {@code rowH} tall whose tallest card is
+     * {@code tallest} of it, so it ends where the tallest card does.
+     */
+    static int inset(ShelfItem.Shape shape, float tallest, int rowH) {
+        return Math.max(0, Math.round(rowH * tallest) - cardH(shape, rowH));
+    }
+
+    /**
+     * How far below the row's top a section title may rest, from the cards under its text: above the highest of
+     * them, each at its {@code insets} entry and raised by its {@code lifts} entry (a focused card's growth, else 0).
+     */
+    static int titleClearance(int[] insets, int[] lifts) {
+        if (insets.length == 0) return 0;
+        int min = Integer.MAX_VALUE;
+        for (int i = 0; i < insets.length; i++) min = Math.min(min, insets[i] - lifts[i]);
+        return min;
+    }
+
     /** How far a focused card grows past each edge along a side {@code size} long. */
     static int growth(int size) {
         return HomeMetrics.focusGrowth(size);

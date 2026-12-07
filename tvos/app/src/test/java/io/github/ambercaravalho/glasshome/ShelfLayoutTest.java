@@ -70,6 +70,35 @@ public class ShelfLayoutTest {
     }
 
     @Test
+    public void cardsInAMixedRowEndAlongTheBottom() {
+        assertEquals(0, ShelfLayout.inset(ShelfItem.Shape.POSTER, ShelfLayout.POSTER, OPEN));
+        assertEquals(80, ShelfLayout.inset(ShelfItem.Shape.WIDE, ShelfLayout.POSTER, OPEN));
+        assertEquals(60, ShelfLayout.inset(ShelfItem.Shape.WIDE, ShelfLayout.POSTER, CLOSED));
+        assertEquals(50, ShelfLayout.inset(ShelfItem.Shape.WIDE, ShelfLayout.SQUARE, OPEN));
+        assertEquals(0, ShelfLayout.inset(ShelfItem.Shape.WIDE, ShelfLayout.WIDE, OPEN));
+        for (ShelfItem.Shape tallest : ShelfItem.Shape.values()) {
+            for (ShelfItem.Shape s : ShelfItem.Shape.values()) {
+                if (ShelfLayout.factor(s) > ShelfLayout.factor(tallest)) continue;
+                for (int rowH : new int[] {CLOSED, 175, OPEN}) {
+                    float t = ShelfLayout.factor(tallest);
+                    int bottom = ShelfLayout.drop(t, rowH) + ShelfLayout.inset(s, t, rowH)
+                            + ShelfLayout.cardH(s, rowH);
+                    assertEquals("a " + s + " card in a " + tallest + " row at " + rowH, rowH, bottom);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void aTitleRestsAboveTheHighestCardUnderIt() {
+        assertEquals(80, ShelfLayout.titleClearance(new int[] {80}, new int[] {0}));
+        assertEquals(0, ShelfLayout.titleClearance(new int[] {80, 0}, new int[] {0, 0}));
+        assertEquals(68, ShelfLayout.titleClearance(new int[] {80}, new int[] {12}));
+        assertEquals(-20, ShelfLayout.titleClearance(new int[] {80, 0}, new int[] {0, 20}));
+        assertEquals(0, ShelfLayout.titleClearance(new int[0], new int[0]));
+    }
+
+    @Test
     public void neighboursSlideAsFarAsTheFocusedCardGrows() {
         assertEquals(12, ShelfLayout.growth(120));
         assertEquals(21, ShelfLayout.part(213));
