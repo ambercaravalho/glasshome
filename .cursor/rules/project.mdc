@@ -21,7 +21,7 @@ gone; send people to the upstream project (https://github.com/Gathin23/cleanyour
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/connectors/` | The Top Shelf connectors, one class (or folder) each. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/screensaver/` | The screensaver's photo sources, one class each. |
-| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfContentTest`, `ConnectorsTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, and `screensaver/SourceParsersTest`. |
+| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, and `screensaver/SourceParsersTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
 | `tools/b64push.py` | Copies a file to the TV over the ADB shell; `build-and-install.sh` installs the APK with it. |
 
@@ -35,8 +35,10 @@ These are the launcher classes:
   `AppBackdrop` paints from the colors `AppColors` finds in the app's banner or icon.
 - `ShelfConnector` is a source of Top Shelf content; `Connectors` lists the built-in ones (in `connectors/`) and
   picks one per app from `shelf_connectors`. A connector returns a `ShelfContent` of `ShelfSection`s of
-  `ShelfItem`s, whose pictures are `ShelfImage`s. `ShelfLoader` loads and caches it, and `ShelfRow` shows it
-  above the platter.
+  `ShelfItem`s, whose pictures are `ShelfImage`s, downloaded in `load` by `ShelfImages`. A connector with an
+  account offers a `ShelfAccount`, signed in by code in Home Settings. `ShelfLoader` loads, caches and refreshes it
+  while Home is in front, when `ShelfSchedule` says it is due, and `ShelfRow` shows it above the platter. The one
+  built-in connector is `connectors/StremioConnector`.
 - `AppCardView` is one app card, and one Top Shelf card; `CardCell` is a card with its name under it, for the grid
   and the Top Shelf row. `Bitmaps` decodes pictures downsampled to the screen.
 - `PlatterDecoration`, `GlassBackdrop` and `LiquidGlassDrawable` draw the glass, mixed by `GlassRecipe`, shaped by
@@ -67,10 +69,16 @@ These are the launcher classes:
 
 ## Hard rules
 
-- Network only in two places, both through `Http`: Top Shelf connectors (`ShelfConnector`s), which may fetch only
-  from their `load`, called when focus settles on their app and cached for `maxAgeMs`; and screensaver photo sources
-  (`PhotoSource`s), which `AerialActivity` calls only while the screensaver is showing. Nothing else in the launcher
-  uses the network. Never analytics, background services, alarms, sync or polling.
+- Network only in three places, all through `Http`:
+  - Top Shelf connectors (`ShelfConnector`s), which may fetch only from their `load`. Home calls it when it opens or
+    comes back to the front, when an app's cached content passes `maxAgeMs` while Home is on screen, and when focus
+    settles on an app with nothing cached. Never while another app, the screensaver or Home Settings is in front.
+  - A connector's sign-in (`ShelfAccount`), only while its sign-in page in Home Settings is showing: one request for
+    a code, then one check every 5 seconds for at most 10 minutes, stopped when the page closes or the activity
+    pauses.
+  - Screensaver photo sources (`PhotoSource`s), which `AerialActivity` calls only while the screensaver is showing.
+  Nothing else in the launcher uses the network. Never analytics, background services, jobs, alarms or sync, and no
+  polling beyond the two above.
 - Access keys and account tokens go in the app's private `SharedPreferences`, never in `config.json` or in logs. No
   API keys or client secrets in the repo; a source that needs a key gets it from the owner in Home Settings.
 - Keep `minSdk` 26 and the launcher's permissions as they are (`INTERNET` included). No other permission comes with

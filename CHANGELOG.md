@@ -2,6 +2,25 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.4.0
+
+Stremio on the Top Shelf: Continue Watching and your Library, kept fresh while Home is on screen.
+
+### Added
+
+- **A Stremio Top Shelf.** Stremio Origin's Top Shelf shows Continue Watching and your Library, or Popular Movies and Popular Series when you aren't signed in. OK on a Continue Watching card resumes it where you stopped; any other card opens the title. The official Stremio app can use it too. See [Stremio Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#stremio-top-shelf).
+- **Sign in with a code.** Home Settings, then the app's **Stremio Account**, shows a code and a QR code to approve on your phone. The account key stays in glasshome's private storage, and **Sign Out** or Reset All Settings deletes it.
+- **Top Shelf content refreshes while Home is on screen,** when you come back to Home, when it gets a few minutes old, and right after you leave its app, so it's ready before you look.
+
+### Changed
+
+- **The Top Shelf never changes while you look at it.** New content waits until focus next arrives on the app, and its pictures are downloaded before it shows.
+- **Stremio Origin uses the Stremio connector by default.** `shelf_connectors` now defaults to `{"app.stremioorigin.tv": "stremio"}`; choosing App Colors for it in Home Settings sticks. See the [keys table](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#configjson-keys).
+
+### Removed
+
+- **The sample connector.** An app that still names `"sample"` in `shelf_connectors` shows its backdrop.
+
 ## v1.3.2
 
 A Performance page for older TVs, and lighter animation and glass everywhere.

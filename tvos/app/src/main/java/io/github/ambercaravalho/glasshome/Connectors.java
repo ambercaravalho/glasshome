@@ -1,6 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
-import io.github.ambercaravalho.glasshome.connectors.SampleConnector;
+import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,7 +11,7 @@ import java.util.Map;
 /** The Top Shelf connectors built into Home. Adding one is a class in connectors/ and a line here. */
 final class Connectors {
     static final List<ShelfConnector> ALL = Collections.unmodifiableList(Arrays.asList(
-            new SampleConnector()));
+            new StremioConnector()));
 
     private Connectors() {
     }

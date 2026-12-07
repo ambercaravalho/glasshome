@@ -6,11 +6,15 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+
 import org.junit.Test;
 
+import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -72,6 +76,16 @@ public class HomeSettingsTest {
         }
 
         @Override
+        public void startSignIn(String id) {
+            calls.add("signin " + id);
+        }
+
+        @Override
+        public void signOut(String id) {
+            calls.add("signout " + id);
+        }
+
+        @Override
         public void resetAll() {
             calls.add("reset");
         }
@@ -96,12 +110,22 @@ public class HomeSettingsTest {
     }
 
     private static HomeSettings settings(String json, Recorder host, Set<String> keyed, Performance.Device device) {
+        return settings(json, host, keyed, device, Collections.emptyMap(), null);
+    }
+
+    private static HomeSettings settings(String json, Recorder host, Set<String> keyed, Performance.Device device,
+                                         Map<String, String> accounts, HomeSettings.SignIn signIn) {
         Map<String, String> names = new LinkedHashMap<>();
         names.put("com.example.alpha", "Alpha");
         names.put("com.example.beta", "Beta");
+        names.put(StremioConnector.ORIGIN, "Stremio");
         Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
         return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed,
-                device), STRINGS, host);
+                device, accounts, signIn), STRINGS, host);
+    }
+
+    private static HomeSettings account(Map<String, String> accounts, HomeSettings.SignIn signIn, Recorder host) {
+        return settings("{}", host, new HashSet<>(), Performance.Device.CAPABLE, accounts, signIn);
     }
 
     private static SettingsItem item(SettingsPage page, String key) {
@@ -149,6 +173,7 @@ public class HomeSettingsTest {
         }
         assertTrue(seen.contains(HomeSettings.APP + "com.example.alpha"));
         assertTrue(seen.contains(HomeSettings.NAME + "com.example.beta"));
+        assertTrue(seen.contains(HomeSettings.SIGN_IN + StremioConnector.ID));
     }
 
     @Test
@@ -174,7 +199,7 @@ public class HomeSettingsTest {
         SettingsItem last = page.items.get(page.items.size() - 1);
         assertEquals("com.example.tuner", last.title);
         assertTrue(last.checked);
-        assertEquals(4, page.items.size());
+        assertEquals(5, page.items.size());
     }
 
     @Test
@@ -197,6 +222,8 @@ public class HomeSettingsTest {
         assertNull(s.page(HomeSettings.APP + "com.example.gone"));
         assertNull(s.page(HomeSettings.NAME + "com.example.gone"));
         assertNull(s.page(HomeSettings.SHELF + "com.example.gone"));
+        assertNull(s.page(HomeSettings.ACCOUNT + "gone"));
+        assertNull(s.page(HomeSettings.SIGN_IN + "gone"));
         assertNull(s.page("nonsense"));
     }
 
@@ -204,18 +231,96 @@ public class HomeSettingsTest {
     public void topShelfOffersThePictureAndEachConnector() {
         Recorder host = new Recorder();
         HomeSettings s = settings("{}", host);
-        SettingsItem row = item(s.page(HomeSettings.APP + "com.example.alpha"), Config.SHELF_CONNECTORS);
-        assertNotNull(row);
-        assertEquals(R.string.hs_shelf_picture + "[]", row.value);
-        assertEquals(HomeSettings.SHELF + "com.example.alpha", row.target);
+        SettingsItem alpha = item(s.page(HomeSettings.APP + "com.example.alpha"), Config.SHELF_CONNECTORS);
+        assertEquals(R.string.hs_shelf_picture + "[]", alpha.value);
+        assertEquals(1, s.page(alpha.target).items.size());
 
+        SettingsItem row = item(s.page(HomeSettings.APP + StremioConnector.ORIGIN), Config.SHELF_CONNECTORS);
+        assertNotNull(row);
+        assertEquals("Stremio", row.value);
+        assertEquals(HomeSettings.SHELF + StremioConnector.ORIGIN, row.target);
         SettingsPage page = s.page(row.target);
-        assertEquals(1 + Connectors.serving(Connectors.ALL, "com.example.alpha").size(), page.items.size());
-        assertTrue(page.items.get(0).checked);
+        assertEquals(2, page.items.size());
+        assertTrue(!page.items.get(0).checked && page.items.get(1).checked);
+        page.items.get(0).action.run();
+        page.items.get(1).action.run();
+        assertEquals(Arrays.asList("shelf app.stremioorigin.tv=null", "back", "shelf app.stremioorigin.tv=stremio",
+                "back"), host.calls);
+    }
+
+    @Test
+    public void anAppWithAnAccountLinksToIt() {
+        SettingsItem none = null;
+        for (SettingsItem i : settings("{}", new Recorder()).page(HomeSettings.APP + "com.example.alpha").items) {
+            if (i.target != null && i.target.startsWith(HomeSettings.ACCOUNT)) none = i;
+        }
+        assertNull(none);
+
+        SettingsPage app = settings("{}", new Recorder()).page(HomeSettings.APP + StremioConnector.ORIGIN);
+        SettingsItem row = app.items.get(app.items.size() - 1);
+        assertEquals(HomeSettings.ACCOUNT + StremioConnector.ID, row.target);
+        assertEquals(R.string.hs_not_signed_in + "[]", row.value);
+        SettingsPage signedIn = account(Collections.singletonMap(StremioConnector.ID, "me@example.com"), null,
+                new Recorder()).page(HomeSettings.APP + StremioConnector.ORIGIN);
+        assertEquals(R.string.hs_signed_in + "[]", signedIn.items.get(signedIn.items.size() - 1).value);
+
+        SettingsPage picture = settings("{\"shelf_connectors\":{}}", new Recorder())
+                .page(HomeSettings.APP + StremioConnector.ORIGIN);
+        for (SettingsItem i : picture.items) assertTrue(i.target == null || !i.target.startsWith(HomeSettings.ACCOUNT));
+    }
+
+    @Test
+    public void signedOutOffersSignInWithACode() {
+        Recorder host = new Recorder();
+        HomeSettings s = account(Collections.emptyMap(), null, host);
+        SettingsPage page = s.page(HomeSettings.ACCOUNT + StremioConnector.ID);
+        assertEquals(1, page.items.size());
+        assertEquals(HomeSettings.SIGN_IN + StremioConnector.ID, page.items.get(0).target);
+
+        SettingsPage starting = s.page(HomeSettings.SIGN_IN + StremioConnector.ID);
+        assertEquals(R.string.hs_sign_in_starting + "[]", starting.description);
+        assertNull(starting.picture);
+        starting.items.get(0).action.run();
+        assertEquals(Arrays.asList("signin stremio"), host.calls);
+
+        File qr = new File("qr-1.png");
+        SettingsPage waiting = account(Collections.emptyMap(), new HomeSettings.SignIn(StremioConnector.ID,
+                HomeSettings.SignIn.Status.WAITING, "S449", "https://link.stremio.com", qr), host)
+                .page(HomeSettings.SIGN_IN + StremioConnector.ID);
+        assertEquals(R.string.hs_sign_in_waiting + "[link.stremio.com, S449]", waiting.description);
+        assertEquals(qr, waiting.picture);
+
+        SettingsPage expired = account(Collections.emptyMap(), new HomeSettings.SignIn(StremioConnector.ID,
+                HomeSettings.SignIn.Status.EXPIRED, null, null, null), host)
+                .page(HomeSettings.SIGN_IN + StremioConnector.ID);
+        assertEquals(R.string.hs_sign_in_expired + "[]", expired.description);
+        assertNull(expired.picture);
+    }
+
+    @Test
+    public void resetConfirmsThenResetsEverything() {
+        Recorder host = new Recorder();
+        SettingsPage page = settings("{}", host).page(HomeSettings.RESET);
+        assertEquals(2, page.items.size());
         page.items.get(1).action.run();
         page.items.get(0).action.run();
-        assertEquals(Arrays.asList("shelf com.example.alpha=sample", "back", "shelf com.example.alpha=null", "back"),
-                host.calls);
+        assertEquals(Arrays.asList("back", "reset", "back"), host.calls);
+    }
+
+    @Test
+    public void signedInShowsWhoAndSignsOut() {
+        Recorder host = new Recorder();
+        HomeSettings s = account(Collections.singletonMap(StremioConnector.ID, "me@example.com"), null, host);
+        SettingsPage page = s.page(HomeSettings.ACCOUNT + StremioConnector.ID);
+        assertEquals(R.string.hs_signed_in_as + "[me@example.com]", page.description);
+        assertEquals(1, page.items.size());
+        page.items.get(0).action.run();
+        assertEquals(Arrays.asList("signout stremio"), host.calls);
+        assertNull(s.page(HomeSettings.SIGN_IN + StremioConnector.ID));
+
+        SettingsPage unnamed = account(Collections.singletonMap(StremioConnector.ID, ""), null, host)
+                .page(HomeSettings.ACCOUNT + StremioConnector.ID);
+        assertEquals(R.string.hs_signed_in_to + "[Stremio]", unnamed.description);
     }
 
     @Test
@@ -309,9 +414,10 @@ public class HomeSettingsTest {
 
     @Test
     public void topShelfChecksTheChosenConnector() {
-        HomeSettings s = settings("{\"shelf_connectors\":{\"com.example.alpha\":\"sample\"}}", new Recorder());
-        assertEquals("Sample", item(s.page(HomeSettings.APP + "com.example.alpha"), Config.SHELF_CONNECTORS).value);
-        SettingsPage page = s.page(HomeSettings.SHELF + "com.example.alpha");
-        assertTrue(!page.items.get(0).checked && page.items.get(1).checked);
+        HomeSettings s = settings("{\"shelf_connectors\":{}}", new Recorder());
+        assertEquals(R.string.hs_shelf_picture + "[]",
+                item(s.page(HomeSettings.APP + StremioConnector.ORIGIN), Config.SHELF_CONNECTORS).value);
+        SettingsPage page = s.page(HomeSettings.SHELF + StremioConnector.ORIGIN);
+        assertTrue(page.items.get(0).checked && !page.items.get(1).checked);
     }
 }

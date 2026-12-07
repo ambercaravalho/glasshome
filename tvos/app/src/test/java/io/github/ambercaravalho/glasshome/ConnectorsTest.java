@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 
+import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -79,11 +81,23 @@ public class ConnectorsTest {
 
     @Test
     public void readsTheChoiceFromConfig() {
-        Config c = Config.parse("{\"shelf_connectors\":{\"com.example.app\":\"sample\"}}", Config.defaults());
-        ShelfConnector sample = Connectors.forPackage(c, "com.example.app");
-        assertNotNull(sample);
-        assertEquals("sample", sample.id());
+        Config c = Config.parse("{\"shelf_connectors\":{\"com.stremio.one\":\"stremio\"}}", Config.defaults());
+        ShelfConnector stremio = Connectors.forPackage(c, StremioConnector.OFFICIAL);
+        assertNotNull(stremio);
+        assertEquals(StremioConnector.ID, stremio.id());
+        assertNull(Connectors.forPackage(c, StremioConnector.ORIGIN));
+        assertEquals(StremioConnector.ID, Connectors.forPackage(Config.defaults(), StremioConnector.ORIGIN).id());
         assertNull(Connectors.forPackage(Config.defaults(), "com.example.app"));
+    }
+
+    @Test
+    public void stremioServesItsTwoApps() {
+        ShelfConnector stremio = Connectors.byId(Connectors.ALL, StremioConnector.ID);
+        assertNotNull(stremio);
+        assertTrue(stremio.serves(StremioConnector.ORIGIN));
+        assertTrue(stremio.serves(StremioConnector.OFFICIAL));
+        assertTrue(!stremio.serves("com.example.app"));
+        assertNotNull(stremio.account());
     }
 
     @Test
@@ -96,5 +110,6 @@ public class ConnectorsTest {
             assertNotNull(c.label());
             assertTrue(c.maxAgeMs() > 0);
         }
+        assertTrue(ids.contains(StremioConnector.ID));
     }
 }

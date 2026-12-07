@@ -41,8 +41,11 @@ alwaysApply: false
   fails for a key without a row. Settings are written on `HomeSettings.IO` through `Config.with`, which keeps the
   other keys; never write `config.json` another way.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
-  and its permissions. No services, alarms or polling. Only connectors (from `load` alone) and screensaver photo
-  sources (from `fetch` and `shown`, which `AerialActivity` calls only while it shows) touch the network, through `Http`.
+  and its permissions. No services, jobs, alarms or sync. Only three things touch the network, through `Http`:
+  connectors, from `load` alone, which `ShelfLoader` calls only while Home is in front (on resume, on expiry by
+  `ShelfSchedule`, or on focus with nothing cached); a connector's `ShelfAccount` sign-in, only while its sign-in page
+  shows (a check every 5 seconds, at most 10 minutes); and screensaver photo sources (from `fetch` and `shown`, which
+  `AerialActivity` calls only while it shows).
 - A screensaver photo source is a `PhotoSource` in `screensaver/` plus a line in `PhotoSources.ALL`. It returns
   only https photos at least `Photo.MIN_WIDTH` wide and landscape (`Photo.fits`), with a plain-text title and the
   credit its licence asks for. Parse in a static method that `SourceParsersTest` feeds a saved response. A source
@@ -50,6 +53,8 @@ alwaysApply: false
   private `SharedPreferences`.
 - A Top Shelf connector is a `ShelfConnector` in `connectors/` plus a line in `Connectors.ALL`; never change the
   launcher's code for one connector. Build its result with `ShelfContent.of`, which caps and cleans it; links open
-  only in the connector's app (`Apps.open`). Pictures are `ShelfImage`s that Home decodes; a connector never decodes
-  or holds bitmaps. Keep tokens in app-private storage, never in `config.json`.
+  only in the connector's app (`Apps.open`). Pictures are `ShelfImage`s that Home decodes; a connector downloads
+  them in `load` through `ShelfImages.fetch` and never decodes or holds bitmaps. A refresh never changes the shelf
+  on screen: Home shows new content the next time focus arrives. A connector with an account offers a
+  `ShelfAccount` and keeps its token in app-private `SharedPreferences`, never in `config.json` or logs.
 - Keep `minSdk` 26. Guard newer APIs with `Build.VERSION.SDK_INT` checks.

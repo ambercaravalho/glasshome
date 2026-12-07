@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -20,7 +21,8 @@ final class HomeSettings {
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
             APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance";
-    static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:";
+    static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:",
+            ACCOUNT = "account:", SIGN_IN = "signin:";
 
     static final int[] GRID_DIMS = {0, 15, 30, 45, 60, 75, 90};
     static final int[] IDLE_TIMES = {0, 1, 3, 5, 10, 15, 30, 60};
@@ -52,11 +54,35 @@ final class HomeSettings {
         /** Chooses performance preset {@code preset} and drops the owner's switches over it. */
         void setPerformance(String preset);
 
+        /** Gets a new sign-in code for connector {@code id}'s account, dropping the one shown. */
+        void startSignIn(String id);
+
+        void signOut(String id);
+
         void resetAll();
 
         void startScreensaver();
 
         void back();
+    }
+
+    /** A connector's sign-in on its page, as the activity runs it. */
+    static final class SignIn {
+        enum Status { STARTING, WAITING, EXPIRED, FAILED }
+
+        final String connector;
+        final Status status;
+        /** While waiting: the code, where to type it, and the QR code's picture (null when it didn't download). */
+        final String code, link;
+        final File qr;
+
+        SignIn(String connector, Status status, String code, String link, File qr) {
+            this.connector = connector;
+            this.status = status;
+            this.code = code;
+            this.link = link;
+            this.qr = qr;
+        }
     }
 
     /** The settings and the TV's apps, as the pages show them. */
@@ -69,17 +95,32 @@ final class HomeSettings {
         final Set<String> keyed;
         /** This TV, for what Automatic picks. */
         final Performance.Device device;
+        /** The connectors signed in to their account, each with the account's name ("" when unknown). */
+        final Map<String, String> accounts;
+        /** The sign-in in progress, or null. */
+        final SignIn signIn;
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
             this(cfg, names, hidden, keyed, Performance.Device.CAPABLE);
         }
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device) {
+            this(cfg, names, hidden, keyed, device, Collections.emptyMap(), null);
+        }
+
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
+              Map<String, String> accounts, SignIn signIn) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
             this.keyed = keyed;
             this.device = device;
+            this.accounts = accounts;
+            this.signIn = signIn;
+        }
+
+        State withSignIn(SignIn signIn) {
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn);
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -119,6 +160,8 @@ final class HomeSettings {
         if (id.startsWith(APP)) return app(id.substring(APP.length()));
         if (id.startsWith(NAME)) return name(id.substring(NAME.length()));
         if (id.startsWith(SHELF)) return shelf(id.substring(SHELF.length()));
+        if (id.startsWith(ACCOUNT)) return account(id.substring(ACCOUNT.length()));
+        if (id.startsWith(SIGN_IN)) return signIn(id.substring(SIGN_IN.length()));
         return null;
     }
 
@@ -296,7 +339,66 @@ final class HomeSettings {
         items.add(SettingsItem.choice(Config.SHELF_CONNECTORS, str.get(R.string.hs_top_shelf),
                 c != null ? c.label() : str.get(R.string.hs_shelf_picture), SHELF + pkg,
                 str.get(R.string.hs_top_shelf_about)));
+        ShelfAccount a = c != null ? c.account() : null;
+        if (a != null) {
+            items.add(SettingsItem.link(str.get(R.string.hs_account, a.name()),
+                    str.get(s.accounts.containsKey(c.id()) ? R.string.hs_signed_in : R.string.hs_not_signed_in),
+                    ACCOUNT + c.id(), str.get(R.string.hs_account_about, a.name())));
+        }
         return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
+    }
+
+    /** The account of connector {@code id}: who is signed in and Sign Out, or Sign In. */
+    private SettingsPage account(String id) {
+        ShelfConnector c = Connectors.byId(Connectors.ALL, id);
+        ShelfAccount a = c != null ? c.account() : null;
+        if (a == null) return null;
+        String user = s.accounts.get(id);
+        List<SettingsItem> items = new ArrayList<>();
+        String about;
+        if (user != null) {
+            about = user.isEmpty() ? str.get(R.string.hs_signed_in_to, a.name()) : str.get(R.string.hs_signed_in_as, user);
+            items.add(SettingsItem.action(str.get(R.string.hs_sign_out), str.get(R.string.hs_sign_out_about, a.name()),
+                    () -> host.signOut(id)));
+        } else {
+            about = str.get(R.string.hs_account_about, a.name());
+            items.add(SettingsItem.link(str.get(R.string.hs_sign_in), null, SIGN_IN + id, null));
+        }
+        return new SettingsPage(ACCOUNT + id, str.get(R.string.hs_account, a.name()), R.drawable.ic_account, about,
+                items);
+    }
+
+    /**
+     * Signing in to connector {@code id}'s account with a code: the QR code as the picture and what to do under it.
+     * Gone once signed in, so the page closes itself.
+     */
+    private SettingsPage signIn(String id) {
+        ShelfConnector c = Connectors.byId(Connectors.ALL, id);
+        ShelfAccount a = c != null ? c.account() : null;
+        if (a == null || s.accounts.containsKey(id)) return null;
+        SignIn si = s.signIn != null && s.signIn.connector.equals(id) ? s.signIn : null;
+        SignIn.Status status = si != null ? si.status : SignIn.Status.STARTING;
+        String about;
+        File qr = null;
+        switch (status) {
+            case WAITING:
+                about = str.get(R.string.hs_sign_in_waiting, si.link.replaceFirst("^https://", ""), si.code);
+                qr = si.qr;
+                break;
+            case EXPIRED:
+                about = str.get(R.string.hs_sign_in_expired);
+                break;
+            case FAILED:
+                about = str.get(R.string.hs_sign_in_failed, a.name());
+                break;
+            default:
+                about = str.get(R.string.hs_sign_in_starting);
+                break;
+        }
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.action(str.get(R.string.hs_new_code), null, () -> host.startSignIn(id)));
+        return new SettingsPage(SIGN_IN + id, str.get(R.string.hs_sign_in_to_title, a.name()), R.drawable.ic_account,
+                null, about, items, null, qr);
     }
 
     /** What {@code pkg}'s Top Shelf shows: its picture, or each connector that has content for it. */

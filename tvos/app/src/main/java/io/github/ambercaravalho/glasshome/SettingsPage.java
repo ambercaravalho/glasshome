@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import java.io.File;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
@@ -17,6 +18,8 @@ final class SettingsPage {
     final List<SettingsItem> items;
     /** The text box a text page edits above its rows, or null. */
     final TextField field;
+    /** A picture file shown as it is instead of {@link #icon}, such as a sign-in's QR code; may be null. */
+    final File picture;
 
     /** A text page's box: what it starts with, the hint when empty, and what to do with the text on Done. */
     static final class TextField {
@@ -38,7 +41,7 @@ final class SettingsPage {
     }
 
     SettingsPage(String id, String title, int icon, String appIcon, String description, List<SettingsItem> items,
-                 TextField field) {
+                 TextField field, File picture) {
         this.id = id;
         this.title = title;
         this.icon = icon;
@@ -46,9 +49,15 @@ final class SettingsPage {
         this.description = description;
         this.items = Collections.unmodifiableList(items);
         this.field = field;
+        this.picture = picture;
+    }
+
+    SettingsPage(String id, String title, int icon, String appIcon, String description, List<SettingsItem> items,
+                 TextField field) {
+        this(id, title, icon, appIcon, description, items, field, null);
     }
 
     SettingsPage(String id, String title, int icon, String description, List<SettingsItem> items) {
-        this(id, title, icon, null, description, items, null);
+        this(id, title, icon, null, description, items, null, null);
     }
 }

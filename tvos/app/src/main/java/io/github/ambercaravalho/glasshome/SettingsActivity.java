@@ -5,11 +5,15 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.AtomicFile;
 import android.view.Gravity;
@@ -26,12 +30,18 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -42,6 +52,9 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     /** A package: open straight on that app's page. */
     static final String EXTRA_APP = "app";
     private static final long SLIDE_MS = 320;
+    /** A sign-in asks whether its code was approved this often, only while its page shows, and for so long. */
+    private static final long SIGN_IN_CHECK_MS = 5_000, SIGN_IN_MAX_MS = 10 * 60_000;
+    private static final int SIGN_IN_FAILURES = 3;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<String> stack = new ArrayList<>();
@@ -58,6 +71,16 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     private TextView title, about;
     private EditText field;
     private int pictureGeneration;
+    private File shownPicture;
+
+    /** Sign-in's requests, apart from the settings writer so a slow network never holds up a change. */
+    private final ExecutorService net = Executors.newSingleThreadExecutor();
+    /** The sign-in being shown; a new code or leaving its page bumps it, and work for an older one is dropped. */
+    private int signInGeneration;
+    private ShelfAccount.Code signInCode;
+    private long signInStarted;
+    private int signInFailures;
+    private final Runnable checkSignIn = this::checkSignIn;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -78,10 +101,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Config cfg = Config.load(this);
             Set<String> hidden = Apps.hidden(this, cfg);
             Set<String> keyed = keyed();
+            Map<String, String> accounts = accounts();
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
-                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this));
+                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts, null);
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
             });
@@ -89,8 +113,21 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (state != null && top().startsWith(HomeSettings.SIGN_IN)) render(0, focusedIndex());
+    }
+
+    @Override
+    protected void onPause() {
+        stopSignIn();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         main.removeCallbacksAndMessages(null);
+        net.shutdownNow();
         super.onDestroy();
     }
 
@@ -172,7 +209,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         boolean samePage = page != null && page.id.equals(p.id);
         page = p;
         title.setText(p.title);
-        if (!samePage) showPicture(p);
+        if (!samePage || !Objects.equals(shownPicture, p.picture)) showPicture(p);
         about.setText(p.description);
 
         list.removeAllViews();
@@ -185,6 +222,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         }
         for (SettingsItem item : p.items) list.addView(row(item));
 
+        syncSignIn();
         int n = list.getChildCount();
         if (n == 0) return;
         if (focus < 0) {
@@ -212,6 +250,27 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
 
     private void showPicture(SettingsPage p) {
         int generation = ++pictureGeneration;
+        shownPicture = p.picture;
+        picture.setBackground(null);
+        picture.setPadding(0, 0, 0, 0);
+        if (p.picture != null) {
+            File file = p.picture;
+            HomeSettings.IO.execute(() -> {
+                Bitmap b = BitmapFactory.decodeFile(file.getPath());
+                main.post(() -> {
+                    if (generation != pictureGeneration || isDestroyed() || b == null) return;
+                    picture.setImageTintList(null);
+                    picture.setImageBitmap(b);
+                    // A QR code needs light around it to scan, whatever the picture's own background.
+                    GradientDrawable card = new GradientDrawable();
+                    card.setColor(Color.WHITE);
+                    card.setCornerRadius(m.px(12));
+                    picture.setBackground(card);
+                    int pad = m.px(10);
+                    picture.setPadding(pad, pad, pad, pad);
+                });
+            });
+        }
         if (p.icon != 0) {
             picture.setImageResource(p.icon);
             picture.setImageTintList(ColorStateList.valueOf(HomeStyle.TEXT));
@@ -374,6 +433,22 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    public void startSignIn(String id) {
+        beginSignIn(id);
+        if (state != null) render(0, focusedIndex());
+    }
+
+    @Override
+    public void signOut(String id) {
+        ShelfAccount a = account(id);
+        if (a == null) return;
+        write(() -> {
+            a.signOut(this);
+            return true;
+        });
+    }
+
+    @Override
     public void setHidden(String pkg, boolean hidden) {
         write(() -> {
             Apps.setHidden(this, pkg, hidden);
@@ -388,7 +463,9 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             new AtomicFile(Order.file(this)).delete();
             Apps.clearHidden(this);
             PhotoCache.clear(this);
-            return PhotoSources.clearKeys(this);
+            ShelfImages.clear(this);
+            boolean keys = PhotoSources.clearKeys(this);
+            return ShelfAccount.forgetAll(this) && keys;
         });
     }
 
@@ -397,6 +474,145 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         Set<String> out = new HashSet<>();
         for (PhotoSource s : PhotoSources.ALL) if (s.needsKey() && PhotoSources.key(this, s) != null) out.add(s.id());
         return out;
+    }
+
+    /** The connectors signed in to their account, each with the account's name. Off the main thread. */
+    private Map<String, String> accounts() {
+        Map<String, String> out = new HashMap<>();
+        for (ShelfConnector c : Connectors.ALL) {
+            ShelfAccount a = c.account();
+            if (a == null || !a.signedIn(this)) continue;
+            String user = a.user(this);
+            out.put(c.id(), user != null ? user : "");
+        }
+        return out;
+    }
+
+    private static ShelfAccount account(String id) {
+        ShelfConnector c = Connectors.byId(Connectors.ALL, id);
+        return c != null ? c.account() : null;
+    }
+
+    // ---- sign-in --------------------------------------------------------------------------------
+
+    /** Starts a sign-in when its page is on top and none runs for it, and stops one whose page is gone. */
+    private void syncSignIn() {
+        String top = top();
+        String id = top.startsWith(HomeSettings.SIGN_IN) ? top.substring(HomeSettings.SIGN_IN.length()) : null;
+        HomeSettings.SignIn si = state.signIn;
+        if (id != null && !state.accounts.containsKey(id)) {
+            if (si == null || !si.connector.equals(id)) beginSignIn(id);
+        } else if (si != null) {
+            stopSignIn();
+        }
+    }
+
+    /** Asks for a new code and its QR code; the page shows Getting a Code until they come. */
+    private void beginSignIn(String id) {
+        stopSignIn();
+        ShelfAccount a = account(id);
+        if (a == null || state == null) return;
+        int generation = signInGeneration;
+        state = state.withSignIn(new HomeSettings.SignIn(id, HomeSettings.SignIn.Status.STARTING, null, null, null));
+        File dir = new File(getCacheDir(), "signin");
+        net.execute(() -> {
+            Http http = new Http(this);
+            ShelfAccount.Code code;
+            try {
+                code = a.start(this, http);
+            } catch (IOException e) {
+                main.post(() -> showSignIn(generation, id, HomeSettings.SignIn.Status.FAILED, null));
+                return;
+            }
+            File qr = null;
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) if (!f.delete()) f.deleteOnExit();
+            if (dir.isDirectory() || dir.mkdirs()) {
+                File to = new File(dir, "qr-" + generation + ".png");
+                try {
+                    http.download(code.qrUrl, to);
+                    qr = to;
+                } catch (IOException ignored) {
+                    // The code is still there to type.
+                }
+            }
+            File picture = qr;
+            main.post(() -> {
+                if (generation != signInGeneration || isDestroyed()) return;
+                signInCode = code;
+                signInStarted = SystemClock.elapsedRealtime();
+                signInFailures = 0;
+                state = state.withSignIn(new HomeSettings.SignIn(id, HomeSettings.SignIn.Status.WAITING, code.code,
+                        code.link, picture));
+                renderSignIn(id);
+                main.postDelayed(checkSignIn, SIGN_IN_CHECK_MS);
+            });
+        });
+    }
+
+    /** Asks once whether the code was approved, then again in a few seconds until it gives up. */
+    private void checkSignIn() {
+        HomeSettings.SignIn si = state != null ? state.signIn : null;
+        ShelfAccount.Code code = signInCode;
+        if (si == null || code == null) return;
+        String id = si.connector;
+        if (SystemClock.elapsedRealtime() - signInStarted > SIGN_IN_MAX_MS) {
+            showSignIn(signInGeneration, id, HomeSettings.SignIn.Status.EXPIRED, null);
+            return;
+        }
+        ShelfAccount a = account(id);
+        if (a == null) return;
+        int generation = signInGeneration;
+        net.execute(() -> {
+            boolean done;
+            try {
+                done = a.check(this, new Http(this), code);
+            } catch (ShelfAccount.CodeRefused e) {
+                main.post(() -> showSignIn(generation, id, HomeSettings.SignIn.Status.EXPIRED, null));
+                return;
+            } catch (IOException e) {
+                main.post(() -> {
+                    if (generation != signInGeneration || isDestroyed()) return;
+                    if (++signInFailures >= SIGN_IN_FAILURES) {
+                        showSignIn(generation, id, HomeSettings.SignIn.Status.FAILED, null);
+                    } else {
+                        main.postDelayed(checkSignIn, SIGN_IN_CHECK_MS);
+                    }
+                });
+                return;
+            }
+            main.post(() -> {
+                if (generation != signInGeneration || isDestroyed()) return;
+                signInFailures = 0;
+                if (!done) {
+                    main.postDelayed(checkSignIn, SIGN_IN_CHECK_MS);
+                    return;
+                }
+                stopSignIn();
+                // Signed in: reading the account again closes the sign-in page, back to the account's.
+                write(() -> true);
+            });
+        });
+    }
+
+    /** Ends the sign-in at {@code status}, keeping no code to check. */
+    private void showSignIn(int generation, String id, HomeSettings.SignIn.Status status, File qr) {
+        if (generation != signInGeneration || isDestroyed() || state == null) return;
+        main.removeCallbacks(checkSignIn);
+        signInCode = null;
+        state = state.withSignIn(new HomeSettings.SignIn(id, status, null, null, qr));
+        renderSignIn(id);
+    }
+
+    private void renderSignIn(String id) {
+        if (top().equals(HomeSettings.SIGN_IN + id) && field == null) render(0, focusedIndex());
+    }
+
+    private void stopSignIn() {
+        signInGeneration++;
+        main.removeCallbacks(checkSignIn);
+        signInCode = null;
+        if (state != null && state.signIn != null) state = state.withSignIn(null);
     }
 
     @Override
@@ -422,10 +638,12 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Config cfg = Config.load(this);
             Set<String> hidden = Apps.hidden(this, cfg);
             Set<String> keyed = keyed();
+            Map<String, String> accounts = accounts();
             main.post(() -> {
                 if (isDestroyed()) return;
                 Performance.apply(this, cfg);
-                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this));
+                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts,
+                        state != null ? state.signIn : null);
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });

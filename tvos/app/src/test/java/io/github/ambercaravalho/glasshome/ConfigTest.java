@@ -1,9 +1,13 @@
 package io.github.ambercaravalho.glasshome;
 
+import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+
 import org.json.JSONObject;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -149,31 +153,45 @@ public class ConfigTest {
 
     @Test
     public void readsShelfConnectors() {
-        assertTrue(Config.defaults().shelfConnectors.isEmpty());
-        assertTrue(Config.parse("{}", Config.defaults()).shelfConnectors.isEmpty());
-        Config c = Config.parse("{\"shelf_connectors\":{\"a\":\"sample\",\"b\":\" \",\"c\":\" videos \"}}",
+        Map<String, String> origin = Collections.singletonMap(StremioConnector.ORIGIN, StremioConnector.ID);
+        assertEquals(origin, Config.defaults().shelfConnectors);
+        assertEquals(origin, Config.parse("{}", Config.defaults()).shelfConnectors);
+        Config c = Config.parse("{\"shelf_connectors\":{\"a\":\"stremio\",\"b\":\" \",\"c\":\" videos \"}}",
                 Config.defaults());
-        assertEquals("sample", c.shelfConnectors.get("a"));
+        assertEquals("stremio", c.shelfConnectors.get("a"));
         assertFalse(c.shelfConnectors.containsKey("b"));
         assertEquals("videos", c.shelfConnectors.get("c"));
-        Config badType = Config.parse("{\"shelf_connectors\":[\"sample\"]}", Config.defaults());
-        assertTrue(badType.shelfConnectors.isEmpty());
+        assertFalse(c.shelfConnectors.containsKey(StremioConnector.ORIGIN));
+        Config badType = Config.parse("{\"shelf_connectors\":[\"stremio\"]}", Config.defaults());
+        assertEquals(origin, badType.shelfConnectors);
     }
 
     @Test
     public void withShelfConnectorSetsAndClearsOneApp() throws Exception {
-        String json = "{\"grid_dim\":30,\"shelf_connectors\":{\"x\":\"sample\"}}";
-        String set = Config.withShelfConnector(json, "a", "sample");
+        String json = "{\"grid_dim\":30,\"shelf_connectors\":{\"x\":\"stremio\"}}";
+        String set = Config.withShelfConnector(json, "a", "stremio");
         Config c = Config.parse(set, Config.defaults());
-        assertEquals("sample", c.shelfConnectors.get("a"));
-        assertEquals("sample", c.shelfConnectors.get("x"));
+        assertEquals("stremio", c.shelfConnectors.get("a"));
+        assertEquals("stremio", c.shelfConnectors.get("x"));
         assertEquals(30, c.gridDim);
 
         Config cleared = Config.parse(Config.withShelfConnector(set, "a", null), Config.defaults());
         assertFalse(cleared.shelfConnectors.containsKey("a"));
-        assertEquals("sample", cleared.shelfConnectors.get("x"));
+        assertEquals("stremio", cleared.shelfConnectors.get("x"));
 
-        String none = Config.withShelfConnector("{\"shelf_connectors\":{\"a\":\"sample\"}}", "a", "");
-        assertFalse(new JSONObject(none).has(Config.SHELF_CONNECTORS));
+        String none = Config.withShelfConnector("{\"shelf_connectors\":{\"a\":\"stremio\"}}", "a", "");
+        assertEquals(0, new JSONObject(none).getJSONObject(Config.SHELF_CONNECTORS).length());
+        assertTrue(Config.parse(none, Config.defaults()).shelfConnectors.isEmpty());
+    }
+
+    @Test
+    public void choosingAShelfStartsFromTheDefault() {
+        String picture = Config.withShelfConnector("{}", StremioConnector.ORIGIN, null);
+        assertTrue(Config.parse(picture, Config.defaults()).shelfConnectors.isEmpty());
+
+        Config both = Config.parse(Config.withShelfConnector("{}", StremioConnector.OFFICIAL, StremioConnector.ID),
+                Config.defaults());
+        assertEquals(StremioConnector.ID, both.shelfConnectors.get(StremioConnector.ORIGIN));
+        assertEquals(StremioConnector.ID, both.shelfConnectors.get(StremioConnector.OFFICIAL));
     }
 }

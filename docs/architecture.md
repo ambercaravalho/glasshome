@@ -7,6 +7,7 @@ How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid 
 - [Liquid Glass](#liquid-glass)
 - [Top Shelf backdrops](#top-shelf-backdrops)
 - [Top Shelf connectors](#top-shelf-connectors)
+  - [Stremio](#stremio)
   - [Adding a connector](#adding-a-connector)
 - [Screensaver photos](#screensaver-photos)
   - [Adding a photo source](#adding-a-photo-source)
@@ -26,7 +27,7 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 | --- | --- | --- |
 | Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppColors`, `AppBackdrop`, `AppCardView`, `CardCell`, `ScrollEdge`, `Bitmaps` | The grid, scrolling and menus; the geometry; the full-screen picture and its title; the colors of an app's art and the backdrop painted from them; one app card, or one Top Shelf card; a card with its name under it, shared by the grid and the Top Shelf row; the fade under the status pill over lower rows; decoding pictures downsampled to the screen. |
 | Style | `HomeStyle`, `HomeText`, `GlassRow` | The shared colors; the type scale, each role with its size, weight, color and shadow, scaled by `HomeMetrics`; the one row used by menus, Control Center and Home Settings, compact or regular. |
-| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfLoader`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; what a connector returns, cleaned and capped; where its pictures come from; loading and caching on focus; the row of cards above the platter. |
+| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfImages`, `ShelfAccount`, `ShelfLoader`, `ShelfSchedule`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; what a connector returns, cleaned and capped; where its pictures come from, and the cache of downloaded ones; a connector's account and its sign-in by code; loading, caching and refreshing while Home is in front, and when each app is due; the row of cards above the platter. |
 | Glass | `LiquidGlassDrawable`, `GlassRecipe`, `GlassBackdrop`, `GlassShape`, `SmoothCorner`, `LensProfile`, `LensMesh`, `PlatterDecoration`, `VibrantFill`, `HomeSnapshot` | The glass surface, its mix, what it sees, its outline, its edge lensing, the top-row platter, controls on glass, and pictures of Home for glass that sits on Home. |
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and the shared easing, springs and fades, and whether to animate at all. |
 | Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
@@ -83,31 +84,46 @@ On tvOS an app fills its own Top Shelf with what's in it: Up Next, recent playli
 flowchart LR
   focus["Top-row app focused"] --> pick["Connectors.forPackage: shelf_connectors"]
   pick -->|"none"| picture["TopShelf: the app's backdrop"]
-  pick -->|"a connector"| loader["ShelfLoader: after 260 ms, on its own thread, cached for maxAgeMs"]
-  loader --> load["ShelfConnector.load"]
-  load --> content["ShelfContent.of: cleaned and capped"]
+  pick -->|"a connector"| loader["ShelfLoader: the cached content, or a load after 260 ms"]
+  schedule["ShelfSchedule: due on resume, on expiry, after using the app"] --> loader
+  loader --> load["ShelfConnector.load, on its own thread"]
+  load --> images["ShelfImages.fetch: its pictures, to the cache"]
+  images --> content["ShelfContent.of: cleaned and capped"]
   content -->|"empty or failed"| picture
   content --> row["ShelfRow: cards above the platter"]
   row -->|"card focused"| shelfPicture["TopShelf.showItem: the card's picture, untitled"]
   row -->|"OK"| open["Apps.open: ACTION_VIEW in that app only"]
 ```
 
-- **Loading.** `ShelfLoader` loads only when focus has rested on an app in the top row for 260 ms, the same wait as the Top Shelf picture, so running along the row loads nothing. It runs connectors on a thread of their own, keeps each result for the connector's `maxAgeMs`, and keeps a failure for a minute. A newer focus drops an older result. Nothing loads on a timer.
+- **Loading.** `ShelfLoader` keeps the content of the top-row apps that have a connector fresh while Home is in front, so it is ready before you look and never changes while you do. `ShelfSchedule` says what is due: content never loaded first, then content marked stale because you just came back from its app, then content older than its connector's `maxAgeMs`. Home loads what is due when it opens or comes back, and wakes at the next expiry while it stays in front; it stops when Home pauses, so nothing loads behind another app, the screensaver or Home Settings. Connectors run one at a time on a thread of their own. A failure keeps the last good content and waits a minute before trying again.
+- **No change under you.** A refresh only fills the cache. The row on screen keeps what it shows until focus next arrives on its app. Focus that settles for 260 ms on an app with nothing cached loads it at once; coming back from an app shows its backdrop until its fresh content lands, or the content it had if the load fails.
 - **What a connector returns.** Sections of items: each item has a title, an optional subtitle, a shape (`WIDE` 16:9, `POSTER` 2:3 or `SQUARE`), a `ShelfImage` and an optional link. `ShelfContent.of` treats it all as untrusted. It keeps at most 3 sections of 20 items, drops items without a title or picture, puts titles on one line of up to 60 characters, and drops links to files, content providers, intents and scripts.
-- **Pictures.** A `ShelfImage` only opens a stream; Home decodes it on its own threads, downsampled to the card or the screen and as `RGB_565`, like every other picture.
+- **Pictures.** A `ShelfImage` only opens a stream; Home decodes it on its own threads, downsampled to the card or the screen and as `RGB_565`, like every other picture. A connector downloads its pictures inside `load` with `ShelfImages.fetch`, so new content is complete before it shows: four at a time for at most 15 seconds, into `getCacheDir()/shelf/`, named by a hash of the URL and reused while they last. At most 300 files and 60 MB stay, and the ones used longest ago go first.
 - **The row.** `ShelfRow` shows each section's cards in one row, with the section's title over its first card, all the same height and as wide as their shape. Cards are `AppCardView`s, so they focus as apps do, and the focused card is named under it. Its picture fills the screen and becomes the glass's backdrop, and the app's title is hidden, as tvOS does under a sectioned Top Shelf.
 - **Focus.** Up from an app with content goes into the row and Down comes back to the app. Up from the row goes to the status pill, and Down from the pill goes back into the row. Back in the row returns to the app.
 - **Opening.** OK on a card sends `ACTION_VIEW` with its link to that app's package only, so a connector can never open another app. Without a link, or if the app can't open it, the app opens as usual.
 
-`connectors/SampleConnector` (id `sample`) serves every app with an Up Next row and a Featured row made from the photos the screensaver has downloaded, most recently shown first. It needs no account or network, and is empty until the screensaver has run.
+### Stremio
+
+`connectors/StremioConnector` (id `stremio`) serves Stremio Origin (`app.stremioorigin.tv`), where it is the default, and the official Stremio app (`com.stremio.one`).
+
+- **Signed in.** It posts `datastoreGet` to `api.strem.io` for the account's library, then builds two sections. Continue Watching holds titles started and not finished, including ones watched without being added, newest first, up to 10. Library holds the titles kept in the library that aren't in Continue Watching, most recently changed first, up to 12.
+- **Signed out**, or with an empty library, it shows Cinemeta's popular movies and series (`v3-cinemeta.strem.io`), 12 of each.
+- **Pictures.** A Continue Watching card is wide, with the episode's still from `episodes.metahub.space`, else the title's background from `images.metahub.space`; a title with neither gets its poster on a tall card. Every other card is a poster.
+- **Opening.** In Stremio Origin, OK on a Continue Watching card resumes playback with `stremio://play/<type>/<id>/<video>`. The official app takes only `stremio:///detail/<type>/<id>/<video>`, which opens the episode. Every other card opens the title's page.
+- **The account.** It is the connector's `ShelfAccount`. Home Settings asks `link.stremio.com` for a code, shows it with its QR code, and checks every 5 seconds whether it was approved. Then it reads the account key, checks it with `getUser`, and keeps the key and the account's email in the app's private `SharedPreferences`. If the API later refuses the key, the connector signs out and shows popular titles.
+- **Profiles.** Only the account's main profile shows. Stremio Origin keeps its other profiles in the library as removed entries of type `other` with an encrypted name, which are skipped. Stremio's API has no way to choose a profile, so Stremio Plus profiles can't be read either.
+
+The parsing is in static methods that `StremioConnectorTest` feeds saved answers.
 
 ### Adding a connector
 
-1. Write a class in `connectors/` that implements `ShelfConnector`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`.
+1. Write a class in `connectors/` that implements `ShelfConnector`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`; for pictures on the network, use `ShelfImages.fetch` inside `load`.
 2. Add it to `Connectors.ALL`. It shows up on each app page in Home Settings for which `serves` is true.
 3. Choose it for an app in Home Settings (the app's page, then **Top Shelf**), or in `config.json`: `"shelf_connectors": {"<package>": "<id>"}`.
+4. If it needs an account, return a `ShelfAccount` from `account()`. Home Settings then gives the app's page an account row, and runs the sign-in by code.
 
-A connector that needs the network does it only inside `load`, through `Http`, keeps any account token in the app's private storage, and never in `config.json`. See [Network access](#network-access).
+A connector that needs the network does it only inside `load`, through `Http`, keeps any account token in the app's private storage through `ShelfAccount.store`, and never in `config.json`. See [Network access](#network-access).
 
 ## Screensaver photos
 
@@ -153,14 +169,15 @@ Home Settings is the only thing that writes the file. `HomeSettings` builds each
 
 ## Network access
 
-The launcher has no analytics, and no services, alarms or polling. Its permissions are `INTERNET` for the screensaver's photos and Top Shelf connectors, `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name.
+The launcher has no analytics, and no services, jobs, alarms or sync. Its permissions are `INTERNET` for the screensaver's photos and Top Shelf connectors, `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name.
 
-The network comes in at two places only, both through `Http`:
+The network comes in at three places only, all through `Http`:
 
 - **Screensaver photo sources.** `AerialActivity` calls `PhotoSource.fetch` and `shown`, and downloads photos, only while the screensaver is on screen. It stops when the screensaver closes, and nothing is fetched while you use Home.
-- **Top Shelf connectors.** A connector may fetch only from its `load`, which runs when focus settles on its app and is cached, so nothing fetches in the background. An app with no connector chosen never causes a fetch.
+- **Top Shelf connectors.** A connector may fetch only from its `load`, with its pictures. Home calls `load` only while Home is in front: when it opens or comes back, when cached content passes the connector's `maxAgeMs`, and when focus settles on an app with nothing cached. Nothing loads while another app, the screensaver or Home Settings is in front, and an app with no connector chosen never causes a fetch.
+- **Connector sign-in.** A connector's sign-in page in Home Settings asks for a code once, then checks every 5 seconds whether you approved it, for at most 10 minutes. The checks stop when you leave the page or the activity pauses.
 
-`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB and an image at 30 MB, accepts only `image/*` for downloads, and logs nothing. It sends no identifier of the TV or its owner; the only secret it ever carries is an Unsplash Access Key, in a header to `api.unsplash.com`.
+`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB and an image at 30 MB, accepts only `image/*` for downloads, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
 
 ## Installing as Home
 

@@ -31,7 +31,7 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | Test | Covers |
 | --- | --- |
 | `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key, list or label while keeping the rest |
-| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the Performance page and its presets, and how times read |
+| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the account and sign-in pages, the Performance page and its presets, and how times read |
 | `PerformanceTest` | What Automatic picks from a TV's memory, what each preset turns off, switches that override the preset, and the cache budgets |
 | `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
 | `PhotoSourcesTest` | The photo sources' ids and default categories, choosing and toggling categories, the size rule, and cleaning titles and credits |
@@ -42,7 +42,9 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | `SmoothCornerTest` | Continuous-corner geometry: where corners start and end, symmetry, smoothness, and when they fit |
 | `LensTest` | The lens profile and the mesh built from it |
 | `ShelfContentTest` | What a connector returns: the caps, dropping items without a title or picture, one-line text, and links only an app can open |
-| `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, falling back to the picture, and stable connector ids |
+| `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, the Stremio default for Stremio Origin, falling back to the picture, and stable connector ids |
+| `connectors/StremioConnectorTest` | The Stremio connector on a saved library and Cinemeta catalog: what counts as Continue Watching and in what order, the deduped Library, pictures, subtitles, both link styles, and sealed profile entries that never become cards |
+| `ShelfScheduleTest` | When each Top Shelf is loaded again: what is due and in what order, the next wake-up, and the one-minute wait after a failure |
 | `BitmapsTest` | The downsampling step for pictures: a power of two that still covers where the picture is shown |
 
 For the scripts:
@@ -111,7 +113,7 @@ Definition of done, also run by [CI](../.github/workflows/ci.yml):
 - [ ] `bash -n` on the shell scripts you changed
 - [ ] Docs updated: a new `config.json` key goes into `Config`, `ConfigTest`, and the [keys table](user-guide.md#configjson-keys)
 
-The launcher keeps `minSdk` 26, plain Java and no new libraries. Only Top Shelf connectors (from their `load` alone) and screensaver photo sources (only while the screensaver shows) may use the network, never in the background; see [Network access](architecture.md#network-access). Its permissions stay as they are, no API keys or secrets go into the repository, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
+The launcher keeps `minSdk` 26, plain Java and no new libraries. Only Top Shelf connectors (from their `load` alone, only while Home is in front), a connector's sign-in (only while its page shows) and screensaver photo sources (only while the screensaver shows) may use the network; see [Network access](architecture.md#network-access). Its permissions stay as they are, no API keys or secrets go into the repository, and no APKs or other binaries go into the repository. Commits carry no IP addresses, Wi-Fi names, serial numbers or other identifiers; use `<tv ip>` or `192.168.1.50`. The full rules are in [`.cursor/rules/`](../.cursor/rules). Dependabot proposes Gradle and GitHub Actions updates weekly. The actions stay pinned to commit SHAs.
 
 ## Licensing
 

@@ -4,6 +4,8 @@ import android.content.Context;
 import android.util.AtomicFile;
 import android.util.Log;
 
+import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -99,7 +101,8 @@ final class Config {
                 new ArrayList<>(Arrays.asList("io.gh.reisxd.tizentube.cobalt", "app.stremioorigin.tv",
                         "com.spotify.tv.android", "com.vt.tv.tvcenter")),
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
-                new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true, new HashMap<>(), DEFAULT_SOURCE,
+                new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true,
+                new HashMap<>(Collections.singletonMap(StremioConnector.ORIGIN, StremioConnector.ID)), DEFAULT_SOURCE,
                 new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null);
     }
 
@@ -229,9 +232,24 @@ final class Config {
         return withEntry(json, LABELS, pkg, name);
     }
 
-    /** {@code json} with {@code pkg}'s Top Shelf from connector {@code id}, or its picture when the id is blank. */
+    /**
+     * {@code json} with {@code pkg}'s Top Shelf from connector {@code id}, or its picture when the id is blank. A file
+     * without the key starts from the default choices, and the key stays even when empty, so the picture chosen for
+     * an app with a default connector sticks.
+     */
     static String withShelfConnector(String json, String pkg, String id) {
-        return withEntry(json, SHELF_CONNECTORS, pkg, id);
+        JSONObject o = object(json);
+        try {
+            JSONObject entries = o.optJSONObject(SHELF_CONNECTORS);
+            if (entries == null) entries = new JSONObject(defaults().shelfConnectors);
+            String v = id == null ? "" : id.trim();
+            if (v.isEmpty()) entries.remove(pkg);
+            else entries.put(pkg, v);
+            o.put(SHELF_CONNECTORS, entries);
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
     }
 
     /** {@code json} with {@code pkg} set to {@code value} in the object at {@code key}; blank removes it. */

@@ -70,6 +70,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private int moving = -1;
     /** Home Settings was opened, so the settings are read again when Home comes back. */
     private boolean settingsOpened;
+    /** The app opened from Home, until Home comes back: its Top Shelf has likely changed meanwhile. */
+    private String opened;
 
     private final BroadcastReceiver packages = new BroadcastReceiver() {
         @Override
@@ -107,7 +109,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         setUpGrid();
         shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title, m.screenW, m.screenH,
                 HomeText.size(HomeText.Role.DISPLAY, m), m.px(32));
-        shelfLoader = new ShelfLoader(this, main);
+        shelfLoader = new ShelfLoader(this, main, this::shelfTargets);
         shelfRow = new ShelfRow(findViewById(R.id.shelf_row), m, shelfHost);
         placeShelfRow();
         GlassBackdrop.addListener(backdropSync);
@@ -151,6 +153,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             settingsOpened = false;
             applyConfig();
         }
+        String back = opened;
+        opened = null;
+        if (back != null) cameBackFrom(back);
+        shelfLoader.start();
         armIdle();
     }
 
@@ -216,6 +222,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         super.onPause();
         resumed = false;
         main.removeCallbacks(idle);
+        shelfLoader.stop();
     }
 
     @Override
@@ -353,7 +360,11 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     // ---- Top Shelf content ------------------------------------------------------------------------
 
-    /** A top-row app is focused: its connector's row of content when it has one and it has loaded, else its picture. */
+    /**
+     * A top-row app is focused: its connector's row of content when it has one and it has loaded, else its picture.
+     * A row already showing that app stays as it is, so newer content never replaces cards while they are watched;
+     * it shows the next time focus comes from another app.
+     */
     private void showShelf(Apps.App app) {
         ShelfConnector c = Connectors.forPackage(cfg, app.pkg);
         shelfApp = app;
@@ -364,11 +375,12 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             return;
         }
         if (app.pkg.equals(shelfRow.pkg())) {
+            shelfLoader.cancel();
             shelf.showItem(shelfRow.current());
-        } else {
-            clearShelfRow();
-            shelf.focus(app);
+            return;
         }
+        clearShelfRow();
+        shelf.focus(app);
         shelfLoader.request(c, app.pkg, (pkg, content) -> {
             if (isDestroyed() || shelfApp == null || !pkg.equals(shelfApp.pkg)) return;
             if (content.isEmpty()) {
@@ -380,6 +392,32 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             shelfRow.setAlphaFor(row);
             shelf.showItem(shelfRow.current());
         });
+    }
+
+    /**
+     * Home is back from {@code pkg}, opened from Home: its content is loaded again first, and its row gives way to
+     * the app's picture until that load lands, rather than showing what it was before.
+     */
+    private void cameBackFrom(String pkg) {
+        ShelfConnector c = Connectors.forPackage(cfg, pkg);
+        if (c == null) return;
+        shelfLoader.markStale(c, pkg);
+        if (shelfApp != null && pkg.equals(shelfApp.pkg)) {
+            Apps.App app = shelfApp;
+            if (pkg.equals(shelfRow.pkg())) clearShelfRow();
+            showShelf(app);
+        }
+    }
+
+    /** The top-row apps with a connector, for the loader to keep loaded while Home is in front. */
+    private List<ShelfLoader.Target> shelfTargets() {
+        List<ShelfLoader.Target> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(HomeMetrics.COLUMNS, apps.size()); i++) {
+            String pkg = apps.get(i).pkg;
+            ShelfConnector c = Connectors.forPackage(cfg, pkg);
+            if (c != null) out.add(new ShelfLoader.Target(c, pkg));
+        }
+        return out;
     }
 
     /** Empties the row, putting focus back on the app if it was in the row. */
@@ -398,6 +436,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         @Override
         public void itemChosen(ShelfItem item) {
             if (shelfApp == null || !Apps.open(MainActivity.this, shelfApp, item.link)) toast(R.string.not_available);
+            else opened = shelfApp.pkg;
         }
 
         @Override
@@ -499,6 +538,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
                 apps.clear();
                 apps.addAll(loaded);
                 diff.dispatchUpdatesTo(adapter);
+                shelfLoader.poke();
                 scheduleHomeCapture(400);
                 int pos = indexOf(focusedKey);
                 if (first || grid.hasFocus() || getCurrentFocus() == null) {
@@ -697,6 +737,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         for (Apps.App a : apps) keys.add(a.key);
         Order order = new Order(Order.dockKey(cfg.appsOrder), keys);
         worker.execute(() -> Order.save(Order.file(this), order));
+        shelfLoader.poke();
         showHint(editing ? getString(R.string.edit_hint) : null);
         int pos = indexOf(focusedKey);
         if (pos >= 0 && pos < HomeMetrics.COLUMNS) showShelf(apps.get(pos));
@@ -797,6 +838,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
                     showAppMenu(this);
                 } else if (!Apps.launch(MainActivity.this, apps.get(pos))) {
                     toast(R.string.not_available);
+                } else {
+                    opened = apps.get(pos).pkg;
                 }
             });
             frame.setOnLongClickListener(v -> {

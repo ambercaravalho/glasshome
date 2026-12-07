@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
  * and size limits; it logs nothing, so neither a URL nor a key ends up in logcat.
  */
 public final class Http {
-    public static final long MAX_TEXT = 2L << 20, MAX_IMAGE = 30L << 20;
+    public static final long MAX_TEXT = 2L << 20, MAX_POSTED = 4L << 20, MAX_IMAGE = 30L << 20;
     private static final int CONNECT_MS = 10_000, READ_MS = 20_000;
     private final String userAgent;
 
@@ -45,9 +45,20 @@ public final class Http {
 
     /** The body of {@code url} as UTF-8 text. {@code headers} are name, value pairs. */
     public String text(String url, String... headers) throws IOException {
-        HttpURLConnection c = open(url, headers);
+        return read(open(url, null, headers), MAX_TEXT);
+    }
+
+    /**
+     * Posts {@code json} to {@code url} and returns the answer as UTF-8 text, up to {@link #MAX_POSTED}: an API
+     * that takes its arguments, an account key among them, in the body rather than the URL.
+     */
+    public String post(String url, String json, String... headers) throws IOException {
+        return read(open(url, json.getBytes(StandardCharsets.UTF_8), headers), MAX_POSTED);
+    }
+
+    private static String read(HttpURLConnection c, long max) throws IOException {
         try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            copy(in, out, MAX_TEXT);
+            copy(in, out, max);
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } finally {
             c.disconnect();
@@ -56,7 +67,7 @@ public final class Http {
 
     /** Saves the image at {@code url} to {@code to}, refusing anything that is not an image or is too large. */
     public void download(String url, File to, String... headers) throws IOException {
-        HttpURLConnection c = open(url, headers);
+        HttpURLConnection c = open(url, null, headers);
         try {
             String type = c.getContentType();
             if (type == null || !type.startsWith("image/")) throw new IOException("not an image");
@@ -74,15 +85,28 @@ public final class Http {
 
     // SECURITY-REVIEW: URLs come from the services' JSON, so only https is followed, redirects included, and
     // every body is size-capped before it is read into memory or onto disk.
-    private HttpURLConnection open(String url, String[] headers) throws IOException {
+    // A posted body is never followed through a redirect: HttpURLConnection would resend it as a GET without it.
+    private HttpURLConnection open(String url, byte[] body, String[] headers) throws IOException {
         URL u = new URL(url);
         if (!"https".equals(u.getProtocol())) throw new IOException("not https");
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
         c.setConnectTimeout(CONNECT_MS);
         c.setReadTimeout(READ_MS);
-        c.setInstanceFollowRedirects(true);
+        c.setInstanceFollowRedirects(body == null);
         c.setRequestProperty("User-Agent", userAgent);
         for (int i = 0; i + 1 < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
+        if (body != null) {
+            c.setRequestMethod("POST");
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setDoOutput(true);
+            c.setFixedLengthStreamingMode(body.length);
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(body);
+            } catch (IOException e) {
+                c.disconnect();
+                throw e;
+            }
+        }
         int code = c.getResponseCode();
         if (!"https".equals(c.getURL().getProtocol()) || code < 200 || code >= 300) {
             c.disconnect();

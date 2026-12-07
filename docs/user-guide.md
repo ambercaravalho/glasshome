@@ -8,6 +8,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 - [Home Settings](#home-settings)
   - [config.json keys](#configjson-keys)
 - [Arranging apps](#arranging-apps)
+- [Stremio Top Shelf](#stremio-top-shelf)
 - [Screensaver](#screensaver)
   - [Photo sources](#photo-sources)
   - [Unsplash Access Key](#unsplash-access-key)
@@ -28,7 +29,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 ## Home
 
 - **Top Shelf.** The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon, with its name at the top left: Spotify gets deep greens, Netflix deep reds. The backdrop is a dark gradient with soft glows of the app's main and second colors and a faint light from above. An app whose art has almost no color, such as white on black, gets a neutral slate blue. Backdrops cross-fade.
-- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Up Next, each titled over its first card. Up from the app goes into the row, and the focused card's picture fills the screen with its name under the card. OK opens it in that app, and Down or Back returns to the app. Content loads once you rest on the app, and is kept for a few minutes. If it can't load, the app shows its backdrop.
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. Up from the app goes into the row, and the focused card's picture fills the screen with its name under the card. OK opens it in that app, and Down or Back returns to the app. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf).
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
@@ -75,13 +76,14 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | **Apps** | an app's Name | `labels` |
 | | an app's Show on Home | the hidden list |
 | | an app's Top Shelf | `shelf_connectors` |
+| | an app's Stremio Account (Stremio's Top Shelf only) | none; kept apart from `config.json` |
 | **Reset All Settings** | Reset | everything |
 
 - **Choices.** A saved value that isn't one of a row's choices, such as one from an older version, is listed among them, checked.
 - **Name.** Type a new name and choose Done. Leave the box empty, or choose Use, to go back to the app's own name.
 - **Categories.** Each category of the chosen photo source is a switch. At least one stays on, so the last one can't be turned off.
 - **Performance.** See [Performance](#performance).
-- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and any access key, so every setting goes back to its default.
+- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and Top Shelf pictures, any access key, and any account a Top Shelf is signed in to, so every setting goes back to its default.
 
 ### config.json keys
 
@@ -99,7 +101,7 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | none | Package to the id of the connector that fills its Top Shelf, such as `"sample"`. An app not listed, or with an unknown id, shows its backdrop. |
+| `shelf_connectors` | `{"app.stremioorigin.tv": "stremio"}` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
 | `performance` | `auto` | The performance preset: `auto`, `full`, `reduced` or `minimal`. Anything else is `auto`. |
 | `animations` | the preset's | Springs, morphs and fades. Absent follows the preset; choosing a preset removes it. |
 | `glass_effects` | the preset's | The glass's edge lens, sharp layer and adapting tint; false draws a plainer frosted blur. Absent follows the preset. |
@@ -114,13 +116,29 @@ Hold OK, or press Menu, on an app:
 - **Rename:** opens the app's page in Home Settings, where you can change its name or show it again.
 - **App Info:** the TV's page for the app.
 
+## Stremio Top Shelf
+
+Stremio Origin's Top Shelf shows what's on Stremio from the start. For the official Stremio app, open its page in Home Settings, then **Top Shelf**, and choose **Stremio**.
+
+- **Signed out**, it shows Popular Movies and Popular Series from Stremio's own catalog.
+- **Signed in**, it shows **Continue Watching**, what you started and haven't finished with the newest first, and your **Library**. A Continue Watching card is wide, with the episode's picture and its season and episode, or the minutes left in a film.
+- **OK** on a Continue Watching card resumes it where you stopped in Stremio Origin; the official app opens the episode, where you choose a stream. Any other card opens the title's page.
+
+To sign in:
+
+1. Open Home Settings, then **Apps**, then Stremio Origin (or Stremio), then **Stremio Account**, and choose **Sign In**.
+2. Scan the QR code with your phone, or go to the link on the screen, then sign in to Stremio and approve the code shown.
+3. The page closes once you approve. It checks every 5 seconds while it's open, for up to 10 minutes; choose **Get a New Code** if the code expires.
+
+The account key stays in glasshome's private storage on the TV, never in `config.json`, and **Sign Out** or Reset All Settings deletes it. glasshome talks to Stremio only while Home is on screen, every few minutes and when you come back from Stremio, and while the sign-in page is open.
+
 ## Screensaver
 
 High-resolution photos from the internet, each shown for 30 seconds with a slow pan and zoom (unless **Screensaver Motion** is off) and a long cross-fade. The photo's title and credit show for a few seconds after it appears, and the time stays in the corner. It starts after `idle_screensaver_minutes` on Home, from Control Center, or with Back on the top row. Any button ends it.
 
 Choose where the photos come from under **Screensaver** in Home Settings: **Photo Source** picks the service, and **Categories** picks what to show from it. Every photo is at least 1920 pixels wide and landscape. A 4K TV asks for photos up to 3840 pixels wide.
 
-glasshome connects to the photo source only while the screensaver is showing. When it starts, it shows the photos it already downloaded straight away. Once a day, or when you change the source or categories, it also asks the source for a new list. It downloads the next two photos while one is showing, and keeps up to 40 photos (at most 250 MB) in its cache, dropping the ones shown longest ago. Nothing is downloaded while you use the TV. If the TV is offline the first time, or the source refuses, the screensaver says so for a few seconds and closes.
+glasshome connects to the photo source only while the screensaver is showing. When it starts, it shows the photos it already downloaded straight away. Once a day, or when you change the source or categories, it also asks the source for a new list. It downloads the next two photos while one is showing, and keeps up to 40 photos (at most 250 MB) in its cache, dropping the ones shown longest ago. The screensaver downloads nothing while you use the TV. If the TV is offline the first time, or the source refuses, the screensaver says so for a few seconds and closes.
 
 ### Photo sources
 
@@ -167,7 +185,8 @@ Home Settings has a **Performance** page for TVs where Home feels slow. **Preset
 ## Known limitations
 
 - **Top Shelf pictures are app colors.** Android apps can't hand their content rows or recommendations to another launcher, so an app without a connector gets a backdrop in its colors rather than artwork from the app.
-- **The only connector is the sample.** It shows how Top Shelf content works, using the screensaver's downloaded photos, and is empty until the screensaver has run once. Connectors for real app content (YouTube, Stremio, Spotify) are still to come.
+- **Stremio is the only connector.** Other apps get their backdrop; connectors for more apps (YouTube, Spotify) are still to come.
+- **The Stremio Top Shelf shows the account's main profile.** Stremio Origin keeps its other profiles encrypted inside the account, and Stremio's service gives other apps no way to choose a Stremio Plus profile, so neither can be shown.
 - **The screensaver needs the internet the first time.** After that it shows the photos it already has when the TV is offline.
 - **No photos of your own.** The screensaver shows only the four photo sources; there is no way to push your own pictures.
 - **No search or voice.** Use the TV's own assistant button or app.
