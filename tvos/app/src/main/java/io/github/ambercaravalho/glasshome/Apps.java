@@ -141,11 +141,15 @@ final class Apps {
     }
 
     /**
-     * Opens {@code link} in {@code app} and nowhere else, or the app itself when there is no link or the app can't
-     * open it, so a Top Shelf card can only ever open the app it belongs to. An app that declares no link it opens
-     * (TizenTube, say) gets the link at its own launch activity, which may still read it.
+     * Opens {@code action} or {@code link} in {@code app} and nowhere else, or the app itself when there is neither
+     * or the app can't open them, so a Top Shelf card can only ever open the app it belongs to. An app that
+     * declares no link it opens (TizenTube, say) gets the link at its own launch activity, which may still read it.
      */
-    static boolean open(Context ctx, App app, String link) {
+    static boolean open(Context ctx, App app, String link, String action) {
+        if (action != null && start(ctx, new Intent(action).setPackage(app.pkg)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+            return true;
+        }
         if (link != null) {
             Uri uri = Uri.parse(link);
             Intent i = new Intent(Intent.ACTION_VIEW, uri)

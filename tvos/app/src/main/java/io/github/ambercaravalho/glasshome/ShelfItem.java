@@ -27,6 +27,11 @@ public final class ShelfItem {
      * then Home paints a backdrop from the card picture's colors.
      */
     public final ShelfImage backdrop;
+    /**
+     * An intent action the app opens in its own package, such as a settings screen, tried before {@link #link};
+     * may be null.
+     */
+    public final String action;
 
     public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link) {
         this(id, title, subtitle, shape, image, link, null);
@@ -34,6 +39,11 @@ public final class ShelfItem {
 
     public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link,
                      ShelfImage backdrop) {
+        this(id, title, subtitle, shape, image, link, backdrop, null);
+    }
+
+    public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link,
+                     ShelfImage backdrop, String action) {
         this.id = id;
         this.title = title;
         this.subtitle = subtitle;
@@ -41,5 +51,6 @@ public final class ShelfItem {
         this.image = image;
         this.link = link;
         this.backdrop = backdrop;
+        this.action = action;
     }
 }

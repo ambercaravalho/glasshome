@@ -1,6 +1,8 @@
 package io.github.ambercaravalho.glasshome;
 
+import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.json.JSONObject;
@@ -168,6 +170,8 @@ public class ConfigTest {
         origin.put(StremioConnector.ORIGIN, StremioConnector.ID);
         origin.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         for (String pkg : YouTubeConnector.PACKAGES) origin.put(pkg, YouTubeConnector.ID);
+        origin.put(PlayStoreConnector.PACKAGE, PlayStoreConnector.ID);
+        origin.put(SettingsConnector.PACKAGE, SettingsConnector.ID);
         assertEquals(origin, Config.defaults().shelfConnectors);
         assertEquals(origin, Config.parse("{}", Config.defaults()).shelfConnectors);
         Config c = Config.parse("{\"shelf_connectors\":{\"a\":\"stremio\",\"b\":\" \",\"c\":\" videos \"}}",

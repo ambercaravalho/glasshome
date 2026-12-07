@@ -2,6 +2,19 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.6.0
+
+Top Shelves for the Play Store and TV Settings.
+
+### Added
+
+- **Play Store Top Shelf.** The Play Store's Top Shelf shows what Google Play's TV store features: its first two rows of apps, then Featured Games, without the apps already on your TV. Each card shows the app's feature graphic, with one of its TV screenshots behind it, and OK opens its page in the Play Store. See [Play Store Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#play-store-top-shelf).
+- **Settings Top Shelf.** TV Settings' Top Shelf has a card for each everyday screen, such as Network & Internet, Display, Sound, Storage and About, in three rows. OK opens that screen. It shows only the screens your TV's Settings app has, and needs no network. See [Settings Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#settings-top-shelf).
+
+### Changed
+
+- **Licences lists Material Icons**, whose glyphs the Settings cards use. See [About and updates](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#about-and-updates).
+
 ## v1.5.0
 
 A YouTube Top Shelf: your channels, your topics and what's trending, with no account.

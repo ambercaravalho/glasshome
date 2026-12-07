@@ -499,7 +499,8 @@ public class HomeSettingsTest {
         assertEquals(HomeSettings.LICENCES, page.items.get(3).target);
 
         SettingsPage licences = s.page(HomeSettings.LICENCES);
-        assertEquals(4, licences.items.size());
+        assertEquals(5, licences.items.size());
+        assertEquals("Material Icons", licences.items.get(2).title);
         for (SettingsItem i : licences.items) {
             assertEquals(SettingsItem.Kind.INFO, i.kind);
             assertNotNull(i.value);

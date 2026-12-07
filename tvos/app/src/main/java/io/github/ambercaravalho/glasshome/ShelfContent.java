@@ -15,10 +15,11 @@ import java.util.regex.Pattern;
  */
 public final class ShelfContent {
     public static final int MAX_SECTIONS = 3, MAX_ITEMS = 20;
-    static final int MAX_TITLE = 60, MAX_LINK = 2048;
+    static final int MAX_TITLE = 60, MAX_LINK = 2048, MAX_ACTION = 100;
     public static final ShelfContent EMPTY = new ShelfContent(Collections.emptyList());
 
-    private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*:.+", Pattern.DOTALL);
+    private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*:.+", Pattern.DOTALL),
+            ACTION = Pattern.compile("[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+\\.[A-Z][A-Z0-9_]*");
     /** Links that would open something other than a page in the app: a file, another app's data, an intent. */
     private static final Set<String> REFUSED = new HashSet<>(Arrays.asList("file", "content", "intent",
             "javascript", "data", "android.resource"));
@@ -46,7 +47,7 @@ public final class ShelfContent {
                 if (title == null || i.image == null || i.image.key() == null) continue;
                 ShelfImage backdrop = i.backdrop != null && i.backdrop.key() != null ? i.backdrop : null;
                 items.add(new ShelfItem(i.id == null ? i.image.key() : i.id, title, text(i.subtitle), i.shape,
-                        i.image, link(i.link), backdrop));
+                        i.image, link(i.link), backdrop, action(i.action)));
             }
             if (!items.isEmpty()) out.add(new ShelfSection(text(s.title), items));
         }
@@ -80,5 +81,12 @@ public final class ShelfContent {
         if (l.length() > MAX_LINK || !SCHEME.matcher(l.toLowerCase(Locale.ROOT)).matches()) return null;
         String scheme = l.substring(0, l.indexOf(':')).toLowerCase(Locale.ROOT);
         return REFUSED.contains(scheme) ? null : l;
+    }
+
+    /** {@code action} when it is shaped like an intent action, such as {@code android.settings.WIFI_SETTINGS}. */
+    static String action(String action) {
+        if (action == null) return null;
+        String a = action.trim();
+        return a.length() <= MAX_ACTION && ACTION.matcher(a).matches() ? a : null;
     }
 }

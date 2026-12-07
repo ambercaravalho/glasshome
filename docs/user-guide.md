@@ -10,6 +10,8 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 - [Arranging apps](#arranging-apps)
 - [Stremio Top Shelf](#stremio-top-shelf)
 - [YouTube Top Shelf](#youtube-top-shelf)
+- [Play Store Top Shelf](#play-store-top-shelf)
+- [Settings Top Shelf](#settings-top-shelf)
 - [About and updates](#about-and-updates)
 - [Screensaver](#screensaver)
   - [Photo sources](#photo-sources)
@@ -31,7 +33,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 ## Home
 
 - **Top Shelf.** The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon, with its name at the top left: Spotify gets deep greens, Netflix deep reds. The backdrop is a dark gradient with soft glows of the app's main and second colors and a faint light from above. An app whose art has almost no color, such as white on black, gets a neutral slate blue. Backdrops cross-fade.
-- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf) and [YouTube Top Shelf](#youtube-top-shelf).
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf) and [YouTube Top Shelf](#youtube-top-shelf), [Play Store Top Shelf](#play-store-top-shelf) and [Settings Top Shelf](#settings-top-shelf).
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
@@ -107,7 +109,7 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
+| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"`; the Play Store (`com.android.vending`) to `"play"`; TV Settings (`com.android.tv.settings`) to `"settings"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
 | `youtube_channels` | none | The YouTube Top Shelf's channels, as `@handle`s or `UC…` channel ids, up to 10. |
 | `youtube_topics` | none | The YouTube Top Shelf's search topics, up to 5. |
 | `youtube_trending` | true | Trending on the YouTube Top Shelf. Adding the first channel or topic in Home Settings turns it off, and removing the last one turns it back on. |
@@ -153,6 +155,20 @@ The Top Shelf of TizenTube, the YouTube app for TV, SmartTube and SmartTube Beta
 Each card shows the video's picture, its title, and its channel and age; its full-screen picture fills the screen behind it. **OK** opens the video in the app.
 
 glasshome reads YouTube the way youtube.com does, signed out and without a key, and only while Home is on screen: when you come back to Home, and every 30 minutes while it's showing. It looks a `@handle` up once and remembers its channel. There's no sign-in, so there are no recommendations, subscriptions, Watch Later or history.
+
+## Play Store Top Shelf
+
+The Play Store's Top Shelf shows what Google Play's TV store is featuring, with no account: its first two rows of apps (such as Stream the movies & TV shows you love and Entertainment Apps), then Featured Games. Apps already on the TV are left out, so it only suggests new ones; when that empties a row, the next row on Google Play takes its place.
+
+Each card shows the app's feature graphic, its name, and its category and rating; the screen behind it shows one of its TV screenshots. **OK** opens the app's page in the Play Store, where you can install it.
+
+glasshome reads Google Play's public store page for TVs, only while Home is on screen: when you come back to Home, and every 6 hours while it's showing.
+
+## Settings Top Shelf
+
+The Top Shelf of the TV's Settings app has a card for each everyday settings screen, in three rows: **Network & Accessories** (Network & Internet, Remotes & Accessories, Accounts), **Display & Sound** (Display, Sound, Screen Saver, Captions) and **System** (Apps, Storage, Date & Time, Language, Keyboard, Accessibility, Location, Privacy, About). **OK** opens that screen in Settings.
+
+A card shows only when this TV's Settings app has that screen, so each TV shows what it supports. It needs no network: the cards are drawn on the TV. Developer options, resetting the TV and system updates are never on it.
 
 ## About and updates
 
@@ -222,8 +238,9 @@ Home Settings has a **Performance** page for TVs where Home feels slow. **Preset
 ## Known limitations
 
 - **Top Shelf pictures are app colors.** Android apps can't hand their content rows or recommendations to another launcher, so an app without a connector gets a backdrop in its colors rather than artwork from the app.
-- **Stremio and YouTube are the only connectors.** Other apps get their backdrop; connectors for more apps (Spotify) are still to come.
-- **The YouTube Top Shelf can break when YouTube changes.** It uses YouTube's own unofficial web API, so a change on YouTube's side can leave it empty until glasshome is updated; the app then shows its backdrop.
+- **Four apps have connectors.** Stremio, YouTube, the Play Store and TV Settings; other apps get their backdrop, and connectors for more apps (Spotify) are still to come.
+- **The YouTube and Play Store Top Shelves can break when those sites change.** They read YouTube's own unofficial web API and Google Play's store page, so a change on their side can leave the shelf empty until glasshome is updated; the app then shows its backdrop.
+- **The Play Store Top Shelf shows Google Play's picks, not a chart.** Google Play offers no public list of trending TV apps without an API key, so it shows the rows Google Play's TV store features.
 - **TizenTube opens a card's video only once it's running.** Opened from a Top Shelf card while it isn't running, TizenTube starts on its home screen instead (a TizenTube bug, [issue 390](https://github.com/reisxd/TizenTubeCobalt/issues/390)). With TizenTube already running in the background, cards open their video.
 - **The Stremio Top Shelf shows the account's main profile.** Stremio Origin keeps its other profiles encrypted inside the account, and Stremio's service gives other apps no way to choose a Stremio Plus profile, so neither can be shown.
 - **The screensaver needs the internet the first time.** After that it shows the photos it already has when the TV is offline.

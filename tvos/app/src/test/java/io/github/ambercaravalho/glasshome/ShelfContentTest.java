@@ -100,6 +100,28 @@ public class ShelfContentTest {
     }
 
     @Test
+    public void keepsOnlyActionsShapedLikeAnIntentAction() {
+        assertEquals("android.settings.WIFI_SETTINGS", ShelfContent.action(" android.settings.WIFI_SETTINGS "));
+        assertEquals("com.example.app.action.OPEN", ShelfContent.action("com.example.app.action.OPEN"));
+        assertNull(ShelfContent.action("WIFI_SETTINGS"));
+        assertNull(ShelfContent.action("android.settings.wifi"));
+        assertNull(ShelfContent.action("android.settings.WIFI SETTINGS"));
+        assertNull(ShelfContent.action("intent:#Intent;action=android.settings.WIFI_SETTINGS;end"));
+        assertNull(ShelfContent.action("https://example.com/A"));
+        StringBuilder longAction = new StringBuilder("android.settings.");
+        for (int i = 0; i < 100; i++) longAction.append('A');
+        assertNull(ShelfContent.action(longAction.toString()));
+        assertNull(ShelfContent.action(null));
+        ShelfItem setting = new ShelfItem("s", "Wi-Fi", null, ShelfItem.Shape.WIDE, image("wifi"), null, null,
+                "android.settings.WIFI_SETTINGS");
+        ShelfItem bad = new ShelfItem("b", "Bad", null, ShelfItem.Shape.WIDE, image("bad"), null, null, "rm -rf");
+        List<ShelfItem> kept = ShelfContent.of(Collections.singletonList(
+                new ShelfSection("s", Arrays.asList(setting, bad)))).sections.get(0).items;
+        assertEquals("android.settings.WIFI_SETTINGS", kept.get(0).action);
+        assertNull(kept.get(1).action);
+    }
+
+    @Test
     public void defaultsTheIdAndCleansEachItem() {
         ShelfItem raw = new ShelfItem(null, " Title ", "  ", null, image("pic"), "file:///x");
         ShelfItem i = ShelfContent.of(Collections.singletonList(

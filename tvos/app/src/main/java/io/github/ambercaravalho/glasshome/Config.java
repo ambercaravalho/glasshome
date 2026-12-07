@@ -4,7 +4,9 @@ import android.content.Context;
 import android.util.AtomicFile;
 import android.util.Log;
 
+import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.json.JSONArray;
@@ -124,12 +126,17 @@ final class Config {
                 true, new ArrayList<>(), new ArrayList<>(), true);
     }
 
-    /** Both Stremio apps and the YouTube apps show their Top Shelf until the owner chooses otherwise. */
+    /**
+     * Both Stremio apps, the YouTube apps, the Play Store and TV Settings show their Top Shelf until the owner
+     * chooses otherwise.
+     */
     private static Map<String, String> defaultConnectors() {
         Map<String, String> m = new HashMap<>();
         m.put(StremioConnector.ORIGIN, StremioConnector.ID);
         m.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         for (String pkg : YouTubeConnector.PACKAGES) m.put(pkg, YouTubeConnector.ID);
+        m.put(PlayStoreConnector.PACKAGE, PlayStoreConnector.ID);
+        m.put(SettingsConnector.PACKAGE, SettingsConnector.ID);
         return m;
     }
 

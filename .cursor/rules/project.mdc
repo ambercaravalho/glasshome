@@ -21,7 +21,7 @@ gone; send people to the upstream project (https://github.com/Gathin23/cleanyour
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/connectors/` | The Top Shelf connectors, one class (or folder) each. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/screensaver/` | The screensaver's photo sources, one class each. |
-| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `connectors/youtube/YouTubeParserTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
+| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `connectors/youtube/YouTubeParserTest`, `connectors/play/PlayParserTest`, `connectors/SettingsConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
 | `tools/b64push.py` | Copies a file to the TV over the ADB shell; `build-and-install.sh` installs the APK with it. |
 
@@ -41,8 +41,10 @@ These are the launcher classes:
   Settings; one the owner configures gets its `config.json` keys as `ShelfOptions`. `ShelfLoader` loads, caches and
   refreshes it while Home is in front, when `ShelfSchedule` says it is due, and `ShelfRow` shows it above the
   platter, fading it in and opening it out while focus is in it. The built-in connectors are
-  `connectors/StremioConnector` and `connectors/youtube/YouTubeConnector` (signed-out InnerTube, through
-  `InnerTube` and `InnerTubeParser`).
+  `connectors/StremioConnector`, `connectors/youtube/YouTubeConnector` (signed-out InnerTube, through
+  `InnerTube` and `InnerTubeParser`), `connectors/play/PlayStoreConnector` (Google Play's TV store page, through
+  `PlayParser`) and `connectors/SettingsConnector` (the TV's settings screens, opened by `ShelfItem.action`, with
+  tiles drawn by `ShelfImage.drawn` and no network).
 - `AppCardView` is one app card, and one Top Shelf card; `CardCell` is a card with its name under it, for the grid
   and the Top Shelf row. `Bitmaps` decodes pictures downsampled to the screen.
 - `PlatterDecoration`, `GlassBackdrop` and `LiquidGlassDrawable` draw the glass, mixed by `GlassRecipe`, shaped by

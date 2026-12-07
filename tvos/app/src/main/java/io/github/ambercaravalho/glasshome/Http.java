@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
  * only, with timeouts and size limits; it logs nothing, so neither a URL nor a key ends up in logcat.
  */
 public final class Http {
-    public static final long MAX_TEXT = 2L << 20, MAX_POSTED = 4L << 20, MAX_IMAGE = 30L << 20;
+    public static final long MAX_TEXT = 2L << 20, MAX_POSTED = 4L << 20, MAX_PAGE = 4L << 20, MAX_IMAGE = 30L << 20;
     private static final int CONNECT_MS = 10_000, READ_MS = 20_000;
     private final String userAgent;
 
@@ -46,6 +46,11 @@ public final class Http {
     /** The body of {@code url} as UTF-8 text. {@code headers} are name, value pairs. */
     public String text(String url, String... headers) throws IOException {
         return read(open(url, null, headers), MAX_TEXT);
+    }
+
+    /** A web page at {@code url} as UTF-8 text, up to {@link #MAX_PAGE}: a store page with its data inline. */
+    public String page(String url, String... headers) throws IOException {
+        return read(open(url, null, headers), MAX_PAGE);
     }
 
     /**

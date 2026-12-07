@@ -673,6 +673,7 @@ final class HomeSettings {
         List<SettingsItem> items = new ArrayList<>();
         items.add(SettingsItem.info("glasshome", str.get(R.string.lic_mit), str.get(R.string.lic_glasshome)));
         items.add(SettingsItem.info("Inter", str.get(R.string.lic_ofl), str.get(R.string.lic_inter)));
+        items.add(SettingsItem.info("Material Icons", str.get(R.string.lic_apache), str.get(R.string.lic_material)));
         items.add(SettingsItem.info("AndroidX RecyclerView", str.get(R.string.lic_apache),
                 str.get(R.string.lic_androidx)));
         items.add(SettingsItem.info("AndroidX DynamicAnimation", str.get(R.string.lic_apache),

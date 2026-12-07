@@ -9,6 +9,8 @@ How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid 
 - [Top Shelf connectors](#top-shelf-connectors)
   - [Stremio](#stremio)
   - [YouTube](#youtube)
+  - [Play Store](#play-store)
+  - [Settings](#settings)
   - [Adding a connector](#adding-a-connector)
 - [Screensaver photos](#screensaver-photos)
   - [Adding a photo source](#adding-a-photo-source)
@@ -101,13 +103,13 @@ flowchart LR
 
 - **Loading.** `ShelfLoader` keeps the content of the top-row apps that have a connector fresh while Home is in front, so it is ready before you look and never changes while you do. `ShelfSchedule` says what is due: content never loaded first, then content marked stale because you just came back from its app, then content older than its connector's `maxAgeMs`. Home loads what is due when it opens or comes back, and wakes at the next expiry while it stays in front; it stops when Home pauses, so nothing loads behind another app, the screensaver or Home Settings. Connectors run one at a time on a thread of their own. A failure keeps the last good content and waits a minute before trying again.
 - **No change under you.** A refresh only fills the cache. The row on screen keeps what it shows until focus next arrives on its app. Focus that settles for 260 ms on an app with nothing cached loads it at once; coming back from an app shows its backdrop until its fresh content lands, or the content it had if the load fails.
-- **What a connector returns.** Sections of items: each item has a title, an optional subtitle, a shape (`WIDE` 16:9, `POSTER` 2:3 or `SQUARE`), a `ShelfImage`, an optional link, and an optional `backdrop`, a second `ShelfImage` for the full screen behind the card. `ShelfContent.of` treats it all as untrusted. It keeps at most 3 sections of 20 items, drops items without a title or picture, puts titles on one line of up to 60 characters, and drops links to files, content providers, intents and scripts.
+- **What a connector returns.** Sections of items: each item has a title, an optional subtitle, a shape (`WIDE` 16:9, `POSTER` 2:3 or `SQUARE`), a `ShelfImage`, an optional link, an optional `action` (an intent action, for an app such as Settings whose screens have no links), and an optional `backdrop`, a second `ShelfImage` for the full screen behind the card. `ShelfContent.of` treats it all as untrusted. It keeps at most 3 sections of 20 items, drops items without a title or picture, puts titles on one line of up to 60 characters, and drops links to files, content providers, intents and scripts.
 - **Pictures.** A `ShelfImage` only opens a stream; Home decodes it on its own threads, downsampled to the card or the screen and as `RGB_565`, like every other picture. A connector downloads its pictures inside `load` with `ShelfImages.fetch`, so new content is complete before it shows: four at a time for at most 15 seconds, into `getCacheDir()/shelf/`, named by a hash of the URL and reused while they last. At most 300 files and 120 MB stay, and the ones used longest ago go first.
 - **The row.** `ShelfRow` shows each section's cards in one row, with the section's title over its first card, all the same height and as wide as their shape. Cards are `AppCardView`s, so they focus as apps do, and the focused card is named under it. The row fades in with the backdrop, after the same 260 ms settle and over the same 650 ms, and fades out when focus moves to an app without content. Card pictures are decoded once, for the open row's size.
 - **The backdrop.** The focused card's `backdrop` fills the screen and becomes the glass's backdrop, softened so its detail doesn't compete with the cards: it is read at a third of the screen's size, box-blurred there (about 8 px at 1080p), and scaled back up, which also keeps it to about a ninth of the memory. The glass's copies are made from the softened picture, and the app's name stays at the top left, as it does over any app. A card without a backdrop, or whose backdrop can't be read, gets one painted by `AppBackdrop` from its own picture's colors, as an app does; the card's picture is too small to fill the screen.
 - **Opening out.** While focus is in the row, it is open, as tvOS's Top Shelf is: over 420 ms its cards grow from 150 to 200 dp and the room above them moves up to y 98, just under the app's name, in the space above the platter, which stays where it is. A section title rests 26 dp above its first card and rises by the focused card's growth (20 dp when open) while that card is under its text, on the same spring as the card, so a focused card never covers its title; with focus on a later card the title settles back. 46 dp is kept above the cards for the rise. The cards are laid out at each size rather than scaled, so they stay sharp and focus moves as usual, and the focused card keeps its place across the screen. Focus leaving the row closes it again. With Animations off it jumps. Home's picture for the glass is taken again once it settles.
 - **Focus.** Up from an app with content goes into the row and Down comes back to the app. Up from the row goes to the status pill, and Down from the pill goes back into the row. Back in the row returns to the app.
-- **Opening.** OK on a card sends `ACTION_VIEW` with its link to that app's package only, so a connector can never open another app. If no activity in the package declares the link, it goes to the app's launch activity, which may still read it. Without a link, or if the app can't open it, the app opens as usual.
+- **Opening.** OK on a card sends its `action`, if it has one, then `ACTION_VIEW` with its link, to that app's package only, so a connector can never open another app. `ShelfContent.of` keeps only an action shaped like one (`android.settings.WIFI_SETTINGS`). If no activity in the package declares the link, it goes to the app's launch activity, which may still read it. Without a link, or if the app can't open it, the app opens as usual.
 
 ### Stremio
 
@@ -135,9 +137,32 @@ The parsing is in static methods that `StremioConnectorTest` feeds saved answers
 
 `YouTubeParserTest` feeds the parser trimmed real answers in `test/resources/youtube/`.
 
+### Play Store
+
+`connectors/play/PlayStoreConnector` (id `play`) serves the Play Store (`com.android.vending`) and is its default. It reads Google Play's public store pages for TVs, signed out and without a key: `play.google.com/store/apps?device=tv` and `…/games?device=tv`, through `Http.page`, since a page is about 2 MB.
+
+- **Parsing.** `PlayParser` takes the JSON in the page's `AF_initDataCallback` calls and walks it for rows: an array whose 22nd entry is `[apps, [title]]`. An app is read for its package, name, category, rating, icon, feature graphic (at 22) and screenshots. Play lists an image's size height first. The backdrop is the first screenshot between 16:10 and about 16:9 and at least 1280 wide, so phone and tablet screenshots are skipped.
+- **Rows.** The first two app rows and the first game row, without the packages the TV's `LEANBACK_LAUNCHER` query already lists. A row left empty gives way to the next one, and an app shows only once.
+- **Pictures.** A card is the feature graphic at `=w720-rw` (WebP from `play-lh.googleusercontent.com`), or the icon on a square card. The backdrop is the screenshot at `=w1280-rw`, which is plenty, since Home softens it at a third of the screen.
+- **Opening.** OK sends `market://details?id=<package>` to the Play Store.
+- **Loading.** `maxAgeMs` is 6 hours. If one page fails, the other still shows; if both fail, `load` throws and Home keeps what it had.
+
+`PlayParserTest` feeds the parser trimmed real pages in `test/resources/play/`.
+
+### Settings
+
+`connectors/SettingsConnector` (id `settings`) serves TV Settings (`com.android.tv.settings`) and is its default. It has no network at all.
+
+- **The catalog.** Three groups of everyday screens, each opened by a standard `android.settings.*` action, with fallbacks where TVs differ (`APPLICATION_SETTINGS` or `MANAGE_APPLICATIONS_SETTINGS`, say). Developer options, resets and system updates are never in it.
+- **What shows.** `load` keeps the screens whose action resolves in the Settings package (`resolveActivity` with `setPackage`), so each TV shows what its Settings app has. The manifest's `<queries>` names `com.android.tv.settings`, so Android 11 and newer let Home see them.
+- **Pictures.** Each card is drawn on the TV with `ShelfImage.drawn`: a gradient in the screen's color with its Material glyph in white, encoded as PNG when Home decodes it. There is no backdrop, so Home paints one from the card's colors. The key carries a look version, so a change to the drawing replaces the cached pictures.
+- **Opening.** A card has no link but an `action` (`ShelfItem.action`), which `Apps.open` sends to the Settings package only.
+
+`SettingsConnectorTest` checks the catalog and the filtering.
+
 ### Adding a connector
 
-1. Write a class (or a folder of classes) in `connectors/` that implements `ShelfConnector`. If the owner chooses what it shows, add the keys to `Config` and `ShelfOptions`, and override `load(ctx, pkg, options)`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`; for pictures on the network, use `ShelfImages.fetch` inside `load`.
+1. Write a class (or a folder of classes) in `connectors/` that implements `ShelfConnector`. If the owner chooses what it shows, add the keys to `Config` and `ShelfOptions`, and override `load(ctx, pkg, options)`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`; for pictures on the network, use `ShelfImages.fetch` inside `load`, and for pictures drawn on the TV, `ShelfImage.drawn`.
 2. Add it to `Connectors.ALL`. It shows up on each app page in Home Settings for which `serves` is true.
 3. Choose it for an app in Home Settings (the app's page, then **Top Shelf**), or in `config.json`: `"shelf_connectors": {"<package>": "<id>"}`.
 4. If it needs an account, return a `ShelfAccount` from `account()`. Home Settings then gives the app's page an account row, and runs the sign-in by code.
@@ -203,7 +228,7 @@ The network comes in at four places only, all through `Http`:
 - **Connector sign-in.** A connector's sign-in page in Home Settings asks for a code once, then checks every 5 seconds whether you approved it, for at most 10 minutes. The checks stop when you leave the page or the activity pauses.
 - **Software updates.** `UpdateCheck` asks `api.github.com` for this repository's latest release, at most once a day while Home is in front (unless Automatic Updates is off), or when you choose Check Now in About. `Updater` downloads that release's APK and its `.sha256` only when you choose Download and Install.
 
-`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB (4 MB for an API's answer to a POST, such as InnerTube's), an image at 30 MB and an update at 50 MB, accepts only `image/*` for pictures and an APK's types for an update, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
+`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB (4 MB for an API's answer to a POST, such as InnerTube's, and for a store page such as Google Play's), an image at 30 MB and an update at 50 MB, accepts only `image/*` for pictures and an APK's types for an update, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
 
 ## Installing as Home
 

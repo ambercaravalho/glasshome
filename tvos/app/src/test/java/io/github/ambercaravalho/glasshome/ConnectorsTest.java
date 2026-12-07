@@ -8,7 +8,9 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 
+import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.junit.Test;
@@ -123,6 +125,19 @@ public class ConnectorsTest {
             assertSame(youtube, Connectors.forPackage(Config.defaults(), pkg));
         }
         assertTrue(!youtube.serves(StremioConnector.ORIGIN));
+    }
+
+    @Test
+    public void thePlayStoreAndTvSettingsHaveTheirOwnByDefault() {
+        ShelfConnector play = Connectors.forPackage(Config.defaults(), PlayStoreConnector.PACKAGE);
+        assertNotNull(play);
+        assertEquals(PlayStoreConnector.ID, play.id());
+        assertNull(play.account());
+        ShelfConnector settings = Connectors.forPackage(Config.defaults(), SettingsConnector.PACKAGE);
+        assertNotNull(settings);
+        assertEquals(SettingsConnector.ID, settings.id());
+        assertTrue(!play.serves(SettingsConnector.PACKAGE));
+        assertTrue(!settings.serves(PlayStoreConnector.PACKAGE));
     }
 
     @Test

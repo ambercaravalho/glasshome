@@ -168,6 +168,7 @@
     <string name="lic_glasshome">MIT License. Copyright © 2026 Gathin and AmberIsCoding. Free to use, copy, change and share, with no warranty.</string>
     <string name="lic_inter">SIL Open Font License 1.1. Copyright © 2016 The Inter Project Authors. The font travels with its licence and is never sold on its own.</string>
     <string name="lic_androidx">Apache License 2.0. Copyright The Android Open Source Project. Used as it is, with no warranty.</string>
+    <string name="lic_material">Apache License 2.0. Copyright Google LLC. The Material icons on the Settings Top Shelf, used as they are, with no warranty.</string>
     <string name="lic_mit">MIT</string>
     <string name="lic_ofl">SIL OFL 1.1</string>
     <string name="lic_apache">Apache 2.0</string>
@@ -177,6 +178,26 @@
     <string name="hs_off">Off</string>
     <string name="hs_never">Never</string>
     <string name="hs_percent">%1$d%%</string>
+
+    <string name="ts_section_connections">Network &amp; Accessories</string>
+    <string name="ts_section_display">Display &amp; Sound</string>
+    <string name="ts_section_system">System</string>
+    <string name="ts_network">Network &amp; Internet</string>
+    <string name="ts_bluetooth">Remotes &amp; Accessories</string>
+    <string name="ts_accounts">Accounts</string>
+    <string name="ts_display">Display</string>
+    <string name="ts_sound">Sound</string>
+    <string name="ts_screensaver">Screen Saver</string>
+    <string name="ts_captions">Captions</string>
+    <string name="ts_apps">Apps</string>
+    <string name="ts_storage">Storage</string>
+    <string name="ts_date">Date &amp; Time</string>
+    <string name="ts_language">Language</string>
+    <string name="ts_keyboard">Keyboard</string>
+    <string name="ts_accessibility">Accessibility</string>
+    <string name="ts_location">Location</string>
+    <string name="ts_privacy">Privacy</string>
+    <string name="ts_about">About</string>
 
     <string name="ss_loading">Loading photos from %1$s\u2026</string>
     <string name="ss_failed">Couldn\'t load photos from %1$s. Check that the TV is online.</string>
