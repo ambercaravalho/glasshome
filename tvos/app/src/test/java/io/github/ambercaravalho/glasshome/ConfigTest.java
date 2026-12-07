@@ -6,7 +6,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -162,7 +162,9 @@ public class ConfigTest {
 
     @Test
     public void readsShelfConnectors() {
-        Map<String, String> origin = Collections.singletonMap(StremioConnector.ORIGIN, StremioConnector.ID);
+        Map<String, String> origin = new HashMap<>();
+        origin.put(StremioConnector.ORIGIN, StremioConnector.ID);
+        origin.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         assertEquals(origin, Config.defaults().shelfConnectors);
         assertEquals(origin, Config.parse("{}", Config.defaults()).shelfConnectors);
         Config c = Config.parse("{\"shelf_connectors\":{\"a\":\"stremio\",\"b\":\" \",\"c\":\" videos \"}}",
@@ -196,11 +198,13 @@ public class ConfigTest {
     @Test
     public void choosingAShelfStartsFromTheDefault() {
         String picture = Config.withShelfConnector("{}", StremioConnector.ORIGIN, null);
-        assertTrue(Config.parse(picture, Config.defaults()).shelfConnectors.isEmpty());
+        Map<String, String> left = Config.parse(picture, Config.defaults()).shelfConnectors;
+        assertFalse(left.containsKey(StremioConnector.ORIGIN));
+        assertEquals(StremioConnector.ID, left.get(StremioConnector.OFFICIAL));
 
-        Config both = Config.parse(Config.withShelfConnector("{}", StremioConnector.OFFICIAL, StremioConnector.ID),
+        Config official = Config.parse(Config.withShelfConnector("{}", StremioConnector.OFFICIAL, null),
                 Config.defaults());
-        assertEquals(StremioConnector.ID, both.shelfConnectors.get(StremioConnector.ORIGIN));
-        assertEquals(StremioConnector.ID, both.shelfConnectors.get(StremioConnector.OFFICIAL));
+        assertEquals(StremioConnector.ID, official.shelfConnectors.get(StremioConnector.ORIGIN));
+        assertFalse(official.shelfConnectors.containsKey(StremioConnector.OFFICIAL));
     }
 }

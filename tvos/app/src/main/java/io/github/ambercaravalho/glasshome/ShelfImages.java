@@ -29,7 +29,7 @@ import java.util.concurrent.TimeoutException;
  */
 public final class ShelfImages {
     static final int MAX_FILES = 300, PARALLEL = 4;
-    static final long MAX_BYTES = 60L << 20, WAIT_MS = 15_000, PART_AGE_MS = 60 * 60_000L;
+    static final long MAX_BYTES = 120L << 20, WAIT_MS = 15_000, PART_AGE_MS = 60 * 60_000L;
     private static final String DIR = "shelf", PART = ".part";
 
     private ShelfImages() {

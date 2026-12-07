@@ -135,7 +135,10 @@ public final class StremioConnector implements ShelfConnector, ShelfAccount {
         return ShelfContent.of(sections);
     }
 
-    /** The cards for {@code titles}, each with the first of its pictures that downloads; wide ones for watching. */
+    /**
+     * The cards for {@code titles}, each with the first of its pictures that downloads, wide ones for watching, and
+     * the title's full-screen background behind it when it has one.
+     */
     private static List<ShelfItem> cards(Context ctx, Http http, String pkg, List<Title> titles, boolean watching) {
         List<List<String>> choices = new ArrayList<>();
         for (Title t : titles) choices.add(watching ? Arrays.asList(still(t), background(t.id), poster(t))
@@ -149,22 +152,30 @@ public final class StremioConnector implements ShelfConnector, ShelfAccount {
             if (next.isEmpty()) break;
             got.putAll(ShelfImages.fetch(ctx, http, next));
         }
-        List<ShelfItem> out = new ArrayList<>();
+        String[] pictures = new String[titles.size()];
+        List<String> backgrounds = new ArrayList<>();
         for (int i = 0; i < titles.size(); i++) {
-            Title t = titles.get(i);
-            String url = null;
             for (String u : choices.get(i)) {
                 if (u != null && got.containsKey(u)) {
-                    url = u;
+                    pictures[i] = u;
                     break;
                 }
             }
+            String b = background(titles.get(i).id);
+            if (pictures[i] != null && b != null && !got.containsKey(b)) backgrounds.add(b);
+        }
+        if (!backgrounds.isEmpty()) got.putAll(ShelfImages.fetch(ctx, http, backgrounds));
+        List<ShelfItem> out = new ArrayList<>();
+        for (int i = 0; i < titles.size(); i++) {
+            Title t = titles.get(i);
+            String url = pictures[i];
             if (url == null) continue;
             boolean wide = watching && !url.equals(poster(t));
             String link = watching ? continueLink(pkg, t) : detailLink(t);
+            String b = background(t.id);
             out.add(new ShelfItem((watching ? "cw:" : "t:") + t.type + ":" + t.id, t.name,
                     watching ? subtitle(t) : null, wide ? ShelfItem.Shape.WIDE : ShelfItem.Shape.POSTER,
-                    got.get(url), link));
+                    got.get(url), link, b == null ? null : got.get(b)));
         }
         return out;
     }

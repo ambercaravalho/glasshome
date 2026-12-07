@@ -109,5 +109,18 @@ public class ShelfContentTest {
         assertNull(i.subtitle);
         assertEquals(ShelfItem.Shape.WIDE, i.shape);
         assertNull(i.link);
+        assertNull(i.backdrop);
+    }
+
+    @Test
+    public void keepsTheBackdropWhenItHasAKey() {
+        ShelfImage backdrop = image("wide");
+        ShelfItem with = new ShelfItem("a", "A", null, ShelfItem.Shape.POSTER, image("poster"), null, backdrop);
+        ShelfItem keyless = new ShelfItem("b", "B", null, ShelfItem.Shape.POSTER, image("poster2"), null, image(null));
+        List<ShelfItem> kept = ShelfContent.of(Collections.singletonList(
+                new ShelfSection("s", Arrays.asList(with, keyless)))).sections.get(0).items;
+        assertSame(backdrop, kept.get(0).backdrop);
+        assertNull(kept.get(1).backdrop);
+        assertEquals("poster2", kept.get(1).image.key());
     }
 }

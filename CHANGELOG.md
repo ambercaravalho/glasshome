@@ -2,6 +2,23 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.4.2
+
+A Top Shelf that opens out like tvOS's, sharp backgrounds behind its cards, and release notes you can read.
+
+### Changed
+
+- **The Top Shelf opens out.** Up from an app into its Top Shelf, the cards grow to fill most of the screen and the app row slides down until only its top peeks at the bottom, as on tvOS. Down or Back closes it again. See [Top Shelf content](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#home).
+- **Stremio's Top Shelf is on for the official Stremio app too.** `shelf_connectors` now defaults to both `app.stremioorigin.tv` and `com.stremio.one`; a `config.json` that already lists the key keeps its own choices. See [Stremio Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#stremio-top-shelf).
+- **Release Notes open in a panel.** Software Update has a **Release Notes** row that shows the latest release's notes formatted, with headings, bullets and bold text. Up and Down scroll them, and OK or Back closes them.
+- **The GitHub QR code shows on focus.** In About, focusing **glasshome on GitHub** shows the project page's QR code on the left; there is nothing to open.
+
+### Fixed
+
+- **Soft backgrounds behind Top Shelf cards.** A focused card now fills the screen with the title's full-size background. A title without one gets a backdrop in its poster's colors, like an app's, instead of the poster stretched to the screen.
+- **The Top Shelf row appeared at once.** It now fades in with the background, and fades out when you move to an app without one.
+- **Check Now showed nothing.** After a check, Software Update says whether a newer glasshome is available or you have the latest version.
+
 ## v1.4.1
 
 glasshome keeps itself up to date: an About page in Home Settings, with Software Update.

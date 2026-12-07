@@ -11,6 +11,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -19,7 +20,14 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.format.DateUtils;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.BulletSpan;
+import android.text.style.MetricAffectingSpan;
+import android.text.style.TypefaceSpan;
 import android.util.AtomicFile;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -78,6 +86,10 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     private EditText field;
     private int pictureGeneration;
     private File shownPicture;
+    /** The release notes over the page, and the row focus goes back to when they close. */
+    private FocusTrap notes;
+    private boolean notesOpen;
+    private int notesRow;
 
     /**
      * Sign-in's and Software Update's requests, apart from the settings writer so a slow network never holds up a
@@ -215,6 +227,13 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         sl.leftMargin = m.screenW / 2;
         sl.topMargin = m.px(102);
         root.addView(scroll, sl);
+
+        notes = new FocusTrap(ctx);
+        notes.setBackgroundColor(HomeStyle.OVERLAY_SCRIM);
+        notes.setVisibility(View.GONE);
+        notes.setOnBack(this::closeReleaseNotes);
+        root.addView(notes, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
         return root;
     }
 
@@ -237,7 +256,6 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         boolean samePage = page != null && page.id.equals(p.id);
         page = p;
         title.setText(p.title);
-        if (!samePage || !Objects.equals(shownPicture, p.picture)) showPicture(p);
         about.setText(p.description);
 
         list.removeAllViews();
@@ -252,14 +270,21 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
 
         syncSignIn();
         int n = list.getChildCount();
-        if (n == 0) return;
+        if (n == 0) {
+            showPictureFor(null, !samePage);
+            return;
+        }
         if (focus < 0) {
             focus = 0;
             for (int i = 0; i < p.items.size(); i++) {
                 if (p.items.get(i).checked) focus = first + i;
             }
         }
-        View target = list.getChildAt(Math.max(0, Math.min(n - 1, focus)));
+        int at = Math.max(0, Math.min(n - 1, focus));
+        showPictureFor(at >= first ? p.items.get(at - first) : null, !samePage);
+        View target = list.getChildAt(at);
+        // The release notes keep focus while they are open; it goes back to the row when they close.
+        if (notesOpen) return;
         target.requestFocus();
         if (!samePage) scroll.scrollTo(0, 0);
         if (field != null && target == field) showKeyboard(field);
@@ -276,13 +301,25 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         }
     }
 
-    private void showPicture(SettingsPage p) {
+    /**
+     * The picture on the left for {@code item} focused: its own when it has one, such as a QR code, else the page's.
+     * Unless {@code force}, only when that is a different picture from the one showing.
+     */
+    private void showPictureFor(SettingsItem item, boolean force) {
+        File own = item != null ? item.picture : null;
+        File want = own != null ? own : page.picture;
+        if (!force && Objects.equals(shownPicture, want)) return;
+        if (own != null) showPicture(own, 0, null);
+        else showPicture(page.picture, page.icon, page.appIcon);
+    }
+
+    /** A picture file on a white card, else the drawable {@code icon}, else {@code appIcon}'s banner or icon. */
+    private void showPicture(File file, int icon, String appIcon) {
         int generation = ++pictureGeneration;
-        shownPicture = p.picture;
+        shownPicture = file;
         picture.setBackground(null);
         picture.setPadding(0, 0, 0, 0);
-        if (p.picture != null) {
-            File file = p.picture;
+        if (file != null) {
             HomeSettings.IO.execute(() -> {
                 Bitmap b = BitmapFactory.decodeFile(file.getPath());
                 main.post(() -> {
@@ -299,15 +336,15 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
                 });
             });
         }
-        if (p.icon != 0) {
-            picture.setImageResource(p.icon);
+        if (icon != 0) {
+            picture.setImageResource(icon);
             picture.setImageTintList(ColorStateList.valueOf(HomeStyle.TEXT));
             return;
         }
         picture.setImageDrawable(null);
         picture.setImageTintList(null);
-        if (p.appIcon == null) return;
-        String pkg = p.appIcon;
+        if (appIcon == null) return;
+        String pkg = appIcon;
         HomeSettings.IO.execute(() -> {
             Drawable d = appPicture(pkg);
             main.post(() -> {
@@ -366,7 +403,9 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         lp.bottomMargin = m.px(4);
         row.setLayoutParams(lp);
         row.setOnFocusChangeListener((v, has) -> {
-            if (has) about.setText(item.description != null ? item.description : page.description);
+            if (!has) return;
+            about.setText(item.description != null ? item.description : page.description);
+            showPictureFor(item, false);
         });
         row.setOnClickListener(v -> {
             switch (item.kind) {
@@ -516,8 +555,9 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
                 ok = false;
             }
             HomeSettings.UpdateState done = updateState(HomeSettings.UpdateState.NONE);
-            HomeSettings.UpdateState shown = ok ? done
-                    : done.with(HomeSettings.UpdateState.Status.FAILED, 0, R.string.su_check_failed);
+            HomeSettings.UpdateState shown = !ok
+                    ? done.with(HomeSettings.UpdateState.Status.FAILED, 0, R.string.su_check_failed)
+                    : done.available() ? done : done.with(HomeSettings.UpdateState.Status.CHECKED, 0, 0);
             main.post(() -> showUpdate(shown));
         });
     }
@@ -561,6 +601,139 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             startActivity(i);
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, R.string.su_allow_adb, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /**
+     * The latest release's notes in a glass panel over the page, formatted: headings, bullets, bold and code. Up and
+     * Down scroll them; OK or Back closes them.
+     */
+    @Override
+    public void showReleaseNotes() {
+        Updates.Release r = state != null ? state.update.latest : null;
+        if (r == null || notesOpen) return;
+        List<ReleaseNotes.Block> blocks = ReleaseNotes.parse(r.notes);
+        if (blocks.isEmpty()) return;
+        notesRow = focusedIndex();
+        notesOpen = true;
+        notes.animate().cancel();
+        notes.removeAllViews();
+
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int pad = m.px(28), width = m.px(600);
+        panel.setPadding(pad, m.px(24), pad, m.px(24));
+        LiquidGlassDrawable glass = new LiquidGlassDrawable(panel, m.px(28));
+        glass.painter.setLarge(true);
+        panel.setBackground(glass);
+        panel.setElevation(m.px(12));
+
+        TextView heading = HomeText.line(this, HomeText.Role.PAGE_TITLE, m);
+        heading.setText(getString(R.string.su_notes_title, r.version));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        hl.bottomMargin = m.px(16);
+        panel.addView(heading, hl);
+
+        TextView body = HomeText.make(this, HomeText.Role.ROW, m);
+        body.setTypeface(HomeText.font(this, R.font.inter_regular));
+        body.setLineSpacing(0, 1.25f);
+        body.setText(formatNotes(blocks));
+        ScrollView text = new ScrollView(this);
+        text.setVerticalScrollBarEnabled(false);
+        text.setFocusable(true);
+        text.addView(body, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.measure(View.MeasureSpec.makeMeasureSpec(width - 2 * pad, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int most = m.screenH - m.px(200);
+        panel.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.min(body.getMeasuredHeight(), most)));
+        int step = m.px(60);
+        text.setOnKeyListener((v, code, e) -> {
+            boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+            switch (code) {
+                case KeyEvent.KEYCODE_DPAD_UP:
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    if (down) text.smoothScrollBy(0, code == KeyEvent.KEYCODE_DPAD_UP ? -step : step);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                    if (!down) closeReleaseNotes();
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    return true;
+                default:
+                    return false;
+            }
+        });
+
+        notes.addView(panel, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        notes.setAlpha(0f);
+        notes.setVisibility(View.VISIBLE);
+        Motion.fade(notes, 1f, 200);
+        panel.post(glass::adaptShadow);
+        text.requestFocus();
+    }
+
+    private void closeReleaseNotes() {
+        if (!notesOpen) return;
+        notesOpen = false;
+        View row = list.getChildAt(Math.max(0, Math.min(list.getChildCount() - 1, notesRow)));
+        if (row != null) row.requestFocus();
+        Motion.fade(notes, 0f, 160, () -> {
+            if (notesOpen) return;
+            notes.removeAllViews();
+            notes.setVisibility(View.GONE);
+        });
+    }
+
+    /** The notes as styled text: a heading bold and larger, a bullet with its dot, bold and code runs. */
+    private CharSequence formatNotes(List<ReleaseNotes.Block> blocks) {
+        SpannableStringBuilder b = new SpannableStringBuilder();
+        Typeface semibold = HomeText.font(this, R.font.inter_semibold);
+        int headingPx = Math.round(HomeText.size(HomeText.Role.ROW, m) * 1.2f);
+        ReleaseNotes.Kind last = null;
+        for (ReleaseNotes.Block block : blocks) {
+            if (last != null) {
+                b.append(last == ReleaseNotes.Kind.BULLET && block.kind == ReleaseNotes.Kind.BULLET ? "\n" : "\n\n");
+            }
+            int start = b.length();
+            for (ReleaseNotes.Run run : block.runs) {
+                int s = b.length();
+                b.append(run.text);
+                if (run.code) b.setSpan(new TypefaceSpan("monospace"), s, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                else if (run.bold) b.setSpan(new FontSpan(semibold), s, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            int end = b.length();
+            if (block.kind == ReleaseNotes.Kind.HEADING) {
+                b.setSpan(new FontSpan(semibold), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                b.setSpan(new AbsoluteSizeSpan(headingPx), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            } else if (block.kind == ReleaseNotes.Kind.BULLET) {
+                b.setSpan(new BulletSpan(m.px(10), HomeStyle.TEXT), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            last = block.kind;
+        }
+        return b;
+    }
+
+    /** One of the app's fonts for a stretch of text; {@code TypefaceSpan} takes a Typeface only from SDK 28. */
+    private static final class FontSpan extends MetricAffectingSpan {
+        private final Typeface font;
+
+        FontSpan(Typeface font) {
+            this.font = font;
+        }
+
+        @Override
+        public void updateDrawState(TextPaint p) {
+            p.setTypeface(font);
+        }
+
+        @Override
+        public void updateMeasureState(TextPaint p) {
+            p.setTypeface(font);
         }
     }
 

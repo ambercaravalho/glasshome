@@ -13,7 +13,6 @@ import org.junit.Test;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 public class UpdatesTest {
     private static final String HASH = "92c9433d9c7ccb82a2aaa3833279443a316ed4dcc27d56e22ec8cd418cd2bd9e";
@@ -121,28 +120,5 @@ public class UpdatesTest {
         assertEquals(t + hour, Updates.nextDue(t + 5, t - day, t));
         // A clock set back past the last check asks at once rather than waiting for the old time to come round.
         assertTrue(Updates.due(t - day, t, 0));
-    }
-
-    @Test
-    public void notesArePlainLinesUpToTheInstallSection() throws Exception {
-        List<String> notes = Updates.notes(Updates.parse(latest()).notes);
-        assertEquals("Stremio on the Top Shelf: Continue Watching and your Library, kept fresh while Home is on "
-                + "screen.", notes.get(0));
-        assertEquals("Added", notes.get(1));
-        assertTrue(notes.get(2).startsWith("\u2022 A Stremio Top Shelf. Stremio Origin's Top Shelf"));
-        assertTrue(notes.get(2).endsWith("See Stremio Top Shelf."));
-        assertTrue(notes.contains("Removed"));
-        for (String line : notes) {
-            assertFalse(line, line.contains("Install") || line.contains("SHA-256") || line.contains("**")
-                    || line.contains("`") || line.contains("](") || line.contains("Full Changelog"));
-        }
-    }
-
-    @Test
-    public void notesAreCapped() {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < 100; i++) b.append("- line ").append(i).append('\n');
-        assertEquals(Updates.MAX_NOTES, Updates.notes(b.toString()).size());
-        assertTrue(Updates.notes(null).isEmpty());
     }
 }

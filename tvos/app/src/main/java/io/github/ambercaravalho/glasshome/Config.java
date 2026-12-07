@@ -108,8 +108,16 @@ final class Config {
                         "com.spotify.tv.android", "com.vt.tv.tvcenter")),
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
                 new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true,
-                new HashMap<>(Collections.singletonMap(StremioConnector.ORIGIN, StremioConnector.ID)), DEFAULT_SOURCE,
-                new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null, true);
+                defaultConnectors(), DEFAULT_SOURCE, new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null,
+                true);
+    }
+
+    /** Both Stremio apps show the Stremio Top Shelf until the owner chooses otherwise. */
+    private static Map<String, String> defaultConnectors() {
+        Map<String, String> m = new HashMap<>();
+        m.put(StremioConnector.ORIGIN, StremioConnector.ID);
+        m.put(StremioConnector.OFFICIAL, StremioConnector.ID);
+        return m;
     }
 
     static File dir(Context ctx) {

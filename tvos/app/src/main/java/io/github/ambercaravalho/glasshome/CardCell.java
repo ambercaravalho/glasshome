@@ -17,10 +17,14 @@ class CardCell extends RecyclerView.ViewHolder {
     final FrameLayout frame;
     final AppCardView card;
     final TextView name;
+    private final HomeMetrics m;
+    private final int cardTop;
 
     /** A card {@code cardW} x {@code cardH} at {@code cardTop}, named in a {@code nameW} wide line under it. */
     CardCell(Context ctx, HomeMetrics m, int cardTop, int cardW, int cardH, int nameW) {
         super(new FrameLayout(ctx));
+        this.m = m;
+        this.cardTop = cardTop;
         frame = (FrameLayout) itemView;
         frame.setClipChildren(false);
         frame.setFocusable(true);
@@ -47,6 +51,18 @@ class CardCell extends RecyclerView.ViewHolder {
             updateName(true);
             onFocusChanged(has);
         });
+    }
+
+    /** Makes the card {@code cardW} x {@code cardH}, with its name moved to stay under it. */
+    void resize(int cardW, int cardH) {
+        ViewGroup.LayoutParams cl = card.getLayoutParams();
+        if (cl.width == cardW && cl.height == cardH) return;
+        cl.width = cardW;
+        cl.height = cardH;
+        card.setLayoutParams(cl);
+        FrameLayout.LayoutParams nl = (FrameLayout.LayoutParams) name.getLayoutParams();
+        nl.topMargin = cardTop + m.labelTop(cardH);
+        name.setLayoutParams(nl);
     }
 
     /** Whether the name shows now; by default whenever the card is focused. */

@@ -20,13 +20,13 @@ import java.util.concurrent.Executors;
 
 /**
  * The full-screen picture behind Home. A focused app shows a backdrop painted from the colors of its own card art,
- * titled with its name; an app whose connector has content shows the focused card's picture instead, untitled, as
+ * titled with its name; an app whose connector has content shows the focused card's backdrop instead, untitled, as
  * tvOS does under a sectioned shelf. Pictures cross-fade, and each one's blurred copy becomes the backdrop of the
  * Liquid Glass in front of it.
  */
 final class TopShelf {
-    private static final long SETTLE_MS = 260;
-    private static final long FADE_MS = 650;
+    /** How long focus rests on something before its picture loads, and how long the picture takes to fade in. */
+    static final long SETTLE_MS = 260, FADE_MS = 650;
     /** The art is read at this size for its colors: enough to find a logo, cheap enough for the main thread. */
     private static final int SAMPLE_W = 48, SAMPLE_H = 27;
 
@@ -94,11 +94,44 @@ final class TopShelf {
         else requestColors(colors(app), app.label);
     }
 
-    /** A Top Shelf card is focused, or its row has come in: its picture, with no title over the cards. */
+    /**
+     * A Top Shelf card is focused, or its row has come in: its backdrop, with no title over the cards. Without one,
+     * or when it can't be read, a backdrop painted from the colors of the card's picture, as an app gets; the card's
+     * picture itself is too small to fill the screen.
+     */
     void showItem(ShelfItem item) {
         ShelfImage image = item == null ? null : item.image;
-        if (image == null) request(null, null, null);
-        else request(image.key(), () -> decode(ctx, image, screenW, screenH), null);
+        ShelfImage backdrop = item == null ? null : item.backdrop;
+        if (image == null) {
+            request(null, null, null);
+        } else if (backdrop != null) {
+            request(backdrop.key(), () -> {
+                Picture p = decode(ctx, backdrop, screenW, screenH);
+                return p != null ? p : backdrop(colorsOf(image));
+            }, null);
+        } else {
+            request("item-colors:" + image.key(), () -> backdrop(colorsOf(image)), null);
+        }
+    }
+
+    /** The colors of a card's picture, read small. Decoder thread. */
+    private AppColors colorsOf(ShelfImage image) {
+        Bitmap b = Bitmaps.decodeSampled(() -> image.open(ctx), SAMPLE_W, SAMPLE_W);
+        if (b == null) return AppColors.NEUTRAL;
+        Bitmap s = null;
+        try {
+            float scale = Math.min(1f, SAMPLE_W / (float) Math.max(b.getWidth(), b.getHeight()));
+            int w = Math.max(1, Math.round(b.getWidth() * scale)), h = Math.max(1, Math.round(b.getHeight() * scale));
+            s = Bitmap.createScaledBitmap(b, w, h, true);
+            int[] px = new int[w * h];
+            s.getPixels(px, 0, w, 0, 0, w, h);
+            return AppColors.from(px);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            return AppColors.NEUTRAL;
+        } finally {
+            if (s != null && s != b) s.recycle();
+            b.recycle();
+        }
     }
 
     private void requestColors(AppColors c, CharSequence name) {

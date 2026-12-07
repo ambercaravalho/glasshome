@@ -2,6 +2,7 @@ package io.github.ambercaravalho.glasshome;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -103,6 +104,11 @@ public class HomeSettingsTest {
         @Override
         public void allowInstalls() {
             calls.add("allow");
+        }
+
+        @Override
+        public void showReleaseNotes() {
+            calls.add("notes");
         }
 
         @Override
@@ -464,12 +470,16 @@ public class HomeSettingsTest {
         assertEquals(R.string.hs_version_value + "[1.4.1, 8]", page.items.get(0).value);
         assertEquals(HomeSettings.UPDATE, page.items.get(1).target);
         assertNull(page.items.get(1).value);
-        assertEquals(HomeSettings.GITHUB, page.items.get(2).target);
-        assertEquals(HomeSettings.LICENCES, page.items.get(3).target);
-
-        SettingsPage github = s.page(HomeSettings.GITHUB);
+        assertNull(page.items.get(1).picture);
+        SettingsItem github = page.items.get(2);
+        assertEquals(R.string.su_github + "[]", github.title);
+        assertEquals(SettingsItem.Kind.INFO, github.kind);
+        assertNull(github.target);
+        assertNull(github.action);
         assertEquals(QR, github.picture);
         assertEquals(R.string.su_github_page + "[github.com/ambercaravalho/glasshome]", github.description);
+        assertNull(s.page("github"));
+        assertEquals(HomeSettings.LICENCES, page.items.get(3).target);
 
         SettingsPage licences = s.page(HomeSettings.LICENCES);
         assertEquals(4, licences.items.size());
@@ -504,6 +514,7 @@ public class HomeSettingsTest {
             SettingsPage page = updates("{}", update(release(version, ""), true, true,
                     HomeSettings.UpdateState.Status.IDLE), new Recorder()).page(HomeSettings.UPDATE);
             assertEquals(R.string.su_check_now + "[]", page.items.get(0).title);
+            assertNull(page.items.get(0).description);
             assertEquals(R.string.su_up_to_date_checked + "[1.4.1, Dec 7]", page.description);
         }
         SettingsPage never = updates("{}", update(null, true, true, HomeSettings.UpdateState.Status.IDLE),
@@ -541,17 +552,44 @@ public class HomeSettingsTest {
     }
 
     @Test
-    public void releaseNotesFollowTheSwitch() {
+    public void checkNowSaysWhenThereIsNothingNewer() {
+        Recorder host = new Recorder();
+        SettingsPage page = updates("{}", update(release("1.4.1", ""), true, true,
+                HomeSettings.UpdateState.Status.CHECKED), host).page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_up_to_date_now + "[1.4.1]", page.description);
+        for (SettingsItem i : page.items) assertNull(i.title, i.description);
+        titled(page, R.string.su_check_now + "[]").action.run();
+        assertEquals(Arrays.asList("check"), host.calls);
+        HomeSettings.UpdateState checked = update(release("1.4.1", ""), true, true,
+                HomeSettings.UpdateState.Status.CHECKED);
+        assertFalse(checked.busy());
+
+        SettingsPage newer = updates("{}", update(release("1.4.2", ""), true, true,
+                HomeSettings.UpdateState.Status.CHECKED), host).page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_available + "[1.4.2, 1.4.1]", newer.description);
+    }
+
+    @Test
+    public void releaseNotesOpenFromTheirRow() {
+        Recorder host = new Recorder();
         SettingsPage page = updates("{\"check_updates\":false}", update(release("1.4.2",
                 "Faster.\n\n### Added\n\n- **About.** A page.\n\n### Install\n\n- Use the script."), true, true,
-                HomeSettings.UpdateState.Status.IDLE), new Recorder()).page(HomeSettings.UPDATE);
+                HomeSettings.UpdateState.Status.IDLE), host).page(HomeSettings.UPDATE);
         assertEquals(R.string.hs_off + "[]", item(page, Config.CHECK_UPDATES).value);
-        int n = page.items.size();
-        assertEquals(R.string.su_whats_new + "[1.4.2]", page.items.get(n - 4).title);
-        assertEquals("Faster.", page.items.get(n - 3).title);
-        assertEquals("Added", page.items.get(n - 2).title);
-        assertEquals("\u2022 About. A page.", page.items.get(n - 1).title);
-        assertEquals(SettingsItem.Kind.INFO, page.items.get(n - 1).kind);
+        SettingsItem notes = page.items.get(page.items.size() - 1);
+        assertEquals(R.string.su_release_notes + "[]", notes.title);
+        assertEquals("1.4.2", notes.value);
+        assertEquals(SettingsItem.Kind.ACTION, notes.kind);
+        notes.action.run();
+        assertEquals(Arrays.asList("notes"), host.calls);
+        for (SettingsItem i : page.items) assertFalse(i.title, i.title.contains("About."));
+
+        SettingsPage none = updates("{}", update(release("1.4.2", "### Install\n\n- Use the script."), true, true,
+                HomeSettings.UpdateState.Status.IDLE), host).page(HomeSettings.UPDATE);
+        assertNull(titled(none, R.string.su_release_notes + "[]"));
+        SettingsPage never = updates("{}", update(null, true, true, HomeSettings.UpdateState.Status.IDLE), host)
+                .page(HomeSettings.UPDATE);
+        assertNull(titled(never, R.string.su_release_notes + "[]"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
@@ -29,6 +30,11 @@ import java.util.concurrent.Executors;
  * under it. Up, Down and Back leave the row through {@link Host}.
  */
 final class ShelfRow {
+    /** How long the row takes to open or close, and the grid to slide with it. */
+    static final long OPEN_MS = 420;
+    /** How long the cards take to fade out once focus moves to an app without them. */
+    private static final long CLEAR_MS = 300;
+
     interface Host {
         void itemFocused(ShelfItem item);
 
@@ -53,11 +59,17 @@ final class ShelfRow {
     private ShelfContent content;
     private int current;
     private boolean released;
+    private final LinearLayoutManager layout;
+    /** How tall the cards are now: {@link HomeMetrics#shelfCardH}, {@link HomeMetrics#shelfCardHOpen}, or between. */
+    private int cardH;
+    private boolean open;
+    private ValueAnimator sizing;
 
     ShelfRow(RecyclerView view, HomeMetrics m, Host host) {
         this.view = view;
         this.m = m;
         this.host = host;
+        this.cardH = m.shelfCardH;
         int budget = Performance.cacheBytes(Performance.device(view.getContext()).memoryClassMb, 16);
         this.pictures = new LruCache<String, Bitmap>(budget) {
             @Override
@@ -65,7 +77,8 @@ final class ShelfRow {
                 return b.getAllocationByteCount();
             }
         };
-        view.setLayoutManager(new LinearLayoutManager(view.getContext(), RecyclerView.HORIZONTAL, false));
+        layout = new LinearLayoutManager(view.getContext(), RecyclerView.HORIZONTAL, false);
+        view.setLayoutManager(layout);
         view.setItemAnimator(null);
         view.setHasFixedSize(true);
         view.setPadding(m.sideMargin + m.platterPad - m.shelfGap / 2, 0, m.sideMargin + m.platterPad, 0);
@@ -91,10 +104,15 @@ final class ShelfRow {
         return view.hasFocus();
     }
 
-    /** {@code pkg}'s content, from its first card; the same content again keeps the card focused last. */
+    /**
+     * {@code pkg}'s content, from its first card; the same content again keeps the card focused last. A row that
+     * wasn't showing {@code pkg} fades in with the backdrop behind it, after {@link TopShelf#SETTLE_MS} over
+     * {@link TopShelf#FADE_MS}.
+     */
     void show(String pkg, ShelfContent content) {
         if (pkg.equals(this.pkg) && content == this.content) return;
         boolean focused = view.hasFocus();
+        boolean fresh = !pkg.equals(this.pkg) || view.getVisibility() != View.VISIBLE;
         int before = items.size();
         this.pkg = pkg;
         this.content = content;
@@ -108,16 +126,42 @@ final class ShelfRow {
         replaced(before);
         view.scrollToPosition(0);
         view.setVisibility(View.VISIBLE);
+        if (fresh && !focused) {
+            view.animate().cancel();
+            view.setAlpha(0f);
+            if (Motion.on()) {
+                view.animate().alpha(1f).setStartDelay(TopShelf.SETTLE_MS).setDuration(TopShelf.FADE_MS)
+                        .withLayer().start();
+            } else {
+                view.setAlpha(1f);
+            }
+        }
         if (focused) view.post(this::focus);
     }
 
+    /** Empties the row: at once while it has focus, else its cards fade out first. */
     void clear() {
-        int before = items.size();
+        if (open) {
+            open = false;
+            if (sizing != null) sizing.cancel();
+            size(m.shelfCardH, 0f, -1f);
+        }
         pkg = null;
         content = null;
+        current = 0;
+        if (view.hasFocus() || view.getVisibility() != View.VISIBLE) {
+            empty();
+            return;
+        }
+        Motion.fadeLayer(view, 0f, CLEAR_MS, () -> {
+            if (pkg == null) empty();
+        });
+    }
+
+    private void empty() {
+        int before = items.size();
         items = Collections.emptyList();
         labels = Collections.emptyList();
-        current = 0;
         replaced(before);
         view.setVisibility(View.GONE);
     }
@@ -146,24 +190,73 @@ final class ShelfRow {
     /** Shown while the grid is on its top row, like the Top Shelf title; gone under the lower rows. */
     void setAlphaFor(int gridRow) {
         view.animate().cancel();
+        if (pkg == null) empty();
         view.setAlpha(gridRow == 0 ? 1f : 0f);
     }
 
     void animateAlphaFor(int gridRow, long durationMs) {
+        if (pkg == null) {
+            view.animate().cancel();
+            empty();
+        }
         Motion.fadeLayer(view, gridRow == 0 ? 1f : 0f, durationMs, null);
+    }
+
+    /**
+     * Opens the row, tvOS's Top Shelf once focus moves up into it: the cards grow to
+     * {@link HomeMetrics#shelfCardHOpen} and the row moves up to {@link HomeMetrics#shelfLabelTopOpen}, over
+     * {@link #OPEN_MS}, the focused card staying where it is across the screen. Closed, it goes back.
+     */
+    void setOpen(boolean open) {
+        if (open == this.open) return;
+        this.open = open;
+        if (sizing != null) sizing.cancel();
+        int fromH = cardH, toH = open ? m.shelfCardHOpen : m.shelfCardH;
+        float fromY = view.getTranslationY(), toY = open ? m.shelfLabelTopOpen - m.shelfLabelTop : 0f;
+        RecyclerView.ViewHolder h = showing() ? view.findViewHolderForAdapterPosition(current) : null;
+        float anchor = h == null ? -1f : h.itemView.getLeft() + h.itemView.getWidth() / 2f;
+        if (!Motion.on() || h == null) {
+            size(toH, toY, anchor);
+            return;
+        }
+        sizing = ValueAnimator.ofFloat(0f, 1f);
+        sizing.setDuration(OPEN_MS);
+        sizing.setInterpolator(Motion.EASE);
+        sizing.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            size(Math.round(fromH + (toH - fromH) * t), fromY + (toY - fromY) * t, anchor);
+        });
+        sizing.start();
+    }
+
+    /** Cards {@code h} tall, the row moved {@code y} from its closed place, the focused card centred on {@code anchor}. */
+    private void size(int h, float y, float anchor) {
+        cardH = h;
+        view.setTranslationY(y);
+        for (int i = 0; i < view.getChildCount(); i++) {
+            Cell c = (Cell) view.getChildViewHolder(view.getChildAt(i));
+            if (c.item != null) c.size(c.item);
+        }
+        if (anchor < 0 || !showing()) return;
+        int frameW = HomeMetrics.shelfCardW(items.get(current).shape, h) + m.shelfGap;
+        int room = view.getWidth() - view.getPaddingLeft() - view.getPaddingRight();
+        int offset = Math.round(anchor - frameW / 2f) - view.getPaddingLeft();
+        layout.scrollToPositionWithOffset(current, current == 0 ? 0 : Math.max(0, Math.min(offset, room - frameW)));
     }
 
     /** Home is going away: stops decoding, and drops any picture that finishes afterwards. */
     void release() {
         released = true;
+        if (sizing != null) sizing.cancel();
         main.removeCallbacksAndMessages(null);
         decoder.shutdownNow();
         pictures.evictAll();
     }
 
+    /** Decoded for the open row's focused card, the largest the picture is drawn. */
     private void picture(Cell cell, ShelfItem item) {
-        int w = Math.round(m.shelfCardW(item.shape) * HomeMetrics.FOCUS_SCALE);
-        int h = Math.round(m.shelfCardH * HomeMetrics.FOCUS_SCALE);
+        int w = Math.round(HomeMetrics.shelfCardW(item.shape, m.shelfCardHOpen) * HomeMetrics.FOCUS_SCALE);
+        int h = Math.round(m.shelfCardHOpen * HomeMetrics.FOCUS_SCALE);
         String key = item.image.key() + "\n" + w + "x" + h;
         Bitmap cached = pictures.get(key);
         if (cached != null) {
@@ -229,13 +322,25 @@ final class ShelfRow {
             }
         }
 
+        /** Sizes the card for {@code item} at the row's card height now. */
+        void size(ShelfItem item) {
+            int w = HomeMetrics.shelfCardW(item.shape, cardH);
+            ViewGroup.LayoutParams fl = frame.getLayoutParams();
+            if (fl instanceof RecyclerView.LayoutParams) {
+                if (fl.width != w + m.shelfGap) {
+                    fl.width = w + m.shelfGap;
+                    frame.setLayoutParams(fl);
+                }
+            } else {
+                frame.setLayoutParams(new RecyclerView.LayoutParams(w + m.shelfGap,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            resize(w, cardH);
+        }
+
         void bind(ShelfItem item, String sectionTitle) {
             this.item = item;
-            int w = m.shelfCardW(item.shape);
-            frame.setLayoutParams(new RecyclerView.LayoutParams(w + m.shelfGap, ViewGroup.LayoutParams.MATCH_PARENT));
-            ViewGroup.LayoutParams cl = card.getLayoutParams();
-            cl.width = w;
-            card.setLayoutParams(cl);
+            size(item);
             card.bind(null, null, item.title);
             section.setText(sectionTitle);
             section.setVisibility(sectionTitle == null ? View.INVISIBLE : View.VISIBLE);

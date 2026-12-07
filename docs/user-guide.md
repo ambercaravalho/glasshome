@@ -30,7 +30,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 ## Home
 
 - **Top Shelf.** The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon, with its name at the top left: Spotify gets deep greens, Netflix deep reds. The backdrop is a dark gradient with soft glows of the app's main and second colors and a faint light from above. An app whose art has almost no color, such as white on black, gets a neutral slate blue. Backdrops cross-fade.
-- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. Up from the app goes into the row, and the focused card's picture fills the screen with its name under the card. OK opens it in that app, and Down or Back returns to the app. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf).
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out as on tvOS: the cards grow to fill most of the screen and the app row slides down until only its top peeks at the bottom. The focused card's name shows under it, and its title's full-screen picture fills the screen; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf).
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
@@ -105,7 +105,7 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | `{"app.stremioorigin.tv": "stremio"}` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
+| `shelf_connectors` | `{"app.stremioorigin.tv": "stremio", "com.stremio.one": "stremio"}` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
 | `performance` | `auto` | The performance preset: `auto`, `full`, `reduced` or `minimal`. Anything else is `auto`. |
 | `animations` | the preset's | Springs, morphs and fades. Absent follows the preset; choosing a preset removes it. |
 | `glass_effects` | the preset's | The glass's edge lens, sharp layer and adapting tint; false draws a plainer frosted blur. Absent follows the preset. |
@@ -123,7 +123,7 @@ Hold OK, or press Menu, on an app:
 
 ## Stremio Top Shelf
 
-Stremio Origin's Top Shelf shows what's on Stremio from the start. For the official Stremio app, open its page in Home Settings, then **Top Shelf**, and choose **Stremio**.
+The Top Shelf of Stremio Origin and of the official Stremio app shows what's on Stremio from the start. To show an app's backdrop instead, open its page in Home Settings, then **Top Shelf**, and choose **App Colors**.
 
 - **Signed out**, it shows Popular Movies and Popular Series from Stremio's own catalog.
 - **Signed in**, it shows **Continue Watching**, what you started and haven't finished with the newest first, and your **Library**. A Continue Watching card is wide, with the episode's picture and its season and episode, or the minutes left in a film.
@@ -139,11 +139,11 @@ The account key stays in glasshome's private storage on the TV, never in `config
 
 ## About and updates
 
-Open Home Settings, then **About**. It shows glasshome's **Version**, **Software Update**, **glasshome on GitHub** (a QR code of the project page to scan with your phone), and **Licences** for glasshome and what it's made with.
+Open Home Settings, then **About**. It shows glasshome's **Version**, **Software Update**, **glasshome on GitHub**, and **Licences** for glasshome and what it's made with. With **glasshome on GitHub** focused, the left of the screen shows a QR code of the project page to scan with your phone.
 
 While Home is on screen, glasshome asks GitHub once a day whether there is a newer release, or an hour later if GitHub couldn't be reached. It never asks while you're in an app, the screensaver or Home Settings. When there is one, Home says so once, Control Center puts a red dot on Home Settings, and the About row reads **Update Available**. Turn **Automatic Updates** off to stop the daily check; **Check Now** still asks.
 
-On **Software Update**, the description says whether glasshome is up to date and when it last checked, or what it's doing. Below Check Now and Automatic Updates are the latest release's notes. To update:
+On **Software Update**, the description says whether glasshome is up to date and when it last checked, or what it's doing. After **Check Now** it says what GitHub answered: a newer release, or that you have the latest version. **Release Notes**, below Automatic Updates, opens the latest release's notes over the page; Up and Down scroll them, and OK or Back closes them. To update:
 
 1. Choose **Download and Install**. glasshome downloads the release's APK from GitHub and checks it against the SHA-256 the release publishes. It also checks that the APK is glasshome, that it's newer, and that it's signed with the same key as the glasshome on the TV.
 2. Android asks you to confirm the install. Home restarts with the new version, and your settings stay.

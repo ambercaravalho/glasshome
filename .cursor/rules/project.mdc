@@ -21,7 +21,7 @@ gone; send people to the upstream project (https://github.com/Gathin23/cleanyour
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/connectors/` | The Top Shelf connectors, one class (or folder) each. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/screensaver/` | The screensaver's photo sources, one class each. |
-| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
+| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
 | `tools/b64push.py` | Copies a file to the TV over the ADB shell; `build-and-install.sh` installs the APK with it. |
 
@@ -32,12 +32,14 @@ These are the launcher classes:
   (roles with size, weight, color and shadow), `HomeStyle` the shared colors, and `GlassRow` the one row used by
   menus, Control Center and Home Settings.
 - `TopShelf` is the full-screen picture and its title: for an app without connector content, a backdrop that
-  `AppBackdrop` paints from the colors `AppColors` finds in the app's banner or icon.
+  `AppBackdrop` paints from the colors `AppColors` finds in the app's banner or icon; for a Top Shelf card, the
+  card's `backdrop`, or one painted from its picture's colors.
 - `ShelfConnector` is a source of Top Shelf content; `Connectors` lists the built-in ones (in `connectors/`) and
   picks one per app from `shelf_connectors`. A connector returns a `ShelfContent` of `ShelfSection`s of
-  `ShelfItem`s, whose pictures are `ShelfImage`s, downloaded in `load` by `ShelfImages`. A connector with an
-  account offers a `ShelfAccount`, signed in by code in Home Settings. `ShelfLoader` loads, caches and refreshes it
-  while Home is in front, when `ShelfSchedule` says it is due, and `ShelfRow` shows it above the platter. The one
+  `ShelfItem`s, whose pictures (the card's, and an optional full-screen `backdrop`) are `ShelfImage`s, downloaded
+  in `load` by `ShelfImages`. A connector with an account offers a `ShelfAccount`, signed in by code in Home
+  Settings. `ShelfLoader` loads, caches and refreshes it while Home is in front, when `ShelfSchedule` says it is due,
+  and `ShelfRow` shows it above the platter, fading it in and opening it out while focus is in it. The one
   built-in connector is `connectors/StremioConnector`.
 - `AppCardView` is one app card, and one Top Shelf card; `CardCell` is a card with its name under it, for the grid
   and the Top Shelf row. `Bitmaps` decodes pictures downsampled to the screen.
@@ -53,8 +55,9 @@ These are the launcher classes:
   `PhotoSources`, which also keeps their access keys) gives it `Photo`s of the chosen `PhotoCategory`s;
   `PhotoCache` keeps the list and the downloaded photos in the cache folder, and `Http` is the only network client.
 - `Updates` reads GitHub's latest release and compares versions, `UpdateCheck` keeps the last answer and runs the
-  check, and `Updater` downloads, verifies and installs an update, all for Software Update under About; `QrCode`
-  draws the project page's QR code there.
+  check, and `Updater` downloads, verifies and installs an update, all for Software Update under About;
+  `ReleaseNotes` reads the release's Markdown notes for its Release Notes panel, and `QrCode` draws the project
+  page's QR code there.
 - `Config` holds the `config.json` keys, in app-private storage; Home Settings is the only thing that writes it.
  `Performance` turns the performance preset and its switches into the flags every effect checks, and picks
  Automatic's preset from the TV's memory.

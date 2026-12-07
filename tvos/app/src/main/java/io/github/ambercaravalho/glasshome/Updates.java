@@ -5,8 +5,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,12 +23,10 @@ final class Updates {
     static final long DAY_MS = 24 * 60 * 60_000L, RETRY_MS = 60 * 60_000L;
     static final long MAX_APK = 50L << 20;
     static final String[] APK_TYPES = {"application/vnd.android.package-archive", "application/octet-stream"};
-    static final int MAX_NOTES = 60;
 
     private static final Pattern TAG = Pattern.compile("v(\\d{1,6})\\.(\\d{1,6})\\.(\\d{1,6})"),
             VERSION = Pattern.compile("v?(\\d{1,6})\\.(\\d{1,6})\\.(\\d{1,6})"),
-            SHA = Pattern.compile("([0-9a-fA-F]{64})(?:\\s+\\*?(\\S+))?\\s*"),
-            LINK = Pattern.compile("\\[([^\\]]*)\\]\\([^)]*\\)");
+            SHA = Pattern.compile("([0-9a-fA-F]{64})(?:\\s+\\*?(\\S+))?\\s*");
 
     /** A release with an APK of glasshome: its tag, its version ("1.4.1"), its notes and its two files. */
     static final class Release {
@@ -138,27 +134,5 @@ final class Updates {
         long last = Math.max(checkedAt, failedAt);
         if (last <= 0 || now < last) return now;
         return failedAt > checkedAt ? failedAt + RETRY_MS : checkedAt + DAY_MS;
-    }
-
-    /**
-     * The release notes as plain lines for Home Settings: headings as they are, bullets with a dot, and no
-     * markdown. It stops at the install instructions the release adds for the script.
-     */
-    static List<String> notes(String markdown) {
-        List<String> out = new ArrayList<>();
-        if (markdown == null) return out;
-        for (String raw : markdown.split("\r?\n")) {
-            String line = raw.trim();
-            if (line.matches("#+\\s*Install\\s*")) break;
-            if (line.isEmpty() || line.startsWith("<!--") || line.startsWith("**Full Changelog**")) continue;
-            boolean bullet = line.startsWith("- ") || line.startsWith("* ");
-            if (bullet) line = line.substring(2);
-            line = line.replaceFirst("^#+\\s*", "");
-            line = LINK.matcher(line).replaceAll("$1").replace("**", "").replace("__", "").replace("`", "").trim();
-            if (line.isEmpty()) continue;
-            out.add(bullet ? "\u2022 " + line : line);
-            if (out.size() == MAX_NOTES) break;
-        }
-        return out;
     }
 }

@@ -113,11 +113,11 @@
     <string name="su_title">Software Update</string>
     <string name="su_about">Check for a new glasshome, and install it.</string>
     <string name="su_github">glasshome on GitHub</string>
-    <string name="su_github_about">Scan the code with your phone to open the project page.</string>
     <string name="su_github_page">Scan the code with your phone to open %1$s.</string>
     <string name="su_licences">Licences</string>
     <string name="su_licences_about">The software glasshome is made with, and its licences.</string>
     <string name="su_up_to_date_checked">glasshome %1$s is up to date. Last checked %2$s.</string>
+    <string name="su_up_to_date_now">glasshome %1$s is up to date. You have the latest version.</string>
     <string name="su_never_checked">glasshome %1$s. Check Now asks GitHub for a newer release.</string>
     <string name="su_available">glasshome %1$s is available. You have %2$s.</string>
     <string name="su_checking">Checking for updates\u2026</string>
@@ -137,10 +137,11 @@
     <string name="su_allow_about">To install its updates, glasshome needs your permission. Turn on glasshome in Install unknown apps, then come back.</string>
     <string name="su_allow_adb">This TV doesn\'t show the switch. From a computer, run: adb shell appops set io.github.ambercaravalho.glasshome REQUEST_INSTALL_PACKAGES allow</string>
     <string name="su_check_now">Check Now</string>
-    <string name="su_check_now_about">Asks GitHub for the latest release of glasshome.</string>
     <string name="su_automatic">Automatic Updates</string>
     <string name="su_automatic_about">Checks GitHub once a day while Home is on screen, and tells you when there\'s a new glasshome. Installing always waits for you.</string>
-    <string name="su_whats_new">What\'s New in %1$s</string>
+    <string name="su_release_notes">Release Notes</string>
+    <string name="su_release_notes_about">What\'s new in glasshome %1$s.</string>
+    <string name="su_notes_title">glasshome %1$s</string>
     <string name="su_notice">glasshome %1$s is available. Open Home Settings, then About.</string>
     <string name="lic_glasshome">MIT License. Copyright © 2026 Gathin and AmberIsCoding. Free to use, copy, change and share, with no warranty.</string>
     <string name="lic_inter">SIL Open Font License 1.1. Copyright © 2016 The Inter Project Authors. The font travels with its licence and is never sold on its own.</string>

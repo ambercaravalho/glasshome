@@ -22,13 +22,24 @@ public final class ShelfItem {
     public final ShelfImage image;
     /** A URI the app opens with ACTION_VIEW, such as a video's page; null opens the app itself. */
     public final String link;
+    /**
+     * A full-screen picture behind Home while the card is focused, sharper than the card's own; may be null, and
+     * then Home paints a backdrop from the card picture's colors.
+     */
+    public final ShelfImage backdrop;
 
     public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link) {
+        this(id, title, subtitle, shape, image, link, null);
+    }
+
+    public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link,
+                     ShelfImage backdrop) {
         this.id = id;
         this.title = title;
         this.subtitle = subtitle;
         this.shape = shape == null ? Shape.WIDE : shape;
         this.image = image;
         this.link = link;
+        this.backdrop = backdrop;
     }
 }

@@ -21,7 +21,7 @@ final class HomeSettings {
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
             APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance", ABOUT = "about",
-            UPDATE = "update", GITHUB = "github", LICENCES = "licences";
+            UPDATE = "update", LICENCES = "licences";
     static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:",
             ACCOUNT = "account:", SIGN_IN = "signin:";
 
@@ -71,6 +71,9 @@ final class HomeSettings {
         /** Opens the TV's switch that lets glasshome install apps. */
         void allowInstalls();
 
+        /** Shows the latest release's notes over the page. */
+        void showReleaseNotes();
+
         void startScreensaver();
 
         void back();
@@ -97,7 +100,8 @@ final class HomeSettings {
 
     /** Software Update as the activity runs it. */
     static final class UpdateState {
-        enum Status { IDLE, CHECKING, DOWNLOADING, VERIFYING, INSTALLING, FAILED }
+        /** CHECKED is IDLE right after Check Now found nothing newer, to say so. */
+        enum Status { IDLE, CHECKED, CHECKING, DOWNLOADING, VERIFYING, INSTALLING, FAILED }
 
         static final UpdateState NONE = new UpdateState("", 0, null, null, false, false, null, Status.IDLE, 0, 0);
 
@@ -143,7 +147,7 @@ final class HomeSettings {
 
         /** Checking, downloading or installing: Check Now and Download and Install wait. */
         boolean busy() {
-            return status != Status.IDLE && status != Status.FAILED;
+            return status != Status.IDLE && status != Status.CHECKED && status != Status.FAILED;
         }
     }
 
@@ -228,7 +232,6 @@ final class HomeSettings {
             case PERFORMANCE: return performance();
             case ABOUT: return about();
             case UPDATE: return update();
-            case GITHUB: return github();
             case LICENCES: return licences();
             default: break;
         }
@@ -527,7 +530,9 @@ final class HomeSettings {
                 null));
         items.add(SettingsItem.link(str.get(R.string.su_title),
                 u.available() ? str.get(R.string.hs_update_available) : null, UPDATE, str.get(R.string.su_about)));
-        items.add(SettingsItem.link(str.get(R.string.su_github), null, GITHUB, str.get(R.string.su_github_about)));
+        // The QR code shows while the row has focus; there is nothing to open.
+        items.add(SettingsItem.info(str.get(R.string.su_github), null,
+                str.get(R.string.su_github_page, Updates.PROJECT.replaceFirst("^https://", "")), u.qr));
         items.add(SettingsItem.link(str.get(R.string.su_licences), null, LICENCES,
                 str.get(R.string.su_licences_about)));
         return new SettingsPage(ABOUT, str.get(R.string.hs_about), R.drawable.ic_about,
@@ -536,8 +541,9 @@ final class HomeSettings {
 
     /**
      * Software Update: what it is doing or found as the description, Download and Install when there is something
-     * newer, Check Now, the daily check's switch, and the latest release's notes. While it works, or after a
-     * failure, the rows keep their descriptions to themselves so the state stays in view.
+     * newer, Check Now, the daily check's switch, and the latest release's notes. Check Now has no description of
+     * its own, so what it finds shows while it keeps focus; while it works, or after a check or a failure, the
+     * other rows keep theirs to themselves too.
      */
     private SettingsPage update() {
         UpdateState u = s.update;
@@ -561,6 +567,7 @@ final class HomeSettings {
                 break;
             default:
                 if (r != null) about = str.get(R.string.su_available, r.version, u.version);
+                else if (u.status == UpdateState.Status.CHECKED) about = str.get(R.string.su_up_to_date_now, u.version);
                 else if (u.checked != null) about = str.get(R.string.su_up_to_date_checked, u.version, u.checked);
                 else about = str.get(R.string.su_never_checked, u.version);
                 break;
@@ -578,26 +585,15 @@ final class HomeSettings {
                 items.add(SettingsItem.info(str.get(R.string.su_allow), null, str.get(R.string.su_allow_adb)));
             }
         }
-        items.add(SettingsItem.action(str.get(R.string.su_check_now),
-                idle ? str.get(R.string.su_check_now_about) : null, host::checkUpdates));
+        items.add(SettingsItem.action(str.get(R.string.su_check_now), null, host::checkUpdates));
         items.add(SettingsItem.toggle(Config.CHECK_UPDATES, str.get(R.string.su_automatic), onOff(s.cfg.checkUpdates),
                 idle ? str.get(R.string.su_automatic_about) : null, () -> host.set(Config.CHECK_UPDATES,
                         !s.cfg.checkUpdates)));
-        List<String> notes = u.latest != null ? Updates.notes(u.latest.notes) : Collections.emptyList();
-        if (!notes.isEmpty()) {
-            items.add(SettingsItem.info(str.get(R.string.su_whats_new, u.latest.version), null, null));
-            for (String line : notes) items.add(SettingsItem.info(line, null, null));
+        if (u.latest != null && !ReleaseNotes.parse(u.latest.notes).isEmpty()) {
+            items.add(SettingsItem.action(str.get(R.string.su_release_notes), u.latest.version,
+                    idle ? str.get(R.string.su_release_notes_about, u.latest.version) : null, host::showReleaseNotes));
         }
         return new SettingsPage(UPDATE, str.get(R.string.su_title), R.drawable.ic_about, about, items);
-    }
-
-    /** The project page as a QR code, with its address under it. */
-    private SettingsPage github() {
-        String address = Updates.PROJECT.replaceFirst("^https://", "");
-        List<SettingsItem> items = new ArrayList<>();
-        items.add(SettingsItem.info(address, null, null));
-        return new SettingsPage(GITHUB, str.get(R.string.su_github), R.drawable.ic_about, null,
-                str.get(R.string.su_github_page, address), items, null, s.update.qr);
     }
 
     private SettingsPage licences() {

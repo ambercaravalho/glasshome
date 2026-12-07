@@ -91,6 +91,18 @@ public class ConnectorsTest {
     }
 
     @Test
+    public void bothStremioAppsUseStremioByDefault() {
+        for (String pkg : Arrays.asList(StremioConnector.ORIGIN, StremioConnector.OFFICIAL)) {
+            ShelfConnector c = Connectors.forPackage(Config.parse("{}", Config.defaults()), pkg);
+            assertNotNull(pkg, c);
+            assertEquals(StremioConnector.ID, c.id());
+        }
+        Config onlyOrigin = Config.parse("{\"shelf_connectors\":{\"app.stremioorigin.tv\":\"stremio\"}}",
+                Config.defaults());
+        assertNull(Connectors.forPackage(onlyOrigin, StremioConnector.OFFICIAL));
+    }
+
+    @Test
     public void stremioServesItsTwoApps() {
         ShelfConnector stremio = Connectors.byId(Connectors.ALL, StremioConnector.ID);
         assertNotNull(stremio);

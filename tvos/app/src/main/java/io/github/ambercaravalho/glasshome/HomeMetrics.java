@@ -16,6 +16,8 @@ import android.util.DisplayMetrics;
  *   next row    peeks 20 below the platter; rows are an icon plus 40 apart
  *   shelf row   an app's Top Shelf content: cards 150 tall ending 54 above the platter, 28 apart, from the platter's
  *               first icon; each section's title 32 above its first card, 12 sp
+ *   shelf open  focus in the shelf row: its titles move up to y 80 and its cards grow to 250 tall, and the grid
+ *               slides down until the platter's top is at y 470, so only the top of the icons peeks
  * </pre>
  */
 final class HomeMetrics {
@@ -33,6 +35,8 @@ final class HomeMetrics {
     final int pillTop, pillRight, pillH;
     /** The Top Shelf's row of content: section titles at shelfLabelTop, cards shelfCardH tall at shelfRowTop. */
     final int shelfLabelTop, shelfRowTop, shelfCardH, shelfGap;
+    /** The same once focus is in the row, and how far the grid slides down then. */
+    final int shelfLabelTopOpen, shelfCardHOpen, gridShiftOpen;
 
     HomeMetrics(Resources res) {
         DisplayMetrics m = res.getDisplayMetrics();
@@ -63,6 +67,9 @@ final class HomeMetrics {
         shelfRowTop = platterTop - px(54) - shelfCardH;
         shelfLabelTop = shelfRowTop - px(32);
         shelfGap = px(28);
+        shelfLabelTopOpen = px(80);
+        shelfCardHOpen = px(250);
+        gridShiftOpen = Math.round(screenH * (470f / 540f)) - platterTop;
     }
 
     int px(float dps) {
@@ -74,9 +81,9 @@ final class HomeMetrics {
         return cardH + Math.round(cardH * (FOCUS_SCALE - 1f) / 2f) + px(6);
     }
 
-    /** A Top Shelf card's width: every card is {@link #shelfCardH} tall. */
-    int shelfCardW(ShelfItem.Shape shape) {
-        return Math.round(shelfCardH * shape.aspect);
+    /** A Top Shelf card's width when the row's cards are {@code cardH} tall. */
+    static int shelfCardW(ShelfItem.Shape shape, int cardH) {
+        return Math.round(cardH * shape.aspect);
     }
 
     /** The grid's scroll offset that puts row {@code row} where it belongs: row 0 on the platter, others up top. */

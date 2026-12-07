@@ -43,8 +43,9 @@ public final class ShelfContent {
                 if (items.size() >= MAX_ITEMS) break;
                 String title = text(i == null ? null : i.title);
                 if (title == null || i.image == null || i.image.key() == null) continue;
+                ShelfImage backdrop = i.backdrop != null && i.backdrop.key() != null ? i.backdrop : null;
                 items.add(new ShelfItem(i.id == null ? i.image.key() : i.id, title, text(i.subtitle), i.shape,
-                        i.image, link(i.link)));
+                        i.image, link(i.link), backdrop));
             }
             if (!items.isEmpty()) out.add(new ShelfSection(text(s.title), items));
         }

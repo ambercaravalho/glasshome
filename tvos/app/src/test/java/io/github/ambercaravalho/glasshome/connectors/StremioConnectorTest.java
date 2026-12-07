@@ -171,6 +171,10 @@ public class StremioConnectorTest {
         assertEquals(Arrays.asList("tt15239678", "tt6263850"), ids(top));
         assertEquals("movie", top.get(1).type);
         assertEquals("https://images.metahub.space/poster/medium/tt6263850/img", StremioConnector.poster(top.get(1)));
+        // Each popular title's full-screen backdrop, behind its poster card.
+        assertEquals("https://images.metahub.space/background/medium/tt6263850/img",
+                StremioConnector.background(top.get(1).id));
+        assertNull(StremioConnector.background("tt6263850/../x"));
         assertTrue(StremioConnector.catalog("{}", "series").isEmpty());
         try {
             StremioConnector.catalog("nope", "movie");
