@@ -40,6 +40,9 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | `GlassRecipeTest` | The glass mix: shares that add up, the layer alphas that reproduce them, materialising and adapting |
 | `SmoothCornerTest` | Continuous-corner geometry: where corners start and end, symmetry, smoothness, and when they fit |
 | `LensTest` | The lens profile and the mesh built from it |
+| `ShelfContentTest` | What a connector returns: the caps, dropping items without a title or picture, one-line text, and links only an app can open |
+| `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, falling back to the picture, and stable connector ids |
+| `BitmapsTest` | The downsampling step for pictures: a power of two that still covers where the picture is shown |
 
 For the scripts:
 

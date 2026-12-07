@@ -44,7 +44,8 @@ final class Apps {
         }
     }
 
-    private Apps() { }
+    private Apps() {
+    }
 
     /** Every launchable app, hidden ones included when {@code withHidden}. Runs off the main thread. */
     static List<App> load(Context ctx, Config cfg, boolean withHidden) {

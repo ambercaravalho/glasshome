@@ -2,7 +2,6 @@ package io.github.ambercaravalho.glasshome;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,10 +10,13 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -75,20 +77,49 @@ public class AerialActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Motion.fadeWhenOpened(this, false);
         setContentView(R.layout.activity_aerial);
         layers = new ImageView[] {findViewById(R.id.aerial_a), findViewById(R.id.aerial_b)};
         caption = findViewById(R.id.caption);
         credit = findViewById(R.id.credit);
         captionBox = findViewById(R.id.caption_box);
         status = findViewById(R.id.aerial_status);
-        screenW = getResources().getDisplayMetrics().widthPixels;
-        screenH = getResources().getDisplayMetrics().heightPixels;
+        HomeMetrics m = new HomeMetrics(getResources());
+        place(m);
+        screenW = m.screenW;
+        screenH = m.screenH;
         width = requestWidth();
         http = new Http(this);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         main.postDelayed(showLoading, LOADING_MS);
         net.execute(this::prepare);
+    }
+
+    /** The time where Home's status pill is, the caption where Home's title starts, all in Home's type. */
+    private void place(HomeMetrics m) {
+        TextView clock = HomeText.style((TextView) findViewById(R.id.aerial_clock), HomeText.Role.CLOCK, m);
+        HomeText.shadow(clock, HomeText.Shadow.STRONG, m);
+        FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) clock.getLayoutParams();
+        cl.topMargin = m.pillTop;
+        cl.rightMargin = m.pillRight;
+        clock.setLayoutParams(cl);
+
+        HomeText.style(caption, HomeText.Role.CAPTION, m);
+        HomeText.style(credit, HomeText.Role.SMALL, m);
+        credit.setTextColor(HomeStyle.TEXT_SECONDARY);
+        HomeText.shadow(credit, HomeText.Shadow.STRONG, m);
+        LinearLayout.LayoutParams crl = (LinearLayout.LayoutParams) credit.getLayoutParams();
+        crl.topMargin = m.px(5);
+        credit.setLayoutParams(crl);
+        HomeText.style(status, HomeText.Role.BODY, m);
+        for (TextView t : new TextView[] {caption, credit, status}) t.setMaxWidth(m.px(560));
+        for (View v : new View[] {captionBox, status}) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+            lp.leftMargin = m.titleX;
+            lp.bottomMargin = m.px(40);
+            v.setLayoutParams(lp);
+        }
     }
 
     /** The panel's own width, so a 4K TV gets 4K photos even when the UI is drawn at 1080p. */
@@ -286,7 +317,7 @@ public class AerialActivity extends Activity {
         index = n;
         decoding = true;
         decoder.execute(() -> {
-            Bitmap b = decode(f.getAbsolutePath());
+            Bitmap b = Bitmaps.decodeSampled(() -> new FileInputStream(f), screenW, screenH);
             post(() -> {
                 decoding = false;
                 if (b == null) {
@@ -331,23 +362,6 @@ public class AerialActivity extends Activity {
         status.animate().cancel();
         if (text != null) status.setText(text);
         status.animate().alpha(text == null ? 0f : 1f).setDuration(400).start();
-    }
-
-    private Bitmap decode(String path) {
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, o);
-            if (o.outWidth <= 0) return null;
-            int sample = 1;
-            while (o.outWidth / (sample * 2) >= screenW && o.outHeight / (sample * 2) >= screenH) sample *= 2;
-            BitmapFactory.Options d = new BitmapFactory.Options();
-            d.inSampleSize = sample;
-            d.inPreferredConfig = Bitmap.Config.RGB_565;
-            return BitmapFactory.decodeFile(path, d);
-        } catch (OutOfMemoryError e) {
-            return null;
-        }
     }
 
     private void show(Bitmap b, Photo photo) {

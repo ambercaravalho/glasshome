@@ -9,16 +9,22 @@ alwaysApply: false
 - Write plain Java, with no Kotlin and no new libraries. The only dependencies are AndroidX RecyclerView 1.3.2 and
   DynamicAnimation 1.0.0. The UI is English only and set in the Inter font from `res/font`.
 - The design target is the Apple tvOS 27 home screen. Take sizes from `HomeMetrics`, which scales the screenshot's
-  geometry from a 960x540 dp reference, rather than hard-coding dp in views.
+  geometry from a 960x540 dp reference (`m.px(dp)`), rather than hard-coding dp or sp in views or layouts. Layouts
+  give structure and ids only; code sizes them.
+- Set text through `HomeText` roles (size, weight, color and shadow together) and take colors from `HomeStyle`; add a
+  role or a color there rather than a one-off value. Rows in menus, Control Center and Home Settings are `GlassRow`s,
+  and a card with its name under it is a `CardCell`.
 - The glass comes from `LiquidGlassDrawable` (Regular or Clear), mixed as `GlassRecipe` says from
   `GlassBackdrop`'s sharp and blurred copies, shaped by `GlassShape` and bent at the edge by `LensMesh`. Reuse it for
   new surfaces instead of drawing a new style. Controls on glass are `VibrantFill`s, never glass on glass.
 - Focus is a spring to 1.2x with a shadow; no tilt, sway, rim or glare, since there is no touch surface to drive
   them. Cards are 16:9 so Android banners show whole, without overscan. Use
-  DynamicAnimation springs for motion, skip motion when `Motion.on()` is false, and keep D-pad focus correct from
-  every edge. Overlays open with `GlassMorph` and keep focus inside themselves through `FocusTrap`.
-- Decode bitmaps off the main thread, on the class's single-thread executor. Downsample them to the screen with
-  `inSampleSize`, decode as `RGB_565`, and catch `OutOfMemoryError`.
+  DynamicAnimation springs for motion with `Motion`'s easing and spring constants, skip motion when `Motion.on()` is
+  false, and keep D-pad focus correct from every edge. Activity fades go through `Motion.fadeWhenOpened` and
+  `Motion.fade`. Overlays open with `GlassMorph` and keep focus inside themselves through `FocusTrap`.
+- Decode bitmaps off the main thread, on the class's single-thread executor, with `Bitmaps.decodeSampled`, which
+  downsamples to the screen, decodes as `RGB_565` and catches `OutOfMemoryError`. A class that posts decoded
+  pictures back drops them once it has been released.
 - Make anything specific to one TV a `config.json` key read in `Config`, defaulting to the stock behaviour, and
   add it to `Config.KEYS`, the key table in `docs/user-guide.md` and `ConfigTest`. `Config` refuses files over 64 KB.
 - Give every new key a row in Home Settings: add it to a page in `HomeSettings` (rows are `SettingsItem`s, pages

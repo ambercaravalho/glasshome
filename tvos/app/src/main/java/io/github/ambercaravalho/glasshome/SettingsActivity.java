@@ -2,19 +2,15 @@ package io.github.ambercaravalho.glasshome;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
-import android.text.TextUtils;
 import android.util.AtomicFile;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -44,7 +40,6 @@ import java.util.function.BooleanSupplier;
 public class SettingsActivity extends Activity implements HomeSettings.Host, HomeSettings.Strings {
     /** A package: open straight on that app's page. */
     static final String EXTRA_APP = "app";
-    private static final int SCRIM = 0x99000000, ABOUT = 0xB3FFFFFF, HINT = 0xFF8E8E93;
     private static final long SLIDE_MS = 320;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -66,6 +61,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Motion.fadeWhenOpened(this, true);
         m = new HomeMetrics(getResources());
         setContentView(build(this));
         stack.add(HomeSettings.ROOT);
@@ -113,13 +109,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         if (blurred != null) backdrop.setImageBitmap(blurred);
         root.addView(backdrop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         View scrim = new View(ctx);
-        scrim.setBackgroundColor(SCRIM);
+        scrim.setBackgroundColor(HomeStyle.PAGE_SCRIM);
         root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        title = text(ctx, 26, R.font.inter_semibold, 0xFFFFFFFF);
+        title = HomeText.line(ctx, HomeText.Role.PAGE_TITLE, m);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(m.screenW - m.px(240), ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         tl.topMargin = m.px(38);
@@ -131,7 +125,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         picture = new ImageView(ctx);
         picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         left.addView(picture, new LinearLayout.LayoutParams(m.px(220), m.px(150)));
-        about = text(ctx, 13, R.font.inter_regular, ABOUT);
+        about = HomeText.make(ctx, HomeText.Role.BODY, m);
         about.setGravity(Gravity.CENTER_HORIZONTAL);
         about.setLineSpacing(0, 1.2f);
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(m.px(300), ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -155,19 +149,6 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         sl.topMargin = m.px(102);
         root.addView(scroll, sl);
         return root;
-    }
-
-    private TextView text(Context ctx, float size, int font, int color) {
-        TextView t = new TextView(ctx);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.px(size));
-        t.setTypeface(font(font));
-        t.setTextColor(color);
-        t.setIncludeFontPadding(false);
-        return t;
-    }
-
-    private Typeface font(int res) {
-        return getResources().getFont(res);
     }
 
     // ---- pages ----------------------------------------------------------------------------------
@@ -223,7 +204,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             v.animate().cancel();
             v.setTranslationX(v == title ? 0 : dx);
             v.setAlpha(0f);
-            v.animate().translationX(0).alpha(1f).setDuration(SLIDE_MS).setInterpolator(MainActivity.EASE).start();
+            v.animate().translationX(0).alpha(1f).setDuration(SLIDE_MS).setInterpolator(Motion.EASE).start();
         }
     }
 
@@ -231,7 +212,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         int generation = ++pictureGeneration;
         if (p.icon != 0) {
             picture.setImageResource(p.icon);
-            picture.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
+            picture.setImageTintList(ColorStateList.valueOf(HomeStyle.TEXT));
             return;
         }
         picture.setImageDrawable(null);
@@ -287,38 +268,14 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     // ---- rows -----------------------------------------------------------------------------------
 
     private View row(SettingsItem item) {
-        LinearLayout row = rowFrame();
-        ColorStateList ink = getColorStateList(R.color.glass_ink);
-        TextView t = text(this, 15, R.font.inter_medium, 0);
-        t.setTextColor(ink);
-        t.setText(item.title);
-        t.setSingleLine(true);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setDuplicateParentStateEnabled(true);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (item.value != null) {
-            TextView v = text(this, 15, R.font.inter_regular, 0);
-            v.setTextColor(ink);
-            v.setAlpha(0.7f);
-            v.setText(item.value);
-            v.setSingleLine(true);
-            v.setEllipsize(TextUtils.TruncateAt.END);
-            v.setMaxWidth(m.px(170));
-            v.setDuplicateParentStateEnabled(true);
-            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            vl.leftMargin = m.px(16);
-            row.addView(v, vl);
-        }
-        if (item.checked) {
-            ImageView check = new ImageView(this);
-            check.setImageResource(R.drawable.ic_check);
-            check.setImageTintList(ink);
-            check.setDuplicateParentStateEnabled(true);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(m.px(16), m.px(16));
-            cl.leftMargin = m.px(16);
-            row.addView(check, cl);
-        }
+        GlassRow r = new GlassRow(this, m, GlassRow.Size.REGULAR, 0, 0, item.title);
+        if (item.value != null) r.value(item.value);
+        if (item.checked) r.check();
+        LinearLayout row = r.view;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                m.px(GlassRow.Size.REGULAR.height));
+        lp.bottomMargin = m.px(4);
+        row.setLayoutParams(lp);
         row.setOnFocusChangeListener((v, has) -> {
             if (has) about.setText(item.description != null ? item.description : page.description);
         });
@@ -337,27 +294,10 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         return row;
     }
 
-    private LinearLayout rowFrame() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(m.px(18), 0, m.px(18), 0);
-        row.setMinimumHeight(m.px(40));
-        row.setFocusable(true);
-        row.setClickable(true);
-        row.setBackground(new VibrantFill(m.px(10), 0, ControlCenter.FILL_FOCUSED));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, m.px(40));
-        lp.bottomMargin = m.px(4);
-        row.setLayoutParams(lp);
-        return row;
-    }
-
     private View field(SettingsPage.TextField f) {
-        EditText e = new EditText(this);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.px(15));
-        e.setTypeface(font(R.font.inter_medium));
-        e.setTextColor(getColorStateList(R.color.glass_ink));
-        e.setHintTextColor(HINT);
+        GlassRow.Size size = GlassRow.Size.REGULAR;
+        EditText e = HomeText.style(new EditText(this), size.text, m);
+        e.setHintTextColor(HomeStyle.HINT);
         e.setHint(f.hint);
         e.setText(f.initial);
         e.setSelection(e.getText().length());
@@ -366,9 +306,9 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
                 ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         e.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        e.setPadding(m.px(18), 0, m.px(18), 0);
+        e.setPadding(m.px(size.padding), 0, m.px(size.padding), 0);
         e.setGravity(Gravity.CENTER_VERTICAL);
-        e.setBackground(new VibrantFill(m.px(10), ControlCenter.FILL, ControlCenter.FILL_FOCUSED));
+        e.setBackground(new VibrantFill(m.px(size.radius), HomeStyle.FILL, HomeStyle.FILL_FOCUSED));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, m.px(44));
         lp.bottomMargin = m.px(12);
         e.setLayoutParams(lp);
@@ -454,19 +394,14 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
 
     @Override
     public void startScreensaver() {
-        try {
-            startActivity(new Intent(this, AerialActivity.class));
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        } catch (RuntimeException e) {
-            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
-        }
+        SystemIntents.startScreensaver(this);
     }
 
     @Override
     public void back() {
         if (stack.size() <= 1) {
             finish();
-            if (Motion.on()) overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            Motion.fade(this);
             return;
         }
         stack.remove(stack.size() - 1);

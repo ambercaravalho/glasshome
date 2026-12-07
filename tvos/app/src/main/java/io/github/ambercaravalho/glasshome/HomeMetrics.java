@@ -7,7 +7,7 @@ import android.util.DisplayMetrics;
  * The tvOS 27 home screen's geometry, measured on a 960 x 540 dp screen and scaled to this one. All values are pixels.
  *
  * <pre>
- *   title       x 45, baseline box at y 36, 44 sp bold
+ *   title       x 45, baseline box at y 36, 44 bold ({@link HomeText.Role#DISPLAY})
  *   status pill 28 tall, 32 from the top, 30 from the right; Inputs, when shown, is a segment of it
  *   platter     28 from each side, top at y 394, 20 above and below the icons; its corners are concentric with the
  *               focused icon's (about 30), which is what the screenshot shows
@@ -29,7 +29,7 @@ final class HomeMetrics {
     final int rowPitch, cellW, gridPadH, firstRowTop;
     /** Where a lower row's icons sit once the grid scrolls: below the pills, with the row above off screen. */
     final int scrolledRowTop;
-    final int titleX, titleY, titleSp;
+    final int titleX, titleY;
     final int pillTop, pillRight, pillH;
     /** The Top Shelf's row of content: section titles at shelfLabelTop, cards shelfCardH tall at shelfRowTop. */
     final int shelfLabelTop, shelfRowTop, shelfCardH, shelfGap;
@@ -56,7 +56,6 @@ final class HomeMetrics {
         scrolledRowTop = px(96);
         titleX = px(45);
         titleY = px(36);
-        titleSp = 44;
         pillTop = px(32);
         pillRight = px(30);
         pillH = px(28);
@@ -68,6 +67,11 @@ final class HomeMetrics {
 
     int px(float dps) {
         return Math.round(dps * dp);
+    }
+
+    /** Where the name under a {@code cardH} tall card starts: just below the card at its focused size. */
+    int labelTop(int cardH) {
+        return cardH + Math.round(cardH * (FOCUS_SCALE - 1f) / 2f) + px(6);
     }
 
     /** A Top Shelf card's width: every card is {@link #shelfCardH} tall. */

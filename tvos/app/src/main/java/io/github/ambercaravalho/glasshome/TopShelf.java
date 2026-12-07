@@ -2,18 +2,17 @@ package io.github.ambercaravalho.glasshome;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
@@ -46,6 +45,7 @@ final class TopShelf {
     private String wantedKey;
     private Maker wantedMaker;
     private CharSequence wantedTitle;
+    private boolean released;
     private final Runnable settle = this::load;
 
     static final class Picture {
@@ -123,7 +123,7 @@ final class TopShelf {
             Drawable d = state != null ? state.newDrawable(ctx.getResources()) : art;
             int w = wide ? SAMPLE_W : SAMPLE_H, h = SAMPLE_H;
             s = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            android.graphics.Rect old = d.copyBounds();
+            Rect old = d.copyBounds();
             d.setBounds(0, 0, w, h);
             d.draw(new Canvas(s));
             d.setBounds(old);
@@ -161,41 +161,19 @@ final class TopShelf {
         decoder.execute(() -> {
             Picture p = maker.make();
             main.post(() -> {
-                if (p == null) return;
+                if (p == null || released) return;
                 cache.put(key, p);
                 if (key.equals(wantedKey)) present(key, p, name);
             });
         });
     }
 
-    static Picture decode(Context ctx, ShelfImage source, int screenW, int screenH) {
-        Bitmap image = decodeImage(ctx, source, screenW, screenH);
+    private static Picture decode(Context ctx, ShelfImage source, int screenW, int screenH) {
+        Bitmap image = Bitmaps.decodeSampled(() -> source.open(ctx), screenW, screenH);
         if (image == null) return null;
         try {
             return new Picture(image, GlassBackdrop.make(image, screenW, screenH));
         } catch (OutOfMemoryError e) {
-            return null;
-        }
-    }
-
-    /** {@code source} as RGB_565, downsampled while it still covers {@code maxW} x {@code maxH}; null if it can't. */
-    static Bitmap decodeImage(Context ctx, ShelfImage source, int maxW, int maxH) {
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            try (InputStream in = source.open(ctx)) {
-                BitmapFactory.decodeStream(in, null, o);
-            }
-            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
-            int sample = 1;
-            while (o.outWidth / (sample * 2) >= maxW && o.outHeight / (sample * 2) >= maxH) sample *= 2;
-            BitmapFactory.Options d = new BitmapFactory.Options();
-            d.inSampleSize = sample;
-            d.inPreferredConfig = Bitmap.Config.RGB_565;
-            try (InputStream in = source.open(ctx)) {
-                return BitmapFactory.decodeStream(in, null, d);
-            }
-        } catch (IOException | RuntimeException | OutOfMemoryError e) {
             return null;
         }
     }
@@ -226,7 +204,7 @@ final class TopShelf {
         if (same) return;
         title.animate().cancel();
         title.animate().alpha(0f).setDuration(160).withEndAction(() -> {
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     name != null && name.length() > 18 ? longTitlePx : titlePx);
             title.setText(name == null ? "" : name);
             title.setVisibility(name == null ? View.INVISIBLE : View.VISIBLE);
@@ -239,8 +217,10 @@ final class TopShelf {
         main.removeCallbacks(settle);
     }
 
+    /** Home is going away: stops decoding, and drops any picture that finishes afterwards. */
     void release() {
-        stop();
+        released = true;
+        main.removeCallbacksAndMessages(null);
         decoder.shutdownNow();
         cache.evictAll();
     }

@@ -1,16 +1,11 @@
 package io.github.ambercaravalho.glasshome;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.util.List;
 
@@ -19,6 +14,7 @@ import java.util.List;
  * Home's overlay layer (a {@link FocusTrap}), so focus stays inside until Back or a choice closes it.
  */
 final class GlassMenu {
+    private static final int RADIUS = 20, PADDING = 6, MAX_WIDTH = 320, GAP = 8, ELEVATION = 12;
 
     static final class Row {
         final int icon;
@@ -52,38 +48,38 @@ final class GlassMenu {
      * Shows the rows under {@code anchor} (or over it when there is no room below), aligned to its right edge when
      * {@code alignEnd}. Focus goes back to {@code anchor} when the menu closes.
      */
-    static GlassMenu show(FocusTrap overlay, View anchor, List<Row> rows, boolean alignEnd, int minWidth) {
+    static GlassMenu show(FocusTrap overlay, View anchor, HomeMetrics m, List<Row> rows, boolean alignEnd,
+                          int minWidth) {
         Context ctx = overlay.getContext();
-        float dp = ctx.getResources().getDisplayMetrics().density;
         LinearLayout panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(6 * dp);
+        int pad = m.px(PADDING);
         panel.setPadding(pad, pad, pad, pad);
-        LiquidGlassDrawable glass = new LiquidGlassDrawable(panel, 20 * dp);
+        LiquidGlassDrawable glass = new LiquidGlassDrawable(panel, m.px(RADIUS));
         glass.painter.setLarge(true);
         glass.painter.setSource(GlassBackdrop.OVERLAY);
         panel.setBackground(glass);
         // Above whatever is already open in the overlay, such as Control Center under its Inputs menu.
         float top = 0f;
         for (int i = 0; i < overlay.getChildCount(); i++) top = Math.max(top, overlay.getChildAt(i).getZ());
-        panel.setElevation(Math.max(12 * dp, top + 4 * dp));
+        panel.setElevation(Math.max(m.px(ELEVATION), top + m.px(4)));
         panel.post(glass::adaptShadow);
-        GlassMenu menu = new GlassMenu(overlay, panel, anchor, new GlassMorph(panel, glass, anchor, 20 * dp));
-        for (Row r : rows) panel.addView(menu.row(ctx, r, dp));
+        GlassMenu menu = new GlassMenu(overlay, panel, anchor, new GlassMorph(panel, glass, anchor, m.px(RADIUS)));
+        for (Row r : rows) panel.addView(menu.row(ctx, m, r));
 
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        int w = Math.max(minWidth, Math.min(panel.getMeasuredWidth(), Math.round(320 * dp)));
+        int w = Math.max(minWidth, Math.min(panel.getMeasuredWidth(), m.px(MAX_WIDTH)));
         int h = panel.getMeasuredHeight();
         int[] a = new int[2], o = new int[2];
         anchor.getLocationOnScreen(a);
         overlay.getLocationOnScreen(o);
         int ax = a[0] - o[0], ay = a[1] - o[1];
-        int gapPx = Math.round(8 * dp);
+        int gap = m.px(GAP);
         int x = alignEnd ? ax + anchor.getWidth() - w : ax;
-        int y = ay + anchor.getHeight() + gapPx;
-        boolean above = y + h > overlay.getHeight() - gapPx;
-        if (above) y = Math.max(gapPx, ay - h - gapPx);
-        x = Math.max(gapPx, Math.min(x, overlay.getWidth() - w - gapPx));
+        int y = ay + anchor.getHeight() + gap;
+        boolean above = y + h > overlay.getHeight() - gap;
+        if (above) y = Math.max(gap, ay - h - gap);
+        x = Math.max(gap, Math.min(x, overlay.getWidth() - w - gap));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = x;
         lp.topMargin = y;
@@ -114,51 +110,14 @@ final class GlassMenu {
         if (onDismiss != null) onDismiss.run();
     }
 
-    private View row(Context ctx, Row r, float dp) {
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int ph = Math.round(12 * dp), pv = Math.round(8 * dp);
-        row.setPadding(ph, pv, Math.round(16 * dp), pv);
-        row.setMinimumHeight(Math.round(36 * dp));
-        row.setFocusable(true);
-        row.setClickable(true);
-        row.setBackground(new VibrantFill(14 * dp, 0, ControlCenter.FILL_FOCUSED));
-        ColorStateList ink = ctx.getColorStateList(R.color.glass_ink);
-        if (r.icon != 0) {
-            ImageView icon = new ImageView(ctx);
-            icon.setImageResource(r.icon);
-            icon.setImageTintList(ink);
-            icon.setDuplicateParentStateEnabled(true);
-            int side = Math.round(18 * dp);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
-            lp.rightMargin = Math.round(10 * dp);
-            row.addView(icon, lp);
-        }
-        TextView title = new TextView(ctx);
-        title.setText(r.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        title.setTextColor(ink);
-        title.setTypeface(ctx.getResources().getFont(R.font.inter_medium));
-        title.setSingleLine(true);
-        title.setDuplicateParentStateEnabled(true);
-        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (r.dot) {
-            View dot = new View(ctx);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(0xFF30D158);
-            dot.setBackground(g);
-            int side = Math.round(7 * dp);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
-            lp.leftMargin = Math.round(12 * dp);
-            row.addView(dot, lp);
-        }
-        row.setOnClickListener(v -> {
+    private View row(Context ctx, HomeMetrics m, Row r) {
+        GlassRow row = new GlassRow(ctx, m, GlassRow.Size.COMPACT, 0, r.icon, r.title);
+        if (r.dot) row.dot(HomeStyle.CONNECTED);
+        row.view.setOnClickListener(v -> {
             if (morph.isClosing()) return;
             dismiss();
             if (r.action != null) r.action.run();
         });
-        return row;
+        return row.view;
     }
 }

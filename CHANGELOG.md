@@ -2,6 +2,21 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.3.1
+
+Home, its menus, Control Center, Home Settings and the screensaver now share one set of sizes, fonts and colors.
+
+### Changed
+
+- **The context menu matches Control Center.** Its rows use the same text, icons, corners and focus as Control Center's.
+- **One clock everywhere.** The screensaver's clock now uses the same font and size as Control Center's, and the status pill shows the time as `9:41`, without AM or PM, like the other two.
+- **Sizes scale on every TV.** The status pill, the hint under the grid, the menus and the screensaver's caption and clock now scale with the screen like the rest of Home, so they keep their proportions on TVs that aren't the reference size.
+- **Animations off means no fades.** With animations turned off, opening Home Settings or the screensaver no longer fades.
+
+### Fixed
+
+- A Top Shelf picture that finished loading after you left Home is now dropped instead of being drawn.
+
 ## v1.3.0
 
 A screensaver with high-resolution photos from the internet in the categories you choose, a Top Shelf in each app's own colors, and no more themes.

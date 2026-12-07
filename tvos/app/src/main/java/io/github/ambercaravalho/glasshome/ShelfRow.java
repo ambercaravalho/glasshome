@@ -6,7 +6,6 @@ import android.graphics.drawable.BitmapDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -52,6 +51,7 @@ final class ShelfRow {
     private String pkg;
     private ShelfContent content;
     private int current;
+    private boolean released;
 
     ShelfRow(RecyclerView view, HomeMetrics m, Host host) {
         this.view = view;
@@ -134,7 +134,10 @@ final class ShelfRow {
         view.animate().alpha(gridRow == 0 ? 1f : 0f).setDuration(durationMs).start();
     }
 
+    /** Home is going away: stops decoding, and drops any picture that finishes afterwards. */
     void release() {
+        released = true;
+        main.removeCallbacksAndMessages(null);
         decoder.shutdownNow();
         pictures.evictAll();
     }
@@ -150,9 +153,9 @@ final class ShelfRow {
         }
         Context ctx = view.getContext().getApplicationContext();
         decoder.execute(() -> {
-            Bitmap b = TopShelf.decodeImage(ctx, item.image, w, h);
+            Bitmap b = Bitmaps.decodeSampled(() -> item.image.open(ctx), w, h);
             main.post(() -> {
-                if (b == null) return;
+                if (b == null || released) return;
                 pictures.put(key, b);
                 if (cell.item == item) cell.setPicture(b);
             });
@@ -177,68 +180,34 @@ final class ShelfRow {
         }
     }
 
-    private final class Cell extends RecyclerView.ViewHolder {
-        final FrameLayout frame;
-        final TextView section, name;
-        final AppCardView card;
+    private final class Cell extends CardCell {
+        final TextView section;
         ShelfItem item;
 
         Cell(Context ctx) {
-            super(new FrameLayout(ctx));
-            frame = (FrameLayout) itemView;
-            frame.setClipChildren(false);
-            frame.setFocusable(true);
-            int cardTop = m.shelfRowTop - m.shelfLabelTop;
-
-            section = new TextView(ctx);
-            section.setTextColor(0xB3FFFFFF);
-            section.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12 * m.dp);
-            section.setTypeface(ctx.getResources().getFont(R.font.inter_semibold));
-            section.setSingleLine(true);
-            section.setIncludeFontPadding(false);
-            section.setShadowLayer(6 * m.dp, 0, m.dp, 0x80000000);
+            super(ctx, m, m.shelfRowTop - m.shelfLabelTop, 0, m.shelfCardH, m.px(300));
+            section = HomeText.line(ctx, HomeText.Role.HEADING, m);
+            section.setTextColor(HomeStyle.TEXT_SECONDARY);
+            HomeText.shadow(section, HomeText.Shadow.SOFT, m);
             FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(m.px(320), ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.START);
             sl.leftMargin = m.shelfGap / 2;
             frame.addView(section, sl);
 
-            card = new AppCardView(ctx);
-            card.setRadius(m.iconRadius);
-            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(0, m.shelfCardH,
-                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            cl.topMargin = cardTop;
-            frame.addView(card, cl);
-
-            name = new TextView(ctx);
-            name.setTextColor(0xF2FFFFFF);
-            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 11 * m.dp);
-            name.setTypeface(ctx.getResources().getFont(R.font.inter_medium));
-            name.setGravity(Gravity.CENTER_HORIZONTAL);
-            name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            name.setShadowLayer(6 * m.dp, 0, m.dp, 0x80000000);
-            name.setAlpha(0f);
-            FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(m.px(300), ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            nl.topMargin = cardTop + m.shelfCardH + Math.round(m.shelfCardH * (HomeMetrics.FOCUS_SCALE - 1f) / 2f)
-                    + m.px(6);
-            frame.addView(name, nl);
-
-            frame.setOnFocusChangeListener((v, has) -> {
-                card.setLifted(has, true);
-                frame.setTranslationZ(has ? 1f : 0f);
-                name.animate().alpha(has ? 1f : 0f).setDuration(has ? 220 : 120).start();
-                int pos = getBindingAdapterPosition();
-                if (has && pos != RecyclerView.NO_POSITION) {
-                    current = pos;
-                    host.itemFocused(items.get(pos));
-                }
-            });
             frame.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) host.itemChosen(items.get(pos));
             });
             frame.setOnKeyListener((v, code, e) -> e.getAction() == KeyEvent.ACTION_DOWN && onKey(code));
+        }
+
+        @Override
+        void onFocusChanged(boolean has) {
+            int pos = getBindingAdapterPosition();
+            if (has && pos != RecyclerView.NO_POSITION) {
+                current = pos;
+                host.itemFocused(items.get(pos));
+            }
         }
 
         void bind(ShelfItem item, String sectionTitle) {
@@ -253,9 +222,7 @@ final class ShelfRow {
             section.setVisibility(sectionTitle == null ? View.INVISIBLE : View.VISIBLE);
             name.setText(item.subtitle == null ? item.title : item.title + "  \u00B7  " + item.subtitle);
             frame.setContentDescription(item.subtitle == null ? item.title : item.title + ", " + item.subtitle);
-            boolean focused = frame.isFocused();
-            card.setLifted(focused, false);
-            name.setAlpha(focused ? 1f : 0f);
+            settle();
             picture(this, item);
         }
 

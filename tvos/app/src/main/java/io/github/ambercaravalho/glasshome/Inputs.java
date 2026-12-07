@@ -40,7 +40,8 @@ final class Inputs {
         }
     }
 
-    private Inputs() { }
+    private Inputs() {
+    }
 
     static List<Source> list(Context ctx, String liveTvPkg) {
         List<Source> out = new ArrayList<>();

@@ -13,7 +13,8 @@ final class Connectors {
     static final List<ShelfConnector> ALL = Collections.unmodifiableList(Arrays.asList(
             new SampleConnector()));
 
-    private Connectors() { }
+    private Connectors() {
+    }
 
     static ShelfConnector byId(List<ShelfConnector> all, String id) {
         if (id == null) return null;

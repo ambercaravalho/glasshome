@@ -5,18 +5,19 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
+import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.util.TypedValue;
-import android.view.Gravity;
+import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -33,9 +34,6 @@ import java.util.concurrent.Executors;
 
 /** Home: the Top Shelf, the app grid on its glass platter, and the status pill with the time and Inputs. */
 public class MainActivity extends Activity implements ControlCenter.Host {
-    /** tvOS's focus ease: quick out of the gate, long settle. */
-    static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.9f, 0.25f, 1f);
-
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private HomeMetrics m;
@@ -105,7 +103,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         placeChrome();
         setUpGrid();
         shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title, m.screenW, m.screenH,
-                m.titleSp * m.dp, 32 * m.dp);
+                HomeText.size(HomeText.Role.DISPLAY, m), m.px(32));
         shelfLoader = new ShelfLoader(this, main);
         shelfRow = new ShelfRow(findViewById(R.id.shelf_row), m, shelfHost);
         placeShelfRow();
@@ -116,7 +114,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         f.addAction(Intent.ACTION_PACKAGE_REMOVED);
         f.addAction(Intent.ACTION_PACKAGE_CHANGED);
         f.addDataScheme("package");
-        registerReceiver(packages, f);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(packages, f, RECEIVER_NOT_EXPORTED);
+        else registerReceiver(packages, f);
         reloadApps();
     }
 
@@ -192,7 +191,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         if (pkg != null) i.putExtra(SettingsActivity.EXTRA_APP, pkg);
         try {
             startActivity(i);
-            if (Motion.on()) overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            Motion.fade(this);
             settingsOpened = true;
         } catch (RuntimeException e) {
             toast(R.string.not_available);
@@ -259,20 +258,27 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     // ---- layout ---------------------------------------------------------------------------------
 
     private void placeChrome() {
-        float dp = getResources().getDisplayMetrics().density;
         FrameLayout.LayoutParams tl = (FrameLayout.LayoutParams) titleBox.getLayoutParams();
         tl.leftMargin = m.titleX;
         tl.topMargin = m.titleY;
         titleBox.setLayoutParams(tl);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.titleSp * m.dp);
+        HomeText.style(title, HomeText.Role.DISPLAY, m);
         title.setMaxWidth(Math.round(m.screenW * 0.62f));
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setEllipsize(TextUtils.TruncateAt.END);
 
         FrameLayout.LayoutParams bl = (FrameLayout.LayoutParams) topBar.getLayoutParams();
         bl.topMargin = m.pillTop;
         bl.rightMargin = m.pillRight;
         bl.height = m.pillH;
         topBar.setLayoutParams(bl);
+        inputsPill.setPadding(m.px(9), 0, m.px(11), 0);
+        timePill.setPadding(m.px(11), 0, m.px(4), 0);
+        place(findViewById(R.id.inputs_icon), m.px(13), m.px(13), 0);
+        place(HomeText.style((TextView) findViewById(R.id.inputs_label), HomeText.Role.SMALL, m),
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, m.px(5));
+        HomeText.style((TextView) findViewById(R.id.clock), HomeText.Role.SMALL, m);
+        place(findViewById(R.id.avatar), m.px(20), m.px(20), m.px(7));
+        place(findViewById(R.id.avatar_icon), m.px(12), m.px(12), 0);
         // One glass capsule for the status area, as tvOS has; the time and Inputs are segments of it that light up
         // when focused, not glass of their own.
         LiquidGlassDrawable glass = new LiquidGlassDrawable(topBar, LiquidGlassDrawable.PILL);
@@ -282,7 +288,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         // Siblings draw in Z order, so the overlay has to sit above the bar's elevation to cover the pills.
         overlay.setTranslationZ(m.px(8));
         for (View pill : new View[] {inputsPill, timePill}) {
-            pill.setBackground(new VibrantFill(m.pillH / 2f, 0, ControlCenter.FILL_FOCUSED));
+            pill.setBackground(new VibrantFill(m.pillH / 2f, 0, HomeStyle.FILL_FOCUSED));
         }
         inputsPill.setVisibility(cfg.inputsPill ? View.VISIBLE : View.GONE);
         inputsPill.setOnClickListener(v -> showInputs(inputsPill));
@@ -301,10 +307,23 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         inputsPill.setOnKeyListener(down);
         timePill.setOnKeyListener(down);
         lowerBackdrop.setColorFilter(Color.argb(gridDim(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
-        hint.setTranslationY(-4 * dp);
+        HomeText.style(hint, HomeText.Role.LABEL, m);
+        hint.setTextColor(HomeStyle.TEXT_LABEL);
+        HomeText.shadow(hint, HomeText.Shadow.STRONG, m);
+        FrameLayout.LayoutParams hl = (FrameLayout.LayoutParams) hint.getLayoutParams();
+        hl.bottomMargin = m.px(22);
+        hint.setLayoutParams(hl);
         ViewGroup.LayoutParams el = scrollEdge.getLayoutParams();
         el.height = m.pillTop + m.pillH + m.px(30);
         scrollEdge.setLayoutParams(el);
+    }
+
+    private static void place(View v, int w, int h, int marginStart) {
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+        lp.width = w;
+        lp.height = h;
+        lp.setMarginStart(marginStart);
+        v.setLayoutParams(lp);
     }
 
     private View firstPill() {
@@ -315,8 +334,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         View v = findViewById(R.id.shelf_row);
         FrameLayout.LayoutParams sl = (FrameLayout.LayoutParams) v.getLayoutParams();
         sl.topMargin = m.shelfLabelTop;
-        sl.height = m.shelfRowTop - m.shelfLabelTop + m.shelfCardH
-                + Math.round(m.shelfCardH * (HomeMetrics.FOCUS_SCALE - 1f) / 2f) + m.px(30);
+        sl.height = m.shelfRowTop - m.shelfLabelTop + m.labelTop(m.shelfCardH) + m.px(24);
         v.setLayoutParams(sl);
     }
 
@@ -384,7 +402,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         GridLayoutManager lm = new GridLayoutManager(this, HomeMetrics.COLUMNS) {
             @Override
             public boolean requestChildRectangleOnScreen(@NonNull RecyclerView parent, @NonNull View child,
-                                                         @NonNull android.graphics.Rect rect, boolean immediate,
+                                                         @NonNull Rect rect, boolean immediate,
                                                          boolean focusedChildVisible) {
                 return false;
             }
@@ -444,7 +462,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         glass.adaptShadow();
     }
 
-    private static void ink(View v, android.content.res.ColorStateList ink) {
+    private static void ink(View v, ColorStateList ink) {
         if (v instanceof TextView) ((TextView) v).setTextColor(ink);
         else if (v instanceof ImageView) ((ImageView) v).setImageTintList(ink);
         if (v instanceof ViewGroup) {
@@ -516,7 +534,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         row = target;
         int dy = m.scrollFor(target) - scrollY;
         if (dy != 0) {
-            if (animate && Motion.on()) grid.smoothScrollBy(0, dy, EASE, 480);
+            if (animate && Motion.on()) grid.smoothScrollBy(0, dy, Motion.EASE, 480);
             else grid.scrollBy(0, dy);
         }
         boolean lower = target > 0;
@@ -552,11 +570,11 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
         boolean pill = anchor == inputsPill;
         captureOverlay(0);
-        GlassMenu.show(overlay, anchor, rows, !pill, Math.max(anchor.getWidth(), Math.round(170 * m.dp)));
+        GlassMenu.show(overlay, anchor, m, rows, !pill, Math.max(anchor.getWidth(), m.px(170)));
     }
 
     void openControlCenter() {
-        captureOverlay(ControlCenter.SCRIM >>> 24);
+        captureOverlay(HomeStyle.OVERLAY_SCRIM >>> 24);
         ControlCenter.show(overlay, timePill, m, this);
     }
 
@@ -567,12 +585,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     @Override
     public void startScreensaver() {
-        try {
-            startActivity(new Intent(this, AerialActivity.class));
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        } catch (RuntimeException e) {
-            toast(R.string.not_available);
-        }
+        SystemIntents.startScreensaver(this);
     }
 
     private final Runnable idle = this::onIdle;
@@ -630,8 +643,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         rows.add(new GlassMenu.Row(R.drawable.ic_settings, getString(R.string.app_info), false,
                 () -> SystemIntents.open(this, SystemIntents.appInfo(app.pkg))));
         captureOverlay(0);
-        GlassMenu.show(overlay, cell.itemView, rows, (pos % HomeMetrics.COLUMNS) >= HomeMetrics.COLUMNS / 2,
-                Math.round(180 * m.dp));
+        GlassMenu.show(overlay, cell.itemView, m, rows, (pos % HomeMetrics.COLUMNS) >= HomeMetrics.COLUMNS / 2,
+                m.px(180));
     }
 
     private void startMove(Apps.App app) {
@@ -712,45 +725,14 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
 
         void refreshLabels() {
-            for (Cell c : bound) c.updateLabel(true);
+            for (Cell c : bound) c.updateName(true);
         }
     }
 
-    private final class Cell extends RecyclerView.ViewHolder {
-        final FrameLayout frame;
-        final AppCardView card;
-        final TextView label;
-
+    private final class Cell extends CardCell {
         Cell(Context ctx) {
-            super(new FrameLayout(ctx));
-            frame = (FrameLayout) itemView;
+            super(ctx, m, 0, m.iconW, m.iconH, m.iconW + m.gap);
             frame.setLayoutParams(new RecyclerView.LayoutParams(m.cellW, m.rowPitch));
-            frame.setClipChildren(false);
-            frame.setFocusable(true);
-            card = new AppCardView(ctx);
-            card.setRadius(m.iconRadius);
-            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(m.iconW, m.iconH, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            frame.addView(card, cl);
-            label = new TextView(ctx);
-            label.setTextColor(0xF2FFFFFF);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, 11 * m.dp);
-            label.setTypeface(ctx.getResources().getFont(R.font.inter_medium));
-            label.setGravity(Gravity.CENTER_HORIZONTAL);
-            label.setSingleLine(true);
-            label.setShadowLayer(6 * m.dp, 0, m.dp, 0x80000000);
-            label.setAlpha(0f);
-            FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(m.iconW + m.gap, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            ll.topMargin = m.iconH + Math.round(m.iconH * (HomeMetrics.FOCUS_SCALE - 1f) / 2f) + m.px(6);
-            frame.addView(label, ll);
-
-            frame.setOnFocusChangeListener((v, has) -> {
-                card.setLifted(has, true);
-                frame.setTranslationZ(has ? 1f : 0f);
-                updateLabel(true);
-                int pos = getBindingAdapterPosition();
-                if (has && pos != RecyclerView.NO_POSITION) onCardFocused(pos);
-            });
             frame.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
                 if (pos == RecyclerView.NO_POSITION) return;
@@ -769,22 +751,24 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             frame.setOnKeyListener((v, code, e) -> e.getAction() == KeyEvent.ACTION_DOWN && onCardKey(this, code));
         }
 
-        void bind(Apps.App app) {
-            card.bind(app);
-            card.setJiggle(moving >= 0 && getBindingAdapterPosition() == moving);
-            label.setText(app.label);
-            frame.setContentDescription(app.label);
-            boolean focused = frame.isFocused();
-            card.setLifted(focused, false);
-            updateLabel(false);
+        @Override
+        void onFocusChanged(boolean has) {
+            int pos = getBindingAdapterPosition();
+            if (has && pos != RecyclerView.NO_POSITION) onCardFocused(pos);
         }
 
         /** tvOS names the focused app only below the top row. */
-        void updateLabel(boolean animate) {
-            int pos = getBindingAdapterPosition();
-            boolean show = frame.isFocused() && pos >= HomeMetrics.COLUMNS;
-            if (animate) label.animate().alpha(show ? 1f : 0f).setDuration(show ? 220 : 120).start();
-            else label.setAlpha(show ? 1f : 0f);
+        @Override
+        boolean showsName() {
+            return frame.isFocused() && getBindingAdapterPosition() >= HomeMetrics.COLUMNS;
+        }
+
+        void bind(Apps.App app) {
+            card.bind(app);
+            card.setJiggle(moving >= 0 && getBindingAdapterPosition() == moving);
+            name.setText(app.label);
+            frame.setContentDescription(app.label);
+            settle();
         }
     }
 

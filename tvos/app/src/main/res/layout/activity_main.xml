@@ -46,18 +46,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content">
 
+        <!-- Styled in code by HomeText, like the rest of Home's text. -->
         <TextView
             android:id="@+id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/inter_bold"
-            android:includeFontPadding="false"
-            android:letterSpacing="0"
-            android:maxLines="1"
-            android:shadowColor="#80000000"
-            android:shadowDy="2"
-            android:shadowRadius="12"
-            android:textColor="#FFFFFF" />
+            android:maxLines="1" />
     </FrameLayout>
 
     <!-- The Top Shelf's row of content from the focused app's connector, above the platter. -->
@@ -87,6 +81,7 @@
         android:alpha="0"
         android:importantForAccessibility="no" />
 
+    <!-- Sizes and text styles come from HomeMetrics and HomeText in MainActivity.placeChrome(). -->
     <LinearLayout
         android:id="@+id/top_bar"
         android:layout_width="wrap_content"
@@ -102,28 +97,23 @@
             android:focusable="true"
             android:clickable="true"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="9dp"
-            android:paddingEnd="11dp">
+            android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="13dp"
-                android:layout_height="13dp"
+                android:id="@+id/inputs_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:duplicateParentState="true"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_input"
                 android:tint="@color/glass_ink" />
 
             <TextView
+                android:id="@+id/inputs_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
                 android:duplicateParentState="true"
-                android:fontFamily="@font/inter_medium"
-                android:includeFontPadding="false"
-                android:text="@string/inputs"
-                android:textColor="@color/glass_ink"
-                android:textSize="11sp" />
+                android:text="@string/inputs" />
         </LinearLayout>
 
         <LinearLayout
@@ -134,32 +124,27 @@
             android:focusable="true"
             android:clickable="true"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="11dp"
-            android:paddingEnd="4dp">
+            android:orientation="horizontal">
 
             <TextClock
                 android:id="@+id/clock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:duplicateParentState="true"
-                android:fontFamily="@font/inter_medium"
-                android:format12Hour="h:mm a"
-                android:format24Hour="H:mm"
-                android:includeFontPadding="false"
-                android:textColor="@color/glass_ink"
-                android:textSize="11sp" />
+                android:format12Hour="h:mm"
+                android:format24Hour="H:mm" />
 
             <FrameLayout
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginStart="7dp"
+                android:id="@+id/avatar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:background="@drawable/avatar_ring"
                 android:duplicateParentState="true">
 
                 <ImageView
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
+                    android:id="@+id/avatar_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:duplicateParentState="true"
                     android:importantForAccessibility="no"
@@ -174,13 +159,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="18dp"
-        android:alpha="0"
-        android:fontFamily="@font/inter_medium"
-        android:shadowColor="#99000000"
-        android:shadowRadius="8"
-        android:textColor="#E6FFFFFF"
-        android:textSize="12sp" />
+        android:alpha="0" />
 
     <io.github.ambercaravalho.glasshome.FocusTrap
         android:id="@+id/overlay"

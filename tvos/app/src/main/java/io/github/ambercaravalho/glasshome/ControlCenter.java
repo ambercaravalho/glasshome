@@ -2,14 +2,11 @@ package io.github.ambercaravalho.glasshome;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.provider.Settings;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
@@ -19,11 +16,6 @@ import android.widget.TextView;
  * Inputs, Picture and the screensaver, then TV Settings, Home Settings and Edit Home Screen. Back or Home closes it.
  */
 final class ControlCenter {
-    /** Tiles and rows sit on the panel's glass, so they are fills, not glass of their own. */
-    static final int FILL = 0x1FFFFFFF, FILL_FOCUSED = 0xF2FFFFFF;
-    /** The dimming between Home and the panel; Home's snapshot for the panel's glass is darkened to match. */
-    static final int SCRIM = 0x66000000;
-
     interface Host {
         void showInputsFrom(View anchor);
         void startScreensaver();
@@ -50,7 +42,7 @@ final class ControlCenter {
     static ControlCenter show(FocusTrap overlay, View anchor, HomeMetrics m, Host host) {
         Context ctx = overlay.getContext();
         View scrim = new View(ctx);
-        scrim.setBackgroundColor(SCRIM);
+        scrim.setBackgroundColor(HomeStyle.OVERLAY_SCRIM);
         scrim.setAlpha(0f);
         overlay.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -69,20 +61,14 @@ final class ControlCenter {
         ControlCenter cc = new ControlCenter(overlay, scrim, panel, anchor, morph);
 
         // The time and date.
-        TextClock time = new TextClock(ctx);
+        TextClock time = HomeText.style(new TextClock(ctx), HomeText.Role.CLOCK, m);
         time.setFormat12Hour("h:mm");
         time.setFormat24Hour("H:mm");
-        time.setTextColor(0xFFFFFFFF);
-        time.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.px(30));
-        time.setTypeface(ctx.getResources().getFont(R.font.inter_semibold));
-        time.setIncludeFontPadding(false);
         panel.addView(time);
-        TextClock date = new TextClock(ctx);
+        TextClock date = HomeText.style(new TextClock(ctx), HomeText.Role.SMALL, m);
         date.setFormat12Hour("EEEE, MMMM d");
         date.setFormat24Hour("EEEE, d MMMM");
-        date.setTextColor(0xB3FFFFFF);
-        date.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.px(11));
-        date.setTypeface(ctx.getResources().getFont(R.font.inter_medium));
+        date.setTextColor(HomeStyle.TEXT_SECONDARY);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         dl.topMargin = m.px(3);
@@ -172,24 +158,19 @@ final class ControlCenter {
         t.setPadding(m.px(12), m.px(8), m.px(10), m.px(8));
         t.setFocusable(true);
         t.setClickable(true);
-        t.setBackground(new VibrantFill(m.px(18), FILL, FILL_FOCUSED));
+        t.setBackground(new VibrantFill(m.px(18), HomeStyle.FILL, HomeStyle.FILL_FOCUSED));
         t.setOnClickListener(v -> {
             if (!morph.isClosing()) click.onClick(v);
         });
-        ColorStateList ink = ctx.getColorStateList(R.color.glass_ink);
-        ImageView i = new ImageView(ctx);
-        i.setImageResource(icon);
-        i.setImageTintList(ink);
-        i.setDuplicateParentStateEnabled(true);
-        t.addView(i, new LinearLayout.LayoutParams(m.px(18), m.px(18)));
-        TextView tv = label(ctx, m, title, 12, ink, R.font.inter_semibold);
+        t.addView(GlassRow.icon(ctx, icon), new LinearLayout.LayoutParams(m.px(18), m.px(18)));
+        TextView tv = label(ctx, m, HomeText.Role.HEADING, title);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.topMargin = m.px(6);
         t.addView(tv, tl);
         if (detail != null && !detail.isEmpty()) {
-            TextView d = label(ctx, m, detail, 10, ink, R.font.inter_regular);
-            d.setAlpha(0.75f);
+            TextView d = label(ctx, m, HomeText.Role.DETAIL, detail);
+            d.setAlpha(HomeStyle.INK_SECONDARY_ALPHA);
             t.addView(d);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
@@ -199,39 +180,19 @@ final class ControlCenter {
     }
 
     private void wideRow(Context ctx, HomeMetrics m, int icon, String title, View.OnClickListener click) {
-        LinearLayout r = new LinearLayout(ctx);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(m.px(12), 0, m.px(12), 0);
-        r.setFocusable(true);
-        r.setClickable(true);
-        r.setBackground(new VibrantFill(m.px(14), FILL, FILL_FOCUSED));
-        r.setOnClickListener(v -> {
+        GlassRow r = new GlassRow(ctx, m, GlassRow.Size.COMPACT, HomeStyle.FILL, icon, title);
+        r.view.setOnClickListener(v -> {
             if (!morph.isClosing()) click.onClick(v);
         });
-        ColorStateList ink = ctx.getColorStateList(R.color.glass_ink);
-        ImageView i = new ImageView(ctx);
-        i.setImageResource(icon);
-        i.setImageTintList(ink);
-        i.setDuplicateParentStateEnabled(true);
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(m.px(16), m.px(16));
-        il.rightMargin = m.px(10);
-        r.addView(i, il);
-        r.addView(label(ctx, m, title, 12, ink, R.font.inter_medium));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, m.px(36));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                m.px(GlassRow.Size.COMPACT.height));
         lp.topMargin = m.px(6);
-        panel.addView(r, lp);
+        panel.addView(r.view, lp);
     }
 
-    private static TextView label(Context ctx, HomeMetrics m, String text, int sizeDp, ColorStateList ink, int font) {
-        TextView tv = new TextView(ctx);
+    private static TextView label(Context ctx, HomeMetrics m, HomeText.Role role, String text) {
+        TextView tv = HomeText.line(ctx, role, m);
         tv.setText(text);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, m.px(sizeDp));
-        tv.setTextColor(ink);
-        tv.setTypeface(ctx.getResources().getFont(font));
-        tv.setSingleLine(true);
-        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tv.setIncludeFontPadding(false);
         tv.setDuplicateParentStateEnabled(true);
         return tv;
     }

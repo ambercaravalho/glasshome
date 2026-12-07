@@ -1,6 +1,7 @@
 package io.github.ambercaravalho.glasshome;
 
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -9,6 +10,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
@@ -26,7 +28,10 @@ import androidx.dynamicanimation.animation.SpringAnimation;
  * Siri Remote's touch surface there is nothing to drive that. While being moved, it jiggles. With animations off,
  * it only grows.
  */
+@SuppressLint("ViewConstructor")
 final class AppCardView extends View {
+    /** An empty card's gradient, and the color an icon's tint leans toward. */
+    private static final int TILE_TOP = 0xFF2C2C2E, TILE_BOTTOM = 0xFF1C1C1E;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bounds = new RectF();
     /** The card's continuous-corner outline, which its content is clipped to. */
@@ -35,15 +40,14 @@ final class AppCardView extends View {
     private final float lift;
     private float radius;
     private Drawable banner, icon;
-    private int tileTop = 0xFF2C2C2E, tileBottom = 0xFF1C1C1E;
+    private int tileTop = TILE_TOP, tileBottom = TILE_BOTTOM;
     private boolean tileShaderStale = true;
     private ValueAnimator jiggle;
     private boolean lifted;
 
-    AppCardView(Context ctx) {
+    AppCardView(Context ctx, HomeMetrics m) {
         super(ctx);
-        float dp = getResources().getDisplayMetrics().density;
-        lift = 14 * dp;
+        lift = m.px(14);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -57,7 +61,7 @@ final class AppCardView extends View {
 
     private SpringAnimation spring(DynamicAnimation.ViewProperty property) {
         SpringAnimation a = new SpringAnimation(this, property, 1f);
-        a.getSpring().setStiffness(520f).setDampingRatio(0.68f);
+        a.getSpring().setStiffness(Motion.FOCUS_STIFFNESS).setDampingRatio(Motion.FOCUS_DAMPING);
         return a;
     }
 
@@ -90,8 +94,8 @@ final class AppCardView extends View {
             tileTop = mix(c, Color.WHITE, 0.12f);
             tileBottom = mix(c, Color.BLACK, 0.28f);
         } else {
-            tileTop = 0xFF2C2C2E;
-            tileBottom = 0xFF1C1C1E;
+            tileTop = TILE_TOP;
+            tileBottom = TILE_BOTTOM;
         }
         tileShaderStale = true;
         setContentDescription(label);
@@ -177,7 +181,7 @@ final class AppCardView extends View {
         if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
             c.drawBitmap(((BitmapDrawable) d).getBitmap(), null, new RectF(0, 0, 16, 16), new Paint(Paint.FILTER_BITMAP_FLAG));
         } else {
-            android.graphics.Rect old = d.copyBounds();
+            Rect old = d.copyBounds();
             d.setBounds(0, 0, 16, 16);
             d.draw(c);
             d.setBounds(old);
@@ -210,8 +214,8 @@ final class AppCardView extends View {
             int m = buckets[best];
             return Color.rgb((int) (sums[best][0] / m), (int) (sums[best][1] / m), (int) (sums[best][2] / m));
         }
-        if (n == 0) return 0xFF2C2C2E;
-        return mix(Color.rgb((int) (r / n), (int) (g / n), (int) (bl / n)), 0xFF2C2C2E, 0.4f);
+        if (n == 0) return TILE_TOP;
+        return mix(Color.rgb((int) (r / n), (int) (g / n), (int) (bl / n)), TILE_TOP, 0.4f);
     }
 
     static int mix(int a, int b, float t) {
