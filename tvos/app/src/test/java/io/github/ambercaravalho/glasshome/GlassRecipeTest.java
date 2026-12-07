@@ -4,9 +4,13 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-/** The glass mix: shares that add up, the layer alphas that reproduce them, materialisation and adaptation. */
+/**
+ * The glass mix: shares that add up, the layer alphas that reproduce them, materialisation, adaptation and the blend
+ * between dark and light.
+ */
 public class GlassRecipeTest {
     private static final GlassRecipe[] ALL = {GlassRecipe.DARK, GlassRecipe.LIGHT, GlassRecipe.CLEAR,
             GlassRecipe.FOCUSED, GlassRecipe.FROSTED};
@@ -51,6 +55,19 @@ public class GlassRecipeTest {
         assertTrue(GlassRecipe.lightFor(0.5f, true));
         assertTrue(GlassRecipe.lightFor(0.7f, false));
         assertFalse(GlassRecipe.lightFor(0.3f, true));
+    }
+
+    @Test
+    public void flippingGlassMixesBetweenItsKinds() {
+        assertSame(GlassRecipe.DARK, GlassRecipe.mix(GlassRecipe.DARK, GlassRecipe.LIGHT, 0f));
+        assertSame(GlassRecipe.LIGHT, GlassRecipe.mix(GlassRecipe.DARK, GlassRecipe.LIGHT, 1f));
+        GlassRecipe half = GlassRecipe.mix(GlassRecipe.DARK, GlassRecipe.LIGHT, 0.5f);
+        assertEquals(1f, half.sharp + half.blurred + half.tint, 1e-4f);
+        assertEquals((GlassRecipe.DARK.tint + GlassRecipe.LIGHT.tint) / 2f, half.tint, 1e-4f);
+        assertEquals(0xFF000000, half.tintColor & 0xFF000000);
+        int red = (half.tintColor >> 16) & 0xFF;
+        assertTrue(red > 0x4D && red < 0xF5);
+        assertEquals(0xFF808080, GlassRecipe.lerpColor(0xFF000000, 0xFFFFFFFF, 0.5f));
     }
 
     @Test

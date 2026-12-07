@@ -234,11 +234,12 @@ final class TopShelf {
         in.setAlpha(0f);
         in.bringToFront();
         boolean first = out.getDrawable() == null;
+        long fade = first ? 300 : FADE_MS;
         Motion.fade(out, 0f, FADE_MS);
-        Motion.fade(in, 1f, first ? 300 : FADE_MS, () -> {
+        Motion.fade(in, 1f, fade, () -> {
             if (key.equals(shownKey)) out.setImageDrawable(null);
         });
-        if (p.glass != null) GlassBackdrop.set(p.glass, screenW, screenH);
+        if (p.glass != null) GlassBackdrop.set(p.glass, screenW, screenH, Motion.on() ? fade : 0);
         setTitle(name);
     }
 

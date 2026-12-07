@@ -2,6 +2,15 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.4.4
+
+Glass that changes with the background, and section titles that make room only when they need to.
+
+### Fixed
+
+- **The status pill changes with the background.** Its glass used to catch up well after the Top Shelf picture had changed; now it fades to the new picture at the same time, as the app row does, and its switch between dark and light glass blends instead of jumping.
+- **Section titles sit close to their cards.** A title such as Popular Movies rests just above its first card, rises out of the way while that card is focused and grown, and settles back when focus moves on to the next card. See [Top Shelf content](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#home).
+
 ## v1.4.3
 
 A Top Shelf that opens out in place, and release notes that are easier to read.

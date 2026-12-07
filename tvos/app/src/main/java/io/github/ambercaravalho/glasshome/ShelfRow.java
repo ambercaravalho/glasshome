@@ -15,6 +15,8 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -64,10 +66,13 @@ final class ShelfRow {
     private int cardH;
     private boolean open;
     private ValueAnimator sizing;
+    /** The widest a section title runs before it is cut short. */
+    private final int titleW;
 
     ShelfRow(RecyclerView view, HomeMetrics m, Host host) {
         this.view = view;
         this.m = m;
+        this.titleW = m.px(320);
         this.host = host;
         this.cardH = m.shelfCardH;
         int budget = Performance.cacheBytes(Performance.device(view.getContext()).memoryClassMb, 16);
@@ -237,11 +242,26 @@ final class ShelfRow {
             Cell c = (Cell) view.getChildViewHolder(view.getChildAt(i));
             if (c.item != null) c.size(c.item);
         }
+        placeTitles();
         if (anchor < 0 || !showing()) return;
         int frameW = HomeMetrics.shelfCardW(items.get(current).shape, h) + m.shelfGap;
         int room = view.getWidth() - view.getPaddingLeft() - view.getPaddingRight();
         int offset = Math.round(anchor - frameW / 2f) - view.getPaddingLeft();
         layout.scrollToPositionWithOffset(current, current == 0 ? 0 : Math.max(0, Math.min(offset, room - frameW)));
+    }
+
+    /** The focused card's cell, or null when focus isn't on a card. */
+    private View focusedFrame() {
+        for (int i = 0; i < view.getChildCount(); i++) if (view.getChildAt(i).isFocused()) return view.getChildAt(i);
+        return null;
+    }
+
+    /** Moves every section title to rest above its card, or to rise clear of the focused card while it is under it. */
+    private void placeTitles() {
+        View focused = focusedFrame();
+        for (int i = 0; i < view.getChildCount(); i++) {
+            ((Cell) view.getChildViewHolder(view.getChildAt(i))).placeTitle(focused, true);
+        }
     }
 
     /** Home is going away: stops decoding, and drops any picture that finishes afterwards. */
@@ -294,6 +314,8 @@ final class ShelfRow {
 
     private final class Cell extends CardCell {
         final TextView section;
+        /** The section title's rise above its card, on the same spring as the card's focus. */
+        private final SpringAnimation rise;
         ShelfItem item;
 
         Cell(Context ctx) {
@@ -301,10 +323,14 @@ final class ShelfRow {
             section = HomeText.line(ctx, HomeText.Role.HEADING, m);
             section.setTextColor(HomeStyle.TEXT_SECONDARY);
             HomeText.shadow(section, HomeText.Shadow.SOFT, m);
-            FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(m.px(320), ViewGroup.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(titleW, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP | Gravity.START);
             sl.leftMargin = m.shelfGap / 2;
             frame.addView(section, sl);
+            float rest = m.shelfLabelGap - m.shelfLabelRest;
+            section.setTranslationY(rest);
+            rise = new SpringAnimation(section, DynamicAnimation.TRANSLATION_Y, rest);
+            rise.getSpring().setStiffness(Motion.FOCUS_STIFFNESS).setDampingRatio(Motion.FOCUS_DAMPING);
 
             frame.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
@@ -320,6 +346,30 @@ final class ShelfRow {
                 current = pos;
                 host.itemFocused(items.get(pos));
             }
+            placeTitles();
+        }
+
+        /**
+         * The section title rests {@link HomeMetrics#shelfLabelRest} above the card, and rises by the focused card's
+         * growth while that card is under the title's text: its own card, or a neighbour grown under it.
+         */
+        void placeTitle(View focused, boolean animate) {
+            float y = m.shelfLabelGap - m.shelfLabelRest - (covered(focused) ? HomeMetrics.focusGrowth(cardH) : 0);
+            if (animate && Motion.on()) {
+                rise.animateToFinalPosition(y);
+            } else {
+                rise.cancel();
+                section.setTranslationY(y);
+            }
+        }
+
+        private boolean covered(View focused) {
+            if (focused == null || section.getVisibility() != View.VISIBLE) return false;
+            int left = frame.getLeft() + m.shelfGap / 2;
+            float right = left + Math.min(section.getPaint().measureText(section.getText().toString()), titleW);
+            int cardW = focused.getWidth() - m.shelfGap, grow = Math.round(cardW * (HomeMetrics.FOCUS_SCALE - 1f) / 2f);
+            int cardLeft = focused.getLeft() + m.shelfGap / 2;
+            return right > cardLeft - grow && left < cardLeft + cardW + grow;
         }
 
         /** Sizes the card for {@code item} at the row's card height now. */
@@ -347,6 +397,7 @@ final class ShelfRow {
             name.setText(item.subtitle == null ? item.title : item.title + "  \u00B7  " + item.subtitle);
             frame.setContentDescription(item.subtitle == null ? item.title : item.title + ", " + item.subtitle);
             settle();
+            placeTitle(focusedFrame(), false);
             picture(this, item);
         }
 

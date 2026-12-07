@@ -1,11 +1,17 @@
 package io.github.ambercaravalho.glasshome;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.view.View;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.AnimationUtils;
+import android.view.animation.Interpolator;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -77,7 +83,17 @@ final class GlassBackdrop {
         }
     }
 
+    /** How long a snapshot fades in when the picture isn't fading: after a scroll settles, say. */
+    static final long SNAPSHOT_FADE_MS = 250;
+    /** The ease a view's fade has by default, so glass fades as the picture behind it does. */
+    private static final Interpolator FADE_EASE = new AccelerateDecelerateInterpolator();
+
     private static final Layers[] sources = new Layers[3];
+    /** What each source showed before its last change, until the change has faded in, and when that fade runs. */
+    private static final Layers[] previous = new Layers[3];
+    private static final long[] fadeStart = new long[3], fadeEnd = new long[3];
+    /** Redraws the glass every frame while a fade runs. */
+    private static ValueAnimator ticker;
     private static int screenW, screenH;
     private static final List<WeakReference<View>> watchers = new ArrayList<>();
     private static final List<Runnable> listeners = new ArrayList<>();
@@ -132,20 +148,116 @@ final class GlassBackdrop {
         return new Layers(sharp, blurred, b);
     }
 
-    /** Puts the Top Shelf picture's copies in place (main thread) and redraws every glass surface. */
-    static void set(Layers wallpaper, int screenW, int screenH) {
+    /**
+     * Puts the Top Shelf picture's copies in place (main thread), fading in over {@code fadeMs} as the picture
+     * does, and redraws every glass surface.
+     */
+    static void set(Layers wallpaper, int screenW, int screenH, long fadeMs) {
         GlassBackdrop.screenW = screenW;
         GlassBackdrop.screenH = screenH;
+        begin(WALLPAPER, sources[WALLPAPER], wallpaper, fadeMs);
         sources[WALLPAPER] = wallpaper;
         changed();
         for (Runnable r : new ArrayList<>(listeners)) r.run();
     }
 
-    /** Puts a snapshot of Home in place for {@link #HOME} or {@link #OVERLAY}, or clears it with null. */
+    /**
+     * Puts a snapshot of Home in place for {@link #HOME} or {@link #OVERLAY}, or clears it with null. A snapshot
+     * fades in, ending with the picture's fade when one is running.
+     */
     static void setSnapshot(int source, Layers layers) {
         if (source == WALLPAPER) return;
+        long ms = 0;
+        if (layers != null && Motion.on()) {
+            long left = fadeEnd[WALLPAPER] - now();
+            ms = previous[WALLPAPER] != null && left > 0 ? left : SNAPSHOT_FADE_MS;
+        }
+        begin(source, get(source), layers, ms);
         sources[source] = layers;
         changed();
+    }
+
+    /** What a surface sampling {@code source} saw before the change now fading in, or null when none is. */
+    static Layers previous(int source) {
+        int r = resolve(source);
+        return previous[r] != null && progress(r) < 1f ? previous[r] : null;
+    }
+
+    /** How far the change to what {@code source} shows has faded in, 0 to 1, eased; 1 when nothing is fading. */
+    static float fade(int source) {
+        int r = resolve(source);
+        return previous[r] == null ? 1f : FADE_EASE.getInterpolation(progress(r));
+    }
+
+    /** Time left in the fade of what {@code source} shows, in milliseconds; 0 when nothing is fading. */
+    static long fadeLeft(int source) {
+        int r = resolve(source);
+        return previous[r] == null ? 0 : Math.max(0, fadeEnd[r] - now());
+    }
+
+    private static int resolve(int source) {
+        if (sources[source] != null) return source;
+        if (source == OVERLAY && sources[HOME] != null) return HOME;
+        return WALLPAPER;
+    }
+
+    private static float progress(int i) {
+        long span = fadeEnd[i] - fadeStart[i];
+        return span <= 0 ? 1f : GlassRecipe.clamp01((now() - fadeStart[i]) / (float) span);
+    }
+
+    private static long now() {
+        return AnimationUtils.currentAnimationTimeMillis();
+    }
+
+    private static void begin(int source, Layers before, Layers after, long ms) {
+        if (before == null || after == null || before == after || ms <= 0) {
+            previous[source] = null;
+            return;
+        }
+        long t = now();
+        previous[source] = before;
+        fadeStart[source] = t;
+        fadeEnd[source] = t + ms;
+        tick();
+    }
+
+    /** Runs the frame ticker until the last fade ends. */
+    private static void tick() {
+        long end = 0;
+        for (int i = 0; i < previous.length; i++) if (previous[i] != null) end = Math.max(end, fadeEnd[i]);
+        ValueAnimator old = ticker;
+        ticker = null;
+        if (old != null) old.cancel();
+        long left = end - now();
+        if (left <= 0) return;
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+        a.setDuration(left);
+        a.addUpdateListener(v -> changed());
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (ticker == a) settle();
+            }
+        });
+        ticker = a;
+        a.start();
+    }
+
+    /**
+     * Drops the fades that have ended and redraws; keeps ticking for any still running, as the animator's own clock
+     * can run faster than the fades' under a shorter animator duration scale.
+     */
+    private static void settle() {
+        ticker = null;
+        boolean running = false;
+        for (int i = 0; i < previous.length; i++) {
+            if (previous[i] == null) continue;
+            if (progress(i) >= 1f) previous[i] = null;
+            else running = true;
+        }
+        changed();
+        if (running) tick();
     }
 
     private static void changed() {

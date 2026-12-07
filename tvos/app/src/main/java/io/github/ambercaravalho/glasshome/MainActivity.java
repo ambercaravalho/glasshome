@@ -49,6 +49,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private TextView title, hint;
     private View titleBox;
     private ImageView lowerBackdrop;
+    /** The Top Shelf's two cross-fading picture layers. */
+    private ViewGroup shelfLayers;
     private ScrollEdge scrollEdge;
     private View topBar, inputsPill, timePill;
     private FocusTrap overlay;
@@ -59,6 +61,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private Apps.App shelfApp;
     private HomeSnapshot snapshot;
     private final Runnable homeCapture = this::captureHome;
+    private final Runnable pillInk = this::inkPills;
     private final AppsAdapter adapter = new AppsAdapter();
     private final List<Apps.App> apps = new ArrayList<>();
     private int scrollY;
@@ -101,6 +104,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         titleBox = findViewById(R.id.title_box);
         hint = findViewById(R.id.hint);
         lowerBackdrop = findViewById(R.id.lower_backdrop);
+        shelfLayers = findViewById(R.id.shelf);
         topBar = findViewById(R.id.top_bar);
         inputsPill = findViewById(R.id.inputs_pill);
         timePill = findViewById(R.id.time_pill);
@@ -146,6 +150,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         unregisterReceiver(packages);
         GlassBackdrop.removeListener(backdropSync);
         main.removeCallbacks(homeCapture);
+        main.removeCallbacks(pillInk);
         shelf.release();
         shelfLoader.release();
         shelfRow.release();
@@ -515,25 +520,39 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         main.postDelayed(homeCapture, delayMs);
     }
 
-    /** Without Glass Effects the pill is a flat tint that doesn't adapt, so it needs no picture of Home. */
+    /**
+     * Without Glass Effects the pill is a flat tint that doesn't adapt, so it needs no picture of Home. The Top
+     * Shelf's picture is drawn as it will be once its fade ends.
+     */
     private void captureHome() {
         if (isDestroyed() || overlay.isOpen() || !Performance.glass) return;
-        snapshot.capture(GlassBackdrop.HOME, 0, this::adaptPills, topBar, overlay);
+        snapshot.capture(GlassBackdrop.HOME, 0, shelfLayers, this::adaptPills, topBar, overlay);
     }
 
     /** Takes the picture of Home an overlay's glass sits on, unless one is open already (a menu over a menu). */
     private void captureOverlay(int scrim) {
-        if (!overlay.isOpen()) snapshot.capture(GlassBackdrop.OVERLAY, scrim, null, overlay);
+        if (!overlay.isOpen()) snapshot.capture(GlassBackdrop.OVERLAY, scrim, shelfLayers, null, overlay);
     }
 
-    /** The status pill flips between dark and light glass with what is under it, its glyphs with it. */
+    /**
+     * The status pill flips between dark and light glass with what is under it, blending over the rest of the
+     * snapshot's fade; its glyphs switch halfway through.
+     */
     private void adaptPills() {
         if (!(topBar.getBackground() instanceof LiquidGlassDrawable)) return;
         LiquidGlassDrawable glass = (LiquidGlassDrawable) topBar.getBackground();
-        if (glass.adaptAppearance()) {
-            ink(topBar, getColorStateList(glass.painter.isLight() ? R.color.glass_ink_on_light : R.color.glass_ink));
+        long ms = GlassBackdrop.fadeLeft(GlassBackdrop.HOME);
+        if (glass.adaptAppearance(ms)) {
+            main.removeCallbacks(pillInk);
+            main.postDelayed(pillInk, ms / 2);
         }
         glass.adaptShadow();
+    }
+
+    private void inkPills() {
+        if (!(topBar.getBackground() instanceof LiquidGlassDrawable)) return;
+        boolean light = ((LiquidGlassDrawable) topBar.getBackground()).painter.isLight();
+        ink(topBar, getColorStateList(light ? R.color.glass_ink_on_light : R.color.glass_ink));
     }
 
     private static void ink(View v, ColorStateList ink) {
@@ -627,8 +646,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         GlassBackdrop.Layers g = GlassBackdrop.get(GlassBackdrop.WALLPAPER);
         lowerBackdrop.setImageBitmap(g == null ? null : g.blurred);
         scrollEdge.set(g == null ? null : g.blurred, gridDim());
-        // Once the new picture has finished fading in; the pills adapt to it then.
-        scheduleHomeCapture(700);
+        // On the next frame, as the new picture starts fading in: the snapshot shows it settled, and fades in with it.
+        scheduleHomeCapture(16);
     }
 
     // ---- top bar ----------------------------------------------------------------------------------

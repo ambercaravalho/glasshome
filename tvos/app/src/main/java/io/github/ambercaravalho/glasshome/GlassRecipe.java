@@ -44,6 +44,24 @@ final class GlassRecipe {
         return tint * clamp01(p);
     }
 
+    /** Between {@code a} ({@code t} 0) and {@code b} (1): the shares and the tint's colour, for glass changing kind. */
+    static GlassRecipe mix(GlassRecipe a, GlassRecipe b, float t) {
+        if (t <= 0f) return a;
+        if (t >= 1f) return b;
+        return new GlassRecipe(lerp(a.sharp, b.sharp, t), lerp(a.blurred, b.blurred, t), lerp(a.tint, b.tint, t),
+                lerpColor(a.tintColor, b.tintColor, t));
+    }
+
+    /** Each ARGB channel of {@code a} moved toward {@code b} by {@code t}. */
+    static int lerpColor(int a, int b, float t) {
+        int out = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            int ca = (a >>> shift) & 0xFF, cb = (b >>> shift) & 0xFF;
+            out |= Math.round(lerp(ca, cb, t)) << shift;
+        }
+        return out;
+    }
+
     /** Clear glass's dimming over content of this luminance (0 to 1): none over dark content, 35% over bright. */
     static float clearDim(float luminance) {
         return CLEAR_DIM * smoothstep(0.45f, 0.75f, luminance);

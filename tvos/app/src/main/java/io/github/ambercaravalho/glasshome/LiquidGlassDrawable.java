@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -82,12 +83,13 @@ final class LiquidGlassDrawable extends Drawable {
 
     /**
      * Small glass flips between dark and light with the luminance under it, with some hysteresis so it doesn't
-     * flicker on mid-grey. Returns whether it flipped, so the host can flip its glyphs too.
+     * flicker on mid-grey. The flip blends over {@code ms}. Returns whether it flipped, so the host can flip its
+     * glyphs too.
      */
-    boolean adaptAppearance() {
+    boolean adaptAppearance(long ms) {
         boolean light = GlassRecipe.lightFor(luminanceUnder(), painter.isLight());
         if (light == painter.isLight()) return false;
-        painter.setLight(light);
+        painter.setLight(light, ms, this::invalidateSelf);
         invalidateSelf();
         return true;
     }
@@ -163,14 +165,13 @@ final class LiquidGlassDrawable extends Drawable {
         /** The platter shadow's blur and drop, in dp. */
         private static final float SHADOW_BLUR = 16f, SHADOW_DY = 6f;
 
-        private final Paint blurredPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint sharpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        /** The backdrop now, and the one before it while a change fades in. */
+        private final Shaders now = new Shaders(), was = new Shaders();
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint dark = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint shadowMaskPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private final Matrix matrix = new Matrix();
         private final Path body = new Path(), darkRim = new Path(), lightRim = new Path(), shadowPath = new Path();
         private final RectF local = new RectF();
         private final RectF inner = new RectF();
@@ -180,8 +181,11 @@ final class LiquidGlassDrawable extends Drawable {
         private int source = GlassBackdrop.WALLPAPER;
         private boolean lightGlass, large, frostedSurface;
         private float progress = 1f, lens = 1f;
-        private Bitmap sharpBitmap, blurredBitmap;
-        private BitmapShader sharpShader, blurredShader;
+        /** How light the glass is now, 0 (dark) to 1, between the two while a flip blends; and that blend. */
+        private float lightness;
+        private ValueAnimator lighting;
+        private GlassRecipe mixed;
+        private float mixedAt;
         /** The size and radius {@link #body} and the rim are built for. */
         private float builtW = -1f, builtH, builtRadius;
         private Bitmap shadowMask;
@@ -204,9 +208,27 @@ final class LiquidGlassDrawable extends Drawable {
             this.source = source;
         }
 
-        /** Light Regular glass instead of dark. */
-        void setLight(boolean light) {
+        /**
+         * Light Regular glass instead of dark, blending from what it is now over {@code ms}; {@code redraw} runs on
+         * every frame of the blend.
+         */
+        void setLight(boolean light, long ms, Runnable redraw) {
             lightGlass = light;
+            if (lighting != null) lighting.cancel();
+            lighting = null;
+            float to = light ? 1f : 0f;
+            if (ms <= 0 || !Motion.on()) {
+                lightness = to;
+                return;
+            }
+            ValueAnimator a = ValueAnimator.ofFloat(lightness, to);
+            a.setDuration(ms);
+            a.addUpdateListener(v -> {
+                lightness = (float) v.getAnimatedValue();
+                redraw.run();
+            });
+            lighting = a;
+            a.start();
         }
 
         boolean isLight() {
@@ -241,7 +263,13 @@ final class LiquidGlassDrawable extends Drawable {
             if (focused) return GlassRecipe.FOCUSED;
             if (isFrosted()) return GlassRecipe.FROSTED;
             if (variant == CLEAR) return GlassRecipe.CLEAR;
-            return lightGlass ? GlassRecipe.LIGHT : GlassRecipe.DARK;
+            if (lightness <= 0f) return GlassRecipe.DARK;
+            if (lightness >= 1f) return GlassRecipe.LIGHT;
+            if (mixed == null || mixedAt != lightness) {
+                mixed = GlassRecipe.mix(GlassRecipe.DARK, GlassRecipe.LIGHT, lightness);
+                mixedAt = lightness;
+            }
+            return mixed;
         }
 
         /**
@@ -308,15 +336,30 @@ final class LiquidGlassDrawable extends Drawable {
                 canvas.restoreToCount(save);
                 return;
             }
-            bind(g, ox, oy);
-            blurredPaint.setAlpha(255);
-            canvas.drawPath(shape, blurredPaint);
+            int sharpAlpha = Math.round(255 * recipe.sharpAlpha(p));
+            // A change of backdrop fades in over the one before, as the picture behind does.
+            GlassBackdrop.Layers before = GlassBackdrop.previous(source);
+            float in = 1f;
+            if (before != null) {
+                in = GlassBackdrop.fade(source);
+                was.bind(before, ox, oy);
+                was.blurred.setAlpha(255);
+                canvas.drawPath(shape, was.blurred);
+                if (Performance.glass) {
+                    was.sharp.setAlpha(sharpAlpha);
+                    canvas.drawPath(shape, was.sharp);
+                }
+            } else {
+                was.clear();
+            }
+            now.bind(g, ox, oy);
+            now.blurred.setAlpha(Math.round(255 * in));
+            canvas.drawPath(shape, now.blurred);
             // Glass Effects off: the blurred backdrop and the tint only, no sharp layer and no lens.
             if (Performance.glass) {
-                int sharpAlpha = Math.round(255 * recipe.sharpAlpha(p));
-                sharpPaint.setAlpha(sharpAlpha);
-                canvas.drawPath(shape, sharpPaint);
-                if (!isFrosted()) drawLens(canvas, g, local, radius, ox, oy, sharpAlpha, lens * p);
+                now.sharp.setAlpha(Math.round(sharpAlpha * in));
+                canvas.drawPath(shape, now.sharp);
+                if (!isFrosted()) drawLens(canvas, g, local, radius, ox, oy, sharpAlpha, lens * p, in);
             }
 
             float lum = recipe == GlassRecipe.CLEAR || recipe == GlassRecipe.DARK ? luminance(local, ox, oy) : 0f;
@@ -363,47 +406,27 @@ final class LiquidGlassDrawable extends Drawable {
         /**
          * Redraws the band along the edge through {@link LensMesh}, so the backdrop there is pulled in from further
          * inside and folds over near the rim. Hardware canvases draw vertices from Android 10; before that the edge
-         * stays flat.
+         * stays flat. While a change of backdrop fades in, the bent band is the new one at {@code in}, over the flat
+         * mix already drawn.
          */
         private void drawLens(Canvas canvas, GlassBackdrop.Layers g, RectF r, float radius, float originX,
-                              float originY, int sharpAlpha, float amount) {
+                              float originY, int sharpAlpha, float amount, float in) {
             if (amount < 0.01f) return;
             if (canvas.isHardwareAccelerated() && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
             if (!mesh.update(r.width(), r.height(), radius, amount, 4 * density)) return;
             int save = canvas.save();
             canvas.translate(r.left, r.top);
-            bind(g, originX + r.left, originY + r.top);
-            blurredPaint.setAlpha(255);
+            now.bind(g, originX + r.left, originY + r.top);
+            now.blurred.setAlpha(Math.round(255 * in));
             canvas.drawVertices(Canvas.VertexMode.TRIANGLES, mesh.verts.length, mesh.verts, 0, mesh.texs, 0,
-                    null, 0, mesh.indices, 0, mesh.indexCount, blurredPaint);
+                    null, 0, mesh.indices, 0, mesh.indexCount, now.blurred);
             if (sharpAlpha > 0) {
-                sharpPaint.setAlpha(sharpAlpha);
+                now.sharp.setAlpha(Math.round(sharpAlpha * in));
                 canvas.drawVertices(Canvas.VertexMode.TRIANGLES, mesh.verts.length, mesh.verts, 0, mesh.texs, 0,
-                        null, 0, mesh.indices, 0, mesh.indexCount, sharpPaint);
+                        null, 0, mesh.indices, 0, mesh.indexCount, now.sharp);
             }
             canvas.restoreToCount(save);
-            bind(g, originX, originY);
-        }
-
-        /** The two backdrop copies as shaders whose space is this canvas's. */
-        private void bind(GlassBackdrop.Layers g, float originX, float originY) {
-            if (g.blurred != blurredBitmap) {
-                blurredBitmap = g.blurred;
-                blurredShader = new BitmapShader(g.blurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                blurredPaint.setShader(blurredShader);
-            }
-            if (g.sharp != sharpBitmap) {
-                sharpBitmap = g.sharp;
-                sharpShader = new BitmapShader(g.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                sharpPaint.setShader(sharpShader);
-            }
-            float sw = GlassBackdrop.screenWidth(), sh = GlassBackdrop.screenHeight();
-            matrix.setScale(sw / g.blurred.getWidth(), sh / g.blurred.getHeight());
-            matrix.postTranslate(-originX, -originY);
-            blurredShader.setLocalMatrix(matrix);
-            matrix.setScale(sw / g.sharp.getWidth(), sh / g.sharp.getHeight());
-            matrix.postTranslate(-originX, -originY);
-            sharpShader.setLocalMatrix(matrix);
+            now.bind(g, originX, originY);
         }
 
         /**
@@ -418,6 +441,44 @@ final class LiquidGlassDrawable extends Drawable {
             light.setAlpha(a);
             canvas.drawPath(darkRim, dark);
             canvas.drawPath(lightRim, light);
+        }
+    }
+
+    /** A backdrop's two copies as shaders whose space is the surface's canvas, rebuilt only when the copies change. */
+    private static final class Shaders {
+        final Paint blurred = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final Paint sharp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Matrix matrix = new Matrix();
+        private Bitmap blurredBitmap, sharpBitmap;
+        private BitmapShader blurredShader, sharpShader;
+
+        void bind(GlassBackdrop.Layers g, float originX, float originY) {
+            if (g.blurred != blurredBitmap) {
+                blurredBitmap = g.blurred;
+                blurredShader = new BitmapShader(g.blurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                blurred.setShader(blurredShader);
+            }
+            if (g.sharp != sharpBitmap) {
+                sharpBitmap = g.sharp;
+                sharpShader = new BitmapShader(g.sharp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                sharp.setShader(sharpShader);
+            }
+            float sw = GlassBackdrop.screenWidth(), sh = GlassBackdrop.screenHeight();
+            matrix.setScale(sw / g.blurred.getWidth(), sh / g.blurred.getHeight());
+            matrix.postTranslate(-originX, -originY);
+            blurredShader.setLocalMatrix(matrix);
+            matrix.setScale(sw / g.sharp.getWidth(), sh / g.sharp.getHeight());
+            matrix.postTranslate(-originX, -originY);
+            sharpShader.setLocalMatrix(matrix);
+        }
+
+        /** Lets go of the copies, so a backdrop that has faded out isn't kept alive. */
+        void clear() {
+            if (blurredBitmap == null && sharpBitmap == null) return;
+            blurredBitmap = sharpBitmap = null;
+            blurredShader = sharpShader = null;
+            blurred.setShader(null);
+            sharp.setShader(null);
         }
     }
 }
