@@ -10,6 +10,7 @@ import android.content.Context;
 
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -138,6 +139,20 @@ public class ConnectorsTest {
         assertEquals(SettingsConnector.ID, settings.id());
         assertTrue(!play.serves(SettingsConnector.PACKAGE));
         assertTrue(!settings.serves(PlayStoreConnector.PACKAGE));
+    }
+
+    @Test
+    public void theMusicAppsHaveListenBrainzByDefault() {
+        for (String pkg : ListenBrainzConnector.PACKAGES) {
+            ShelfConnector c = Connectors.forPackage(Config.defaults(), pkg);
+            assertNotNull(pkg, c);
+            assertEquals(ListenBrainzConnector.ID, c.id());
+            assertEquals(Collections.singletonList(c), Connectors.serving(Connectors.ALL, pkg));
+        }
+        ShelfConnector lb = Connectors.byId(Connectors.ALL, ListenBrainzConnector.ID);
+        assertNull(lb.account());
+        assertTrue(!lb.serves(PlayStoreConnector.PACKAGE));
+        assertTrue(lb.maxAgeMs() <= 5 * 60_000L);
     }
 
     @Test

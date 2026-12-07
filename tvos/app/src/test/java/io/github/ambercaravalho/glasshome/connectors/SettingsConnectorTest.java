@@ -70,8 +70,8 @@ public class SettingsConnectorTest {
 
     @Test
     public void mixesTowardAnotherColorKeepingAlpha() {
-        assertEquals(0xFF808080, SettingsConnector.mix(0xFF000000, 0xFFFFFFFF, 0.5f));
-        assertEquals(0xFF0A84FF, SettingsConnector.mix(0xFF0A84FF, 0xFFFFFFFF, 0f));
-        assertEquals(0x80FFFFFF, SettingsConnector.mix(0x80000000, 0xFFFFFFFF, 1f));
+        assertEquals(0xFF808080, Tiles.mix(0xFF000000, 0xFFFFFFFF, 0.5f));
+        assertEquals(0xFF0A84FF, Tiles.mix(0xFF0A84FF, 0xFFFFFFFF, 0f));
+        assertEquals(0x80FFFFFF, Tiles.mix(0x80000000, 0xFFFFFFFF, 1f));
     }
 }

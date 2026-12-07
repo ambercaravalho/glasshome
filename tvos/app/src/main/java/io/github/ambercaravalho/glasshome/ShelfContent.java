@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public final class ShelfContent {
     public static final int MAX_SECTIONS = 3, MAX_ITEMS = 20;
-    static final int MAX_TITLE = 60, MAX_LINK = 2048, MAX_ACTION = 100;
+    static final int MAX_TITLE = 60, MAX_LINK = 2048, MAX_ACTION = 100, MAX_PLAY = 100;
     public static final ShelfContent EMPTY = new ShelfContent(Collections.emptyList());
 
     private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*:.+", Pattern.DOTALL),
@@ -47,7 +47,7 @@ public final class ShelfContent {
                 if (title == null || i.image == null || i.image.key() == null) continue;
                 ShelfImage backdrop = i.backdrop != null && i.backdrop.key() != null ? i.backdrop : null;
                 items.add(new ShelfItem(i.id == null ? i.image.key() : i.id, title, text(i.subtitle), i.shape,
-                        i.image, link(i.link), backdrop, action(i.action)));
+                        i.image, link(i.link), backdrop, action(i.action), play(i.play)));
             }
             if (!items.isEmpty()) out.add(new ShelfSection(text(s.title), items));
         }
@@ -88,5 +88,20 @@ public final class ShelfContent {
         if (action == null) return null;
         String a = action.trim();
         return a.length() <= MAX_ACTION && ACTION.matcher(a).matches() ? a : null;
+    }
+
+    /** {@code play} with each field on one line and cut to {@link #MAX_PLAY} characters; null without a title. */
+    static ShelfItem.Play play(ShelfItem.Play play) {
+        if (play == null) return null;
+        String title = cut(play.title, MAX_PLAY);
+        return title == null ? null
+                : new ShelfItem.Play(play.kind, title, cut(play.artist, MAX_PLAY), cut(play.album, MAX_PLAY));
+    }
+
+    private static String cut(String s, int max) {
+        if (s == null) return null;
+        String t = s.replaceAll("\\s+", " ").trim();
+        if (t.isEmpty()) return null;
+        return t.length() > max ? t.substring(0, max).trim() : t;
     }
 }

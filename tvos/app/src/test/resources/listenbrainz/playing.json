@@ -1,0 +1,22 @@
+{
+ "payload": {
+  "count": 1,
+  "listens": [
+   {
+    "playing_now": true,
+    "track_metadata": {
+     "artist_name": "Sainkho Namchilak / Grace Yoon / Iris Disse",
+     "track_name": "Sehnsucht",
+     "release_name": "Tunguska-Guska (Eine Meteoriten-Oper)",
+     "additional_info": {
+      "duration_ms": 173000,
+      "media_player": "Spotify",
+      "submission_client": "ListenBrainz Android"
+     }
+    }
+   }
+  ],
+  "playing_now": true,
+  "user_id": "listener"
+ }
+}

@@ -2,6 +2,7 @@ package io.github.ambercaravalho.glasshome;
 
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -170,6 +171,7 @@ public class ConfigTest {
         origin.put(StremioConnector.ORIGIN, StremioConnector.ID);
         origin.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         for (String pkg : YouTubeConnector.PACKAGES) origin.put(pkg, YouTubeConnector.ID);
+        for (String pkg : ListenBrainzConnector.PACKAGES) origin.put(pkg, ListenBrainzConnector.ID);
         origin.put(PlayStoreConnector.PACKAGE, PlayStoreConnector.ID);
         origin.put(SettingsConnector.PACKAGE, SettingsConnector.ID);
         assertEquals(origin, Config.defaults().shelfConnectors);
@@ -182,6 +184,34 @@ public class ConfigTest {
         assertFalse(c.shelfConnectors.containsKey(StremioConnector.ORIGIN));
         Config badType = Config.parse("{\"shelf_connectors\":[\"stremio\"]}", Config.defaults());
         assertEquals(origin, badType.shelfConnectors);
+    }
+
+    @Test
+    public void readsTheListenBrainzUsernameOnOneLineAndCapped() {
+        assertEquals("", Config.defaults().listenBrainzUser);
+        assertEquals("", Config.parse("{}", Config.defaults()).listenBrainzUser);
+        assertEquals("some one", Config.parse("{\"listenbrainz_user\":\"  some \\n one \"}", Config.defaults())
+                .listenBrainzUser);
+        assertEquals("", Config.parse("{\"listenbrainz_user\":null}", Config.defaults()).listenBrainzUser);
+        assertEquals("", Config.parse("{\"listenbrainz_user\":42}", Config.defaults()).listenBrainzUser);
+        StringBuilder longName = new StringBuilder();
+        for (int i = 0; i < 100; i++) longName.append('a');
+        assertEquals(Config.MAX_LISTENBRAINZ_USER, Config.parse("{\"listenbrainz_user\":\"" + longName + "\"}",
+                Config.defaults()).listenBrainzUser.length());
+        assertEquals("listener", ShelfOptions.of(Config.parse("{\"listenbrainz_user\":\"listener\"}",
+                Config.defaults())).listenBrainzUser);
+        assertEquals("", ShelfOptions.NONE.listenBrainzUser);
+    }
+
+    @Test
+    public void withListenBrainzUserSetsAndRemovesTheKey() throws Exception {
+        String set = Config.withListenBrainzUser("{\"grid_dim\":30}", "  listener ");
+        assertEquals("listener", new JSONObject(set).getString(Config.LISTENBRAINZ_USER));
+        assertEquals(30, Config.parse(set, Config.defaults()).gridDim);
+        String cleared = Config.withListenBrainzUser(set, " ");
+        assertFalse(new JSONObject(cleared).has(Config.LISTENBRAINZ_USER));
+        assertFalse(new JSONObject(Config.withListenBrainzUser(set, null)).has(Config.LISTENBRAINZ_USER));
+        assertEquals(30, Config.parse(cleared, Config.defaults()).gridDim);
     }
 
     @Test

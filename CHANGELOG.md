@@ -2,6 +2,14 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.7.0
+
+A music Top Shelf for Spotify, YouTube Music, Deezer and other music apps, from ListenBrainz.
+
+### Added
+
+- **Music Top Shelf.** Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora and Qobuz now fill their Top Shelf from [ListenBrainz](https://listenbrainz.org), with album covers from the Cover Art Archive. To begin with it shows the albums most played on ListenBrainz this week. Type your ListenBrainz username on a music app's page in Home Settings (**ListenBrainz Username**) to see **Now Playing**, **Recently Played** and your **Top Albums This Week** instead; connect Spotify on listenbrainz.org to have it counted. OK on a card asks the app to play that song or album. See [Music Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#music-top-shelf-listenbrainz).
+
 ## v1.6.0
 
 Top Shelves for the Play Store and TV Settings.

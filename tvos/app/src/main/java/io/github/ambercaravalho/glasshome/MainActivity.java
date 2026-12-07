@@ -461,7 +461,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
         @Override
         public void itemChosen(ShelfItem item) {
-            if (shelfApp == null || !Apps.open(MainActivity.this, shelfApp, item.link, item.action)) toast(R.string.not_available);
+            if (shelfApp == null || !Apps.open(MainActivity.this, shelfApp, item)) toast(R.string.not_available);
             else opened = shelfApp.pkg;
         }
 

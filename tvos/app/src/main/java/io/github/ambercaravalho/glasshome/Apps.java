@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -10,6 +11,7 @@ import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.provider.MediaStore;
 import android.util.DisplayMetrics;
 
 import java.util.ArrayList;
@@ -141,11 +143,16 @@ final class Apps {
     }
 
     /**
-     * Opens {@code action} or {@code link} in {@code app} and nowhere else, or the app itself when there is neither
-     * or the app can't open them, so a Top Shelf card can only ever open the app it belongs to. An app that
+     * Opens a Top Shelf card in {@code app} and nowhere else: asks it to play the card's song or album, else opens
+     * its action or link, else the app itself, so a card can only ever open the app it belongs to. An app that
      * declares no link it opens (TizenTube, say) gets the link at its own launch activity, which may still read it.
      */
-    static boolean open(Context ctx, App app, String link, String action) {
+    static boolean open(Context ctx, App app, ShelfItem item) {
+        if (item.play != null && start(ctx, play(item.play).setPackage(app.pkg)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+            return true;
+        }
+        String action = item.action, link = item.link;
         if (action != null && start(ctx, new Intent(action).setPackage(app.pkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
             return true;
@@ -162,6 +169,20 @@ final class Apps {
             if (start(ctx, direct)) return true;
         }
         return launch(ctx, app);
+    }
+
+    /** The voice-search intent that asks a music app to find and play {@code p}. */
+    private static Intent play(ShelfItem.Play p) {
+        boolean album = p.kind == ShelfItem.Play.Kind.ALBUM;
+        Intent i = new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                .putExtra(SearchManager.QUERY, p.query())
+                .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, album ? MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE
+                        : MediaStore.Audio.Media.ENTRY_CONTENT_TYPE);
+        if (!album) i.putExtra(MediaStore.EXTRA_MEDIA_TITLE, p.title);
+        if (p.artist != null) i.putExtra(MediaStore.EXTRA_MEDIA_ARTIST, p.artist);
+        String albumName = album ? p.title : p.album;
+        if (albumName != null) i.putExtra(MediaStore.EXTRA_MEDIA_ALBUM, albumName);
+        return i;
     }
 
     private static boolean start(Context ctx, Intent i) {

@@ -1,6 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
-/** One card on the Top Shelf: a video, a show, a playlist. Pressing OK opens {@link #link} in the app. */
+/** One card on the Top Shelf: a video, a show, a playlist, a song. Pressing OK opens {@link #link} in the app. */
 public final class ShelfItem {
     /** The card's shape; every card in the row is the same height. */
     public enum Shape {
@@ -11,6 +11,29 @@ public final class ShelfItem {
 
         Shape(float aspect) {
             this.aspect = aspect;
+        }
+    }
+
+    /** A song or an album for a music app to find and play, as a voice search would ask it. */
+    public static final class Play {
+        public enum Kind { TRACK, ALBUM }
+
+        public final Kind kind;
+        /** The song's name for a track, the album's for an album. */
+        public final String title;
+        /** May be null. */
+        public final String artist, album;
+
+        public Play(Kind kind, String title, String artist, String album) {
+            this.kind = kind == null ? Kind.TRACK : kind;
+            this.title = title;
+            this.artist = artist;
+            this.album = album;
+        }
+
+        /** What a search box would get: the title, then the artist. */
+        public String query() {
+            return artist == null ? title : title + " " + artist;
         }
     }
 
@@ -32,6 +55,8 @@ public final class ShelfItem {
      * may be null.
      */
     public final String action;
+    /** A song or album the app is asked to play, tried before {@link #action}; may be null. */
+    public final Play play;
 
     public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link) {
         this(id, title, subtitle, shape, image, link, null);
@@ -44,6 +69,11 @@ public final class ShelfItem {
 
     public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link,
                      ShelfImage backdrop, String action) {
+        this(id, title, subtitle, shape, image, link, backdrop, action, null);
+    }
+
+    public ShelfItem(String id, String title, String subtitle, Shape shape, ShelfImage image, String link,
+                     ShelfImage backdrop, String action, Play play) {
         this.id = id;
         this.title = title;
         this.subtitle = subtitle;
@@ -52,5 +82,6 @@ public final class ShelfItem {
         this.link = link;
         this.backdrop = backdrop;
         this.action = action;
+        this.play = play;
     }
 }

@@ -8,6 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.junit.Test;
@@ -55,6 +56,11 @@ public class HomeSettingsTest {
         @Override
         public void setYouTubeList(String key, List<String> values) {
             calls.add("youtube " + key + "=" + values);
+        }
+
+        @Override
+        public void setListenBrainzUser(String user) {
+            calls.add("listenbrainz " + user);
         }
 
         @Override
@@ -145,14 +151,17 @@ public class HomeSettingsTest {
         return settings(json, host, keyed, device, accounts, signIn, false);
     }
 
-    /** With {@code youtube}, TizenTube is installed too. */
+    /** With {@code media}, TizenTube and Spotify are installed too. */
     private static HomeSettings settings(String json, Recorder host, Set<String> keyed, Performance.Device device,
-                                         Map<String, String> accounts, HomeSettings.SignIn signIn, boolean youtube) {
+                                         Map<String, String> accounts, HomeSettings.SignIn signIn, boolean media) {
         Map<String, String> names = new LinkedHashMap<>();
         names.put("com.example.alpha", "Alpha");
         names.put("com.example.beta", "Beta");
         names.put(StremioConnector.ORIGIN, "Stremio");
-        if (youtube) names.put(YouTubeConnector.TIZENTUBE, "TizenTube");
+        if (media) {
+            names.put(YouTubeConnector.TIZENTUBE, "TizenTube");
+            names.put(ListenBrainzConnector.SPOTIFY, "Spotify");
+        }
         Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
         return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed,
                 device, accounts, signIn), STRINGS, host);
@@ -665,5 +674,40 @@ public class HomeSettingsTest {
         SettingsPage topics = youtube(full + "]}", new Recorder()).page(HomeSettings.YT_LIST + Config.YOUTUBE_TOPICS);
         assertEquals(Config.MAX_YOUTUBE_TOPICS, topics.items.size());
         for (SettingsItem i : topics.items) assertNull(i.target);
+    }
+
+    @Test
+    public void aMusicAppHasTheListenBrainzUsernameOnly() {
+        SettingsPage app = youtube("{}", new Recorder()).page(HomeSettings.APP + ListenBrainzConnector.SPOTIFY);
+        assertEquals("ListenBrainz", item(app, Config.SHELF_CONNECTORS).value);
+        assertEquals(R.string.hs_not_set + "[]", item(app, Config.LISTENBRAINZ_USER).value);
+        assertEquals(HomeSettings.LB_USER, item(app, Config.LISTENBRAINZ_USER).target);
+        assertNull(item(app, Config.YOUTUBE_CHANNELS));
+        assertNull(item(youtube("{}", new Recorder()).page(HomeSettings.APP + YouTubeConnector.TIZENTUBE),
+                Config.LISTENBRAINZ_USER));
+        assertNull(item(settings("{}", new Recorder()).page(HomeSettings.APP + StremioConnector.ORIGIN),
+                Config.LISTENBRAINZ_USER));
+        SettingsPage named = youtube("{\"listenbrainz_user\":\"listener\"}", new Recorder())
+                .page(HomeSettings.APP + ListenBrainzConnector.SPOTIFY);
+        assertEquals("listener", item(named, Config.LISTENBRAINZ_USER).value);
+        SettingsPage picture = youtube("{\"shelf_connectors\":{}}", new Recorder())
+                .page(HomeSettings.APP + ListenBrainzConnector.SPOTIFY);
+        assertNull(item(picture, Config.LISTENBRAINZ_USER));
+    }
+
+    @Test
+    public void setsAndClearsTheListenBrainzUsername() {
+        Recorder host = new Recorder();
+        SettingsPage empty = youtube("{}", host).page(HomeSettings.LB_USER);
+        assertTrue(empty.items.isEmpty());
+        assertEquals("", empty.field.initial);
+        assertTrue(empty.field.code);
+        empty.field.save.accept(" listener ");
+
+        SettingsPage set = youtube("{\"listenbrainz_user\":\"listener\"}", host).page(HomeSettings.LB_USER);
+        assertEquals("listener", set.field.initial);
+        assertEquals(1, set.items.size());
+        set.items.get(0).action.run();
+        assertEquals(Arrays.asList("listenbrainz  listener ", "back", "listenbrainz null", "back"), host.calls);
     }
 }

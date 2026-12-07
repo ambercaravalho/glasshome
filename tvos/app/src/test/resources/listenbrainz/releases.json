@@ -1,0 +1,59 @@
+{
+ "payload": {
+  "count": 3,
+  "from_ts": 1795392000,
+  "last_updated": 1796654123,
+  "offset": 0,
+  "range": "week",
+  "releases": [
+   {
+    "artist_mbids": [
+     "42689657-cbec-4f66-a9ed-80f939ea23ed"
+    ],
+    "artist_name": "Morphine",
+    "artists": [
+     {
+      "artist_credit_name": "Morphine",
+      "artist_mbid": "42689657-cbec-4f66-a9ed-80f939ea23ed",
+      "join_phrase": ""
+     }
+    ],
+    "caa_id": 14670890955,
+    "caa_release_mbid": "c6f2297e-4083-439e-b141-f947de988576",
+    "listen_count": 15,
+    "release_mbid": "c6f2297e-4083-439e-b141-f947de988576",
+    "release_name": "Cure for Pain"
+   },
+   {
+    "artist_mbids": [
+     "b7ffd2af-418f-4be2-bdd1-22f8b48613da"
+    ],
+    "artist_name": "Nine Inch Nails",
+    "artists": [
+     {
+      "artist_credit_name": "Nine Inch Nails",
+      "artist_mbid": "b7ffd2af-418f-4be2-bdd1-22f8b48613da",
+      "join_phrase": ""
+     }
+    ],
+    "caa_id": 31505307665,
+    "caa_release_mbid": "ba8701ba-dc7c-4bca-9c83-846ee8c3d576",
+    "listen_count": 5,
+    "release_mbid": "ba8701ba-dc7c-4bca-9c83-846ee8c3d576",
+    "release_name": "The Downward Spiral"
+   },
+   {
+    "artist_mbids": [],
+    "artist_name": "Saint Howl",
+    "artists": null,
+    "caa_id": null,
+    "caa_release_mbid": null,
+    "listen_count": 5,
+    "release_mbid": null,
+    "release_name": "Green Electric Chapel"
+   }
+  ],
+  "to_ts": 1795996800,
+  "total_release_count": 31
+ }
+}

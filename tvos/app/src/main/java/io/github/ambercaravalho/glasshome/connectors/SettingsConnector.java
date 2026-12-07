@@ -3,13 +3,6 @@ package io.github.ambercaravalho.glasshome.connectors;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Shader;
-import android.graphics.drawable.Drawable;
 
 import io.github.ambercaravalho.glasshome.R;
 import io.github.ambercaravalho.glasshome.ShelfConnector;
@@ -143,32 +136,14 @@ public final class SettingsConnector implements ShelfConnector {
             List<ShelfItem> items = new ArrayList<>();
             for (Shown s : group) {
                 Entry e = s.entry;
-                ShelfImage tile = ShelfImage.drawn("settings:" + e.id + ":" + LOOK, c -> tile(c, e));
+                ShelfImage tile = ShelfImage.drawn("settings:" + e.id + ":" + LOOK,
+                        c -> Tiles.paint(c, TILE_W, TILE_H, e.color, e.icon));
                 items.add(new ShelfItem("settings:" + e.id, ctx.getString(e.label), null, ShelfItem.Shape.WIDE,
                         tile, null, null, s.action));
             }
             sections.add(new ShelfSection(ctx.getString(group(group.get(0).entry).title), items));
         }
         return ShelfContent.of(sections);
-    }
-
-    /** A tile in the entry's color, lighter at the top, with its glyph in white. */
-    private static Bitmap tile(Context ctx, Entry e) {
-        Bitmap b = Bitmap.createBitmap(TILE_W, TILE_H, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-        p.setShader(new LinearGradient(0, 0, 0, TILE_H, mix(e.color, Color.WHITE, 0.18f),
-                mix(e.color, Color.BLACK, 0.28f), Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, TILE_W, TILE_H, p);
-        Drawable glyph = ctx.getDrawable(e.icon);
-        if (glyph != null) {
-            glyph = glyph.mutate();
-            glyph.setTint(Color.WHITE);
-            int s = Math.round(TILE_H * 0.42f), x = (TILE_W - s) / 2, y = (TILE_H - s) / 2;
-            glyph.setBounds(x, y, x + s, y + s);
-            glyph.draw(c);
-        }
-        return b;
     }
 
     // ---- Plain Java, for the tests ----------------------------------------------------------------
@@ -194,15 +169,5 @@ public final class SettingsConnector implements ShelfConnector {
     static Group group(Entry e) {
         for (Group g : CATALOG) if (g.entries.contains(e)) return g;
         throw new IllegalArgumentException(e.id);
-    }
-
-    /** {@code a} moved {@code t} of the way to {@code b}, keeping {@code a}'s alpha. */
-    static int mix(int a, int b, float t) {
-        int out = a & 0xFF000000;
-        for (int shift = 0; shift <= 16; shift += 8) {
-            int from = (a >> shift) & 0xFF, to = (b >> shift) & 0xFF;
-            out |= Math.round(from + (to - from) * t) << shift;
-        }
-        return out;
     }
 }

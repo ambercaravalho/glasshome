@@ -2,6 +2,7 @@ package io.github.ambercaravalho.glasshome;
 
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -14,7 +15,8 @@ import java.util.Map;
 /** The Top Shelf connectors built into Home. Adding one is a class in connectors/ and a line here. */
 final class Connectors {
     static final List<ShelfConnector> ALL = Collections.unmodifiableList(Arrays.asList(
-            new StremioConnector(), new YouTubeConnector(), new PlayStoreConnector(), new SettingsConnector()));
+            new StremioConnector(), new YouTubeConnector(), new ListenBrainzConnector(), new PlayStoreConnector(),
+            new SettingsConnector()));
 
     private Connectors() {
     }

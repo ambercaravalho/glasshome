@@ -10,6 +10,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 - [Arranging apps](#arranging-apps)
 - [Stremio Top Shelf](#stremio-top-shelf)
 - [YouTube Top Shelf](#youtube-top-shelf)
+- [Music Top Shelf (ListenBrainz)](#music-top-shelf-listenbrainz)
 - [Play Store Top Shelf](#play-store-top-shelf)
 - [Settings Top Shelf](#settings-top-shelf)
 - [About and updates](#about-and-updates)
@@ -33,7 +34,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 ## Home
 
 - **Top Shelf.** The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon, with its name at the top left: Spotify gets deep greens, Netflix deep reds. The backdrop is a dark gradient with soft glows of the app's main and second colors and a faint light from above. An app whose art has almost no color, such as white on black, gets a neutral slate blue. Backdrops cross-fade.
-- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf) and [YouTube Top Shelf](#youtube-top-shelf), [Play Store Top Shelf](#play-store-top-shelf) and [Settings Top Shelf](#settings-top-shelf).
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf), [YouTube Top Shelf](#youtube-top-shelf), [Music Top Shelf](#music-top-shelf-listenbrainz), [Play Store Top Shelf](#play-store-top-shelf) and [Settings Top Shelf](#settings-top-shelf).
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
@@ -82,6 +83,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | | an app's Top Shelf | `shelf_connectors` |
 | | an app's Stremio Account (Stremio's Top Shelf only) | none; kept apart from `config.json` |
 | | an app's Channels, Topics and Show Trending (YouTube's Top Shelf only) | `youtube_channels`, `youtube_topics`, `youtube_trending` |
+| | a music app's ListenBrainz Username (the ListenBrainz Top Shelf only) | `listenbrainz_user` |
 | **About** | Version, glasshome on GitHub, Licences | none |
 | | Software Update: Download and Install, Check Now | none |
 | | Software Update: Automatic Updates | `check_updates` |
@@ -109,10 +111,11 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"`; the Play Store (`com.android.vending`) to `"play"`; TV Settings (`com.android.tv.settings`) to `"settings"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
+| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"`; Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora and Qobuz to `"listenbrainz"`; the Play Store (`com.android.vending`) to `"play"`; TV Settings (`com.android.tv.settings`) to `"settings"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
 | `youtube_channels` | none | The YouTube Top Shelf's channels, as `@handle`s or `UC…` channel ids, up to 10. |
 | `youtube_topics` | none | The YouTube Top Shelf's search topics, up to 5. |
 | `youtube_trending` | true | Trending on the YouTube Top Shelf. Adding the first channel or topic in Home Settings turns it off, and removing the last one turns it back on. |
+| `listenbrainz_user` | none | The ListenBrainz username whose listening every music app's Top Shelf shows, up to 64 characters. Without one, it shows the albums most played on ListenBrainz this week. |
 | `performance` | `auto` | The performance preset: `auto`, `full`, `reduced` or `minimal`. Anything else is `auto`. |
 | `animations` | the preset's | Springs, morphs and fades. Absent follows the preset; choosing a preset removes it. |
 | `glass_effects` | the preset's | The glass's edge lens, sharp layer and adapting tint; false draws a plainer frosted blur. Absent follows the preset. |
@@ -155,6 +158,22 @@ The Top Shelf of TizenTube, the YouTube app for TV, SmartTube and SmartTube Beta
 Each card shows the video's picture, its title, and its channel and age; its full-screen picture fills the screen behind it. **OK** opens the video in the app.
 
 glasshome reads YouTube the way youtube.com does, signed out and without a key, and only while Home is on screen: when you come back to Home, and every 30 minutes while it's showing. It looks a `@handle` up once and remembers its channel. There's no sign-in, so there are no recommendations, subscriptions, Watch Later or history.
+
+## Music Top Shelf (ListenBrainz)
+
+The Top Shelf of Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora and Qobuz shows music from [ListenBrainz](https://listenbrainz.org), a free, open record of what people listen to in any app. glasshome can't read your listening from the apps themselves: Android doesn't let a home screen see what another app plays, and Spotify's own API needs a sign-in the TV can't complete. ListenBrainz needs neither.
+
+- **Without a username** (to begin with), it shows **Top Albums This Week on ListenBrainz**, the albums its listeners played most this week.
+- **With your username**, it shows **Now Playing** while something plays, **Recently Played** (each song once, with how long ago), and your **Top Albums This Week**. A row with nothing in it is left out.
+
+To show your own listening:
+
+1. Make a free account on [listenbrainz.org](https://listenbrainz.org). To have Spotify counted, connect it under **Settings**, then **Connect services**; ListenBrainz then imports what you play on Spotify, on any device. Other apps send their listening through a scrobbler, such as the ListenBrainz app for Android, Pano Scrobbler, or the app's own support.
+2. Open Home Settings, then **Apps**, then a music app, then **ListenBrainz Username**, and type your username. Every music app shares it; choose **Clear Username** to go back to the week's top albums.
+
+Each card shows the album's cover from the [Cover Art Archive](https://coverartarchive.org), with the song or album and its artist; the cover fills the screen behind it. A song without a cover takes its album's cover from another listen when one has it, or gets a colored tile with a note. **OK** asks the app to find and play the song or album, as a voice search would, and opens the app if it doesn't take the request.
+
+Your username is public on ListenBrainz, so it is kept in `config.json` like the other settings. glasshome reads ListenBrainz only while Home is on screen: when you come back to Home, and every 3 minutes while it's showing, so Now Playing keeps up. A username ListenBrainz doesn't know leaves the app with its backdrop.
 
 ## Play Store Top Shelf
 
@@ -238,7 +257,8 @@ Home Settings has a **Performance** page for TVs where Home feels slow. **Preset
 ## Known limitations
 
 - **Top Shelf pictures are app colors.** Android apps can't hand their content rows or recommendations to another launcher, so an app without a connector gets a backdrop in its colors rather than artwork from the app.
-- **Four apps have connectors.** Stremio, YouTube, the Play Store and TV Settings; other apps get their backdrop, and connectors for more apps (Spotify) are still to come.
+- **Only some apps have connectors.** Stremio, YouTube, the music apps (through ListenBrainz), the Play Store and TV Settings; other apps get their backdrop.
+- **The music Top Shelf shows ListenBrainz, not the app.** It shows only what reaches ListenBrainz: Spotify's import can take a while to catch up, and Now Playing appears only for players and scrobblers that report it as it plays. Whether **OK** plays the song depends on the app taking a voice-search request; an app that doesn't opens as usual.
 - **The YouTube and Play Store Top Shelves can break when those sites change.** They read YouTube's own unofficial web API and Google Play's store page, so a change on their side can leave the shelf empty until glasshome is updated; the app then shows its backdrop.
 - **The Play Store Top Shelf shows Google Play's picks, not a chart.** Google Play offers no public list of trending TV apps without an API key, so it shows the rows Google Play's TV store features.
 - **TizenTube opens a card's video only once it's running.** Opened from a Top Shelf card while it isn't running, TizenTube starts on its home screen instead (a TizenTube bug, [issue 390](https://github.com/reisxd/TizenTubeCobalt/issues/390)). With TizenTube already running in the background, cards open their video.

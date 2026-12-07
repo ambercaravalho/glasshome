@@ -6,6 +6,7 @@ import android.util.Log;
 
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -39,14 +40,16 @@ final class Config {
             SCREENSAVER_CATEGORIES = "screensaver_categories", PERFORMANCE = "performance",
             ANIMATIONS = "animations", GLASS_EFFECTS = "glass_effects", SCREENSAVER_MOTION = "screensaver_motion",
             CHECK_UPDATES = "check_updates", YOUTUBE_CHANNELS = "youtube_channels", YOUTUBE_TOPICS = "youtube_topics",
-            YOUTUBE_TRENDING = "youtube_trending";
+            YOUTUBE_TRENDING = "youtube_trending", LISTENBRAINZ_USER = "listenbrainz_user";
     /** Every key {@link #parse} reads. */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
             LIVE_TV_PACKAGE, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM, INPUTS_PILL, SHELF_CONNECTORS,
             SCREENSAVER_SOURCE, SCREENSAVER_CATEGORIES, PERFORMANCE, ANIMATIONS, GLASS_EFFECTS, SCREENSAVER_MOTION,
-            CHECK_UPDATES, YOUTUBE_CHANNELS, YOUTUBE_TOPICS, YOUTUBE_TRENDING));
+            CHECK_UPDATES, YOUTUBE_CHANNELS, YOUTUBE_TOPICS, YOUTUBE_TRENDING, LISTENBRAINZ_USER));
     /** How many channels and topics the YouTube Top Shelf takes. */
     static final int MAX_YOUTUBE_CHANNELS = 10, MAX_YOUTUBE_TOPICS = 5;
+    /** The longest ListenBrainz username kept; a longer one is cut. */
+    static final int MAX_LISTENBRAINZ_USER = 64;
     /** The switches a preset gives values to; choosing a preset removes the owner's own. */
     static final List<String> PERFORMANCE_SWITCHES = Collections.unmodifiableList(Arrays.asList(ANIMATIONS,
             GLASS_EFFECTS, SCREENSAVER_MOTION));
@@ -87,13 +90,16 @@ final class Config {
     final List<String> youtubeChannels, youtubeTopics;
     /** Whether the YouTube Top Shelf shows Trending; adding the first channel or topic turns it off. */
     final boolean youtubeTrending;
+    /** Whose listening the music apps' Top Shelf shows; "" shows what ListenBrainz's listeners play most. */
+    final String listenBrainzUser;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
                    int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim, boolean inputsPill,
                    Map<String, String> shelfConnectors, String screensaverSource, List<String> screensaverCategories,
                    String performance, Boolean animations, Boolean glassEffects, Boolean screensaverMotion,
                    boolean checkUpdates, List<String> youtubeChannels, List<String> youtubeTopics,
-                   boolean youtubeTrending) {
+                   boolean youtubeTrending, String listenBrainzUser) {
+        this.listenBrainzUser = listenBrainzUser;
         this.youtubeChannels = Collections.unmodifiableList(youtubeChannels);
         this.youtubeTopics = Collections.unmodifiableList(youtubeTopics);
         this.youtubeTrending = youtubeTrending;
@@ -123,18 +129,19 @@ final class Config {
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
                 new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true,
                 defaultConnectors(), DEFAULT_SOURCE, new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null,
-                true, new ArrayList<>(), new ArrayList<>(), true);
+                true, new ArrayList<>(), new ArrayList<>(), true, "");
     }
 
     /**
-     * Both Stremio apps, the YouTube apps, the Play Store and TV Settings show their Top Shelf until the owner
-     * chooses otherwise.
+     * Both Stremio apps, the YouTube apps, the music apps, the Play Store and TV Settings show their Top Shelf until
+     * the owner chooses otherwise.
      */
     private static Map<String, String> defaultConnectors() {
         Map<String, String> m = new HashMap<>();
         m.put(StremioConnector.ORIGIN, StremioConnector.ID);
         m.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         for (String pkg : YouTubeConnector.PACKAGES) m.put(pkg, YouTubeConnector.ID);
+        for (String pkg : ListenBrainzConnector.PACKAGES) m.put(pkg, ListenBrainzConnector.ID);
         m.put(PlayStoreConnector.PACKAGE, PlayStoreConnector.ID);
         m.put(SettingsConnector.PACKAGE, SettingsConnector.ID);
         return m;
@@ -214,7 +221,28 @@ final class Config {
                 json.optBoolean(CHECK_UPDATES, d.checkUpdates),
                 capped(strings(json, YOUTUBE_CHANNELS, d.youtubeChannels), MAX_YOUTUBE_CHANNELS),
                 capped(strings(json, YOUTUBE_TOPICS, d.youtubeTopics), MAX_YOUTUBE_TOPICS),
-                json.optBoolean(YOUTUBE_TRENDING, d.youtubeTrending));
+                json.optBoolean(YOUTUBE_TRENDING, d.youtubeTrending),
+                listenBrainzUser(json.opt(LISTENBRAINZ_USER), d.listenBrainzUser));
+    }
+
+    /** A username on one line, trimmed and cut to {@link #MAX_LISTENBRAINZ_USER}; not a string keeps {@code d}. */
+    static String listenBrainzUser(Object v, String d) {
+        if (!(v instanceof String)) return d;
+        String t = ((String) v).replaceAll("\\s+", " ").trim();
+        return t.length() > MAX_LISTENBRAINZ_USER ? t.substring(0, MAX_LISTENBRAINZ_USER).trim() : t;
+    }
+
+    /** {@code json} with the ListenBrainz username {@code user}, or without one when it is blank. */
+    static String withListenBrainzUser(String json, String user) {
+        JSONObject o = object(json);
+        String v = listenBrainzUser(user, "");
+        try {
+            if (v.isEmpty()) o.remove(LISTENBRAINZ_USER);
+            else o.put(LISTENBRAINZ_USER, v);
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
     }
 
     private static List<String> capped(List<String> list, int max) {

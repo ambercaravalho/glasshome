@@ -126,6 +126,11 @@
         <item quantity="one">%d topic</item>
         <item quantity="other">%d topics</item>
     </plurals>
+    <string name="hs_lb_user">ListenBrainz Username</string>
+    <string name="hs_lb_user_about">Whose listening the music apps\' Top Shelf shows: what\'s playing, what was played recently and the week\'s top albums. Without one, it shows the albums most played on ListenBrainz this week. Connect Spotify on listenbrainz.org to have its listening counted.</string>
+    <string name="hs_lb_user_hint">Username</string>
+    <string name="hs_lb_clear">Clear Username</string>
+    <string name="hs_not_set">Not Set</string>
     <string name="hs_about">About</string>
     <string name="hs_about_about">The version of glasshome, its updates, where to find it, and its licences.</string>
     <string name="hs_about_page_about">glasshome is a home screen for Android TV, made to look like tvOS.</string>

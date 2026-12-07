@@ -122,6 +122,28 @@ public class ShelfContentTest {
     }
 
     @Test
+    public void cleansWhatACardAsksAMusicAppToPlay() {
+        StringBuilder longName = new StringBuilder();
+        for (int i = 0; i < 300; i++) longName.append('x');
+        ShelfItem.Play raw = new ShelfItem.Play(null, "  Some\n Song ", longName.toString(), " ");
+        ShelfItem song = new ShelfItem("s", "Song", null, ShelfItem.Shape.SQUARE, image("song"), null, null, null,
+                raw);
+        ShelfItem untitled = new ShelfItem("u", "Untitled", null, ShelfItem.Shape.SQUARE, image("u"), null, null,
+                null, new ShelfItem.Play(ShelfItem.Play.Kind.ALBUM, " ", "Artist", null));
+        List<ShelfItem> kept = ShelfContent.of(Collections.singletonList(
+                new ShelfSection("s", Arrays.asList(song, untitled)))).sections.get(0).items;
+        ShelfItem.Play p = kept.get(0).play;
+        assertEquals(ShelfItem.Play.Kind.TRACK, p.kind);
+        assertEquals("Some Song", p.title);
+        assertEquals(ShelfContent.MAX_PLAY, p.artist.length());
+        assertNull(p.album);
+        assertEquals("Some Song " + p.artist, p.query());
+        assertNull(kept.get(1).play);
+        assertNull(ShelfContent.play(null));
+        assertEquals("Blue", new ShelfItem.Play(ShelfItem.Play.Kind.ALBUM, "Blue", null, null).query());
+    }
+
+    @Test
     public void defaultsTheIdAndCleansEachItem() {
         ShelfItem raw = new ShelfItem(null, " Title ", "  ", null, image("pic"), "file:///x");
         ShelfItem i = ShelfContent.of(Collections.singletonList(

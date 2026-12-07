@@ -491,6 +491,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    public void setListenBrainzUser(String user) {
+        write(() -> Config.save(this, Config.withListenBrainzUser(Config.read(this), user)));
+    }
+
+    @Override
     public void setKey(String sourceId, String key) {
         write(() -> PhotoSources.setKey(this, PhotoSources.byId(sourceId), key));
     }

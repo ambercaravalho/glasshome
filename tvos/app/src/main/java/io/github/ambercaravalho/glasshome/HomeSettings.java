@@ -1,5 +1,6 @@
 package io.github.ambercaravalho.glasshome;
 
+import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import java.io.File;
@@ -23,7 +24,7 @@ final class HomeSettings {
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
             APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance", ABOUT = "about",
-            UPDATE = "update", LICENCES = "licences";
+            UPDATE = "update", LICENCES = "licences", LB_USER = "listenbrainz_user";
     static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:",
             ACCOUNT = "account:", SIGN_IN = "signin:", YT_LIST = "ytlist:", YT_ADD = "ytadd:";
 
@@ -46,6 +47,9 @@ final class HomeSettings {
 
         /** Sets a YouTube Top Shelf list, and Show Trending with it when the lists empty or stop being empty. */
         void setYouTubeList(String key, List<String> values);
+
+        /** Sets whose listening the music apps' Top Shelf shows, or removes the username when it is blank. */
+        void setListenBrainzUser(String user);
 
         /** Keeps the access key for photo source {@code sourceId}, or forgets it when null or blank. */
         void setKey(String sourceId, String key);
@@ -238,6 +242,7 @@ final class HomeSettings {
             case ABOUT: return about();
             case UPDATE: return update();
             case LICENCES: return licences();
+            case LB_USER: return listenBrainzUser();
             default: break;
         }
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
@@ -446,6 +451,11 @@ final class HomeSettings {
             items.add(toggle(Config.YOUTUBE_TRENDING, R.string.hs_yt_trending, cfg.youtubeTrending,
                     R.string.hs_yt_trending_about));
         }
+        if (c != null && ListenBrainzConnector.ID.equals(c.id())) {
+            String user = s.cfg.listenBrainzUser;
+            items.add(SettingsItem.text(Config.LISTENBRAINZ_USER, str.get(R.string.hs_lb_user),
+                    user.isEmpty() ? str.get(R.string.hs_not_set) : user, LB_USER, str.get(R.string.hs_lb_user_about)));
+        }
         return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
     }
 
@@ -497,6 +507,27 @@ final class HomeSettings {
                 str.get(channels ? R.string.hs_yt_add_channel : R.string.hs_yt_add_topic), R.drawable.ic_apps, null,
                 str.get(channels ? R.string.hs_yt_add_channel_about : R.string.hs_yt_add_topic_about),
                 new ArrayList<>(), field);
+    }
+
+    /**
+     * Types the ListenBrainz username every music app's Top Shelf shares; Clear Username goes back to the site's top
+     * albums. Nothing is looked up here: a name ListenBrainz doesn't know leaves the Top Shelf on the app's picture.
+     */
+    private SettingsPage listenBrainzUser() {
+        String user = s.cfg.listenBrainzUser;
+        List<SettingsItem> items = new ArrayList<>();
+        if (!user.isEmpty()) {
+            items.add(SettingsItem.action(str.get(R.string.hs_lb_clear), null, () -> {
+                host.setListenBrainzUser(null);
+                host.back();
+            }));
+        }
+        SettingsPage.TextField field = new SettingsPage.TextField(user, str.get(R.string.hs_lb_user_hint), text -> {
+            host.setListenBrainzUser(text);
+            host.back();
+        }, true);
+        return new SettingsPage(LB_USER, str.get(R.string.hs_lb_user), R.drawable.ic_music, null,
+                str.get(R.string.hs_lb_user_about), items, field);
     }
 
     private static boolean containsIgnoreCase(List<String> list, String v) {
