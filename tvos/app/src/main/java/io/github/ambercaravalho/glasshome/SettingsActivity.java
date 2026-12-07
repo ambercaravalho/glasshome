@@ -14,11 +14,13 @@ import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -43,6 +45,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import io.github.ambercaravalho.glasshome.connectors.livetv.Gracenote;
+import io.github.ambercaravalho.glasshome.connectors.livetv.Lineup;
+import io.github.ambercaravalho.glasshome.connectors.livetv.TvGuide;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import java.io.File;
@@ -107,6 +112,10 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     private int signInFailures;
     private final Runnable checkSignIn = this::checkSignIn;
 
+    private static final int TV_LISTINGS_REQUEST = 1;
+    /** Whether Android was asked for TV listings, so a refusal it won't ask about again can be told apart. */
+    private static final String PERMISSIONS = "permissions", ASKED_TV_LISTINGS = "asked_tv_listings";
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -135,11 +144,12 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> keyed = keyed();
             Map<String, String> accounts = accounts();
             HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
+            boolean asked = askedTvListings();
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts, null,
-                        update);
+                        update, HomeSettings.LiveTvState.NONE.withAccess(tvListingsAccess(asked)));
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
                 if (installing) installerStatus(getIntent());
@@ -151,6 +161,8 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     protected void onResume() {
         super.onResume();
         if (state != null && top().startsWith(HomeSettings.SIGN_IN)) render(0, focusedIndex());
+        // Back from the app's page in the TV's Settings, which may have just allowed TV listings.
+        if (state != null) showTvListingsAccess();
         // Back from "Install unknown apps", which may have just allowed installs.
         if (state != null && top().equals(HomeSettings.UPDATE)) write(() -> true);
     }
@@ -273,6 +285,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         for (SettingsItem item : p.items) list.addView(row(item));
 
         syncSignIn();
+        syncProviders();
         int n = list.getChildCount();
         if (n == 0) {
             showPictureFor(null, !samePage);
@@ -493,6 +506,103 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     @Override
     public void setListenBrainzUser(String user) {
         write(() -> Config.save(this, Config.withListenBrainzUser(Config.read(this), user)));
+    }
+
+    @Override
+    public void setLiveTvPostalCode(String code) {
+        write(() -> Config.save(this, Config.withLiveTvPostalCode(Config.read(this), code)));
+    }
+
+    @Override
+    public void setLiveTvLineup(Lineup lineup) {
+        write(() -> Config.save(this, Config.withLiveTvLineup(Config.read(this), lineup)));
+    }
+
+    @Override
+    public void requestTvListings() {
+        if (state == null) return;
+        switch (state.liveTv.access) {
+            case ALLOWED:
+                return;
+            case ASK:
+                getSharedPreferences(PERMISSIONS, MODE_PRIVATE).edit().putBoolean(ASKED_TV_LISTINGS, true).apply();
+                requestPermissions(new String[]{TvGuide.PERMISSION}, TV_LISTINGS_REQUEST);
+                return;
+            default:
+                try {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)));
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    Toast.makeText(this, R.string.hs_lt_access_adb, Toast.LENGTH_LONG).show();
+                }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == TV_LISTINGS_REQUEST && state != null) showTvListingsAccess();
+    }
+
+    @Override
+    public void findProviders() {
+        Lineup lineup = state != null ? state.cfg.liveTvLineup() : null;
+        if (lineup == null) return;
+        String postal = lineup.postalCode;
+        state = state.withLiveTv(state.liveTv.withLookup(HomeSettings.LiveTvState.Lookup.LOOKING, postal,
+                Collections.emptyList()));
+        if (field == null && top().equals(HomeSettings.LT_PROVIDER)) render(0, focusedIndex());
+        lookUpProviders(postal);
+    }
+
+    private boolean askedTvListings() {
+        return getSharedPreferences(PERMISSIONS, MODE_PRIVATE).getBoolean(ASKED_TV_LISTINGS, false);
+    }
+
+    /** Once asked, Android only asks again while it would show a rationale; after that, only Settings can allow. */
+    private HomeSettings.LiveTvState.Access tvListingsAccess(boolean asked) {
+        if (TvGuide.allowed(this)) return HomeSettings.LiveTvState.Access.ALLOWED;
+        return asked && !shouldShowRequestPermissionRationale(TvGuide.PERMISSION)
+                ? HomeSettings.LiveTvState.Access.BLOCKED : HomeSettings.LiveTvState.Access.ASK;
+    }
+
+    private void showTvListingsAccess() {
+        HomeSettings.LiveTvState.Access access = tvListingsAccess(askedTvListings());
+        if (access == state.liveTv.access) return;
+        state = state.withLiveTv(state.liveTv.withAccess(access));
+        if (field == null) render(0, focusedIndex());
+    }
+
+    /** Looks up the providers once when the TV Provider page shows and has none for its postal code. */
+    private void syncProviders() {
+        if (!top().equals(HomeSettings.LT_PROVIDER)) return;
+        Lineup lineup = state.cfg.liveTvLineup();
+        HomeSettings.LiveTvState lt = state.liveTv;
+        if (lineup == null) return;
+        if (lt.postalCode.equals(lineup.postalCode) && lt.lookup != HomeSettings.LiveTvState.Lookup.NONE) return;
+        state = state.withLiveTv(lt.withLookup(HomeSettings.LiveTvState.Lookup.LOOKING, lineup.postalCode,
+                Collections.emptyList()));
+        lookUpProviders(lineup.postalCode);
+    }
+
+    private void lookUpProviders(String postal) {
+        net.execute(() -> {
+            List<Lineup> found;
+            try {
+                found = Gracenote.providers(this, new Http(this), postal);
+            } catch (IOException e) {
+                found = null;
+            }
+            List<Lineup> providers = found;
+            main.post(() -> {
+                if (isDestroyed() || state == null || !postal.equals(state.liveTv.postalCode)) return;
+                state = state.withLiveTv(providers == null
+                        ? state.liveTv.withLookup(HomeSettings.LiveTvState.Lookup.FAILED, postal,
+                                Collections.emptyList())
+                        : state.liveTv.withLookup(HomeSettings.LiveTvState.Lookup.FOUND, postal, providers));
+                if (field == null && top().equals(HomeSettings.LT_PROVIDER)) render(0, focusedIndex());
+            });
+        });
     }
 
     @Override
@@ -991,12 +1101,15 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> keyed = keyed();
             Map<String, String> accounts = accounts();
             HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
+            boolean asked = askedTvListings();
             main.post(() -> {
                 if (isDestroyed()) return;
                 Performance.apply(this, cfg);
                 HomeSettings.UpdateState now = state != null ? state.update : HomeSettings.UpdateState.NONE;
+                HomeSettings.LiveTvState liveTv = state != null ? state.liveTv : HomeSettings.LiveTvState.NONE;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts,
-                        state != null ? state.signIn : null, update.with(now.status, now.percent, now.error));
+                        state != null ? state.signIn : null, update.with(now.status, now.percent, now.error),
+                        liveTv.withAccess(tvListingsAccess(asked)));
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });

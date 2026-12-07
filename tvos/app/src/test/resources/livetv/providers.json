@@ -1,0 +1,130 @@
+{
+ "DSTUTCOffset": "-240",
+ "StdUTCOffset": "-300",
+ "DSTEnd": "2026-11-01T02:00Z",
+ "DSTStart": "2026-03-08T02:00Z",
+ "primetime": "20",
+ "Providers": [
+  {
+   "type": "SATELLITE",
+   "device": "X",
+   "lineupId": "USA-DISH501-DEFAULT",
+   "name": "DISH New York - Satellite",
+   "location": "New York",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "DISH501"
+  },
+  {
+   "type": "SATELLITE",
+   "device": "X",
+   "lineupId": "USA-DITV501-DEFAULT",
+   "name": "DIRECTV New York - Satellite",
+   "location": "New York",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "DITV501"
+  },
+  {
+   "type": "OTA",
+   "device": "",
+   "lineupId": "USA-lineupId-DEFAULT",
+   "name": "Local Over the Air Broadcast",
+   "location": "",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "lineupId"
+  },
+  {
+   "type": "CABLE",
+   "device": "X",
+   "lineupId": "USA-NY31519-DEFAULT",
+   "name": "Charter Spectrum Southern Manhattan - Digital",
+   "location": "New York",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "NY31519"
+  },
+  {
+   "type": "CABLE",
+   "device": "X",
+   "lineupId": "USA-NY63086-DEFAULT",
+   "name": "RCN Cable - Digital",
+   "location": "New York",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "NY63086"
+  },
+  {
+   "type": "CABLE",
+   "device": "X",
+   "lineupId": "USA-NY65256-DEFAULT",
+   "name": "Verizon Fios New York Plus - Digital",
+   "location": "New York",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "NY65256"
+  },
+  {
+   "type": "CABLE",
+   "device": "X",
+   "lineupId": "USA-NY70932-DEFAULT",
+   "name": "Nu Visions Pennsylvania Plaza - Digital",
+   "location": "New York",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "10001",
+   "headendId": "NY70932"
+  },
+  {
+   "type": "SATELLITE",
+   "device": "X",
+   "lineupId": "USA-AFN-DEFAULT",
+   "name": "AFN Satellite - Satellite",
+   "location": "USA",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "ALL",
+   "headendId": "AFN"
+  },
+  {
+   "type": "SATELLITE",
+   "device": "X",
+   "lineupId": "USA-DITV-DEFAULT",
+   "name": "DIRECTV - Satellite",
+   "location": "USA",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "ALL",
+   "headendId": "DITV"
+  },
+  {
+   "type": "SATELLITE",
+   "device": "X",
+   "lineupId": "USA-ECHOST-DEFAULT",
+   "name": "DISH Network - Satellite",
+   "location": "USA",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "ALL",
+   "headendId": "ECHOST"
+  },
+  {
+   "type": "SATELLITE",
+   "device": "X",
+   "lineupId": "USA-GLRYSTR-DEFAULT",
+   "name": "GLORYSTAR - Satellite",
+   "location": "USA",
+   "timezone": "",
+   "isDefaultProvider": "BLANK",
+   "postalCode": "ALL",
+   "headendId": "GLRYSTR"
+  }
+ ]
+}

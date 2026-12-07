@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
 import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
+import io.github.ambercaravalho.glasshome.connectors.livetv.Lineup;
+import io.github.ambercaravalho.glasshome.connectors.livetv.LiveTvConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.junit.Test;
@@ -61,6 +63,26 @@ public class HomeSettingsTest {
         @Override
         public void setListenBrainzUser(String user) {
             calls.add("listenbrainz " + user);
+        }
+
+        @Override
+        public void setLiveTvPostalCode(String code) {
+            calls.add("postal " + code);
+        }
+
+        @Override
+        public void setLiveTvLineup(Lineup lineup) {
+            calls.add("lineup " + (lineup == null ? null : lineup.headend));
+        }
+
+        @Override
+        public void requestTvListings() {
+            calls.add("tv listings");
+        }
+
+        @Override
+        public void findProviders() {
+            calls.add("providers");
         }
 
         @Override
@@ -223,10 +245,8 @@ public class HomeSettingsTest {
         return settings(json, host, new HashSet<>(), Performance.Device.CAPABLE, Collections.emptyMap(), null, true);
     }
 
-    @Test
-    public void everySettingHasARow() {
-        HomeSettings s = youtube("{}", new Recorder());
-        Set<String> keys = new HashSet<>();
+    /** Every page reachable from Home Settings' first page, adding the keys of their rows to {@code keys}. */
+    private static Set<String> walk(HomeSettings s, Set<String> keys) {
         Set<String> seen = new HashSet<>();
         Deque<String> todo = new ArrayDeque<>(Arrays.asList(HomeSettings.ROOT));
         while (!todo.isEmpty()) {
@@ -239,6 +259,14 @@ public class HomeSettingsTest {
                 if (i.target != null) todo.push(i.target);
             }
         }
+        return seen;
+    }
+
+    @Test
+    public void everySettingHasARow() {
+        Set<String> keys = new HashSet<>();
+        Set<String> seen = walk(youtube("{}", new Recorder()), keys);
+        walk(liveTv(ZIP, new Recorder(), HomeSettings.LiveTvState.NONE), keys);
         for (String key : Config.KEYS) {
             if (key.equals(Config.APPS_ORDER) || key.equals(Config.HIDDEN_APPS)) continue;
             assertTrue("no row for " + key, keys.contains(key));
@@ -709,5 +737,117 @@ public class HomeSettingsTest {
         assertEquals(1, set.items.size());
         set.items.get(0).action.run();
         assertEquals(Arrays.asList("listenbrainz  listener ", "back", "listenbrainz null", "back"), host.calls);
+    }
+
+    private static final String LIVE_TV = LiveTvConnector.PACKAGES.get(0);
+    private static final String ZIP = "{\"live_tv_postal_code\":\"10001\"}";
+    private static final Lineup CABLE = new Lineup("10001", "NY31519", "X", "Spectrum");
+
+    /** The TV's Live TV app installed, with {@code liveTv} as the activity has it. */
+    private static HomeSettings liveTv(String json, Recorder host, HomeSettings.LiveTvState liveTv) {
+        Map<String, String> names = new LinkedHashMap<>();
+        names.put(LIVE_TV, "Live TV");
+        names.put(ListenBrainzConnector.SPOTIFY, "Spotify");
+        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, new HashSet<>(),
+                new HashSet<>(), Performance.Device.CAPABLE, Collections.emptyMap(), null,
+                HomeSettings.UpdateState.NONE, liveTv), STRINGS, host);
+    }
+
+    private static HomeSettings.LiveTvState found(String postal, Lineup... providers) {
+        return HomeSettings.LiveTvState.NONE.withAccess(HomeSettings.LiveTvState.Access.ALLOWED)
+                .withLookup(HomeSettings.LiveTvState.Lookup.FOUND, postal, Arrays.asList(providers));
+    }
+
+    @Test
+    public void theLiveTvAppHasChannelAccessThePostalCodeAndTheProvider() {
+        Recorder host = new Recorder();
+        String access = R.string.hs_lt_access + "[]";
+        SettingsPage ask = liveTv("{}", host, HomeSettings.LiveTvState.NONE).page(HomeSettings.APP + LIVE_TV);
+        assertEquals("Live TV", item(ask, Config.SHELF_CONNECTORS).value);
+        SettingsItem askRow = titled(ask, access);
+        assertEquals(SettingsItem.Kind.ACTION, askRow.kind);
+        assertEquals(R.string.hs_lt_not_allowed + "[]", askRow.value);
+        assertEquals(R.string.hs_lt_access_about + "[]", askRow.description);
+        askRow.action.run();
+        assertEquals(Collections.singletonList("tv listings"), host.calls);
+        assertEquals(R.string.hs_not_set + "[]", item(ask, Config.LIVE_TV_POSTAL_CODE).value);
+        assertEquals(HomeSettings.LT_POSTAL, item(ask, Config.LIVE_TV_POSTAL_CODE).target);
+        assertNull(item(ask, Config.LIVE_TV_LINEUP));
+
+        SettingsItem blocked = titled(liveTv("{}", host, HomeSettings.LiveTvState.NONE.withAccess(
+                HomeSettings.LiveTvState.Access.BLOCKED)).page(HomeSettings.APP + LIVE_TV), access);
+        assertEquals(SettingsItem.Kind.ACTION, blocked.kind);
+        assertEquals(R.string.hs_lt_access_blocked + "[]", blocked.description);
+        SettingsItem allowed = titled(liveTv("{}", host, found("")).page(HomeSettings.APP + LIVE_TV), access);
+        assertEquals(SettingsItem.Kind.INFO, allowed.kind);
+        assertEquals(R.string.hs_lt_allowed + "[]", allowed.value);
+
+        SettingsPage zip = liveTv(ZIP, host, HomeSettings.LiveTvState.NONE).page(HomeSettings.APP + LIVE_TV);
+        assertEquals("10001", item(zip, Config.LIVE_TV_POSTAL_CODE).value);
+        assertEquals(R.string.hs_lt_antenna + "[]", item(zip, Config.LIVE_TV_LINEUP).value);
+        assertEquals(HomeSettings.LT_PROVIDER, item(zip, Config.LIVE_TV_LINEUP).target);
+        String cable = Config.withLiveTvLineup(ZIP, CABLE);
+        assertEquals("Spectrum", item(liveTv(cable, host, HomeSettings.LiveTvState.NONE)
+                .page(HomeSettings.APP + LIVE_TV), Config.LIVE_TV_LINEUP).value);
+        assertNull(titled(liveTv(ZIP, host, HomeSettings.LiveTvState.NONE)
+                .page(HomeSettings.APP + ListenBrainzConnector.SPOTIFY), access));
+    }
+
+    @Test
+    public void setsAndClearsTheLiveTvPostalCode() {
+        Recorder host = new Recorder();
+        SettingsPage empty = liveTv("{}", host, HomeSettings.LiveTvState.NONE).page(HomeSettings.LT_POSTAL);
+        assertTrue(empty.items.isEmpty());
+        assertEquals("", empty.field.initial);
+        assertTrue(empty.field.code);
+        empty.field.save.accept("SW1A 1AA");
+        assertTrue(host.calls.isEmpty());
+        empty.field.save.accept(" m5v 3l9 ");
+
+        SettingsPage set = liveTv(ZIP, host, HomeSettings.LiveTvState.NONE).page(HomeSettings.LT_POSTAL);
+        assertEquals("10001", set.field.initial);
+        assertEquals(1, set.items.size());
+        set.items.get(0).action.run();
+        assertEquals(Arrays.asList("postal  m5v 3l9 ", "back", "postal null", "back"), host.calls);
+    }
+
+    @Test
+    public void theProviderPageListsWhatTheLookupFound() {
+        Recorder host = new Recorder();
+        assertNull(liveTv("{}", host, HomeSettings.LiveTvState.NONE).page(HomeSettings.LT_PROVIDER));
+
+        SettingsPage looking = liveTv(ZIP, host, HomeSettings.LiveTvState.NONE).page(HomeSettings.LT_PROVIDER);
+        assertEquals(R.string.hs_lt_provider_looking + "[10001]", looking.description);
+        assertEquals(1, looking.items.size());
+        assertTrue(looking.items.get(0).checked);
+        SettingsPage elsewhere = liveTv(ZIP, host, found("10002", CABLE)).page(HomeSettings.LT_PROVIDER);
+        assertEquals(R.string.hs_lt_provider_looking + "[10001]", elsewhere.description);
+
+        SettingsPage list = liveTv(ZIP, host, found("10001", Lineup.antenna("10001"), CABLE))
+                .page(HomeSettings.LT_PROVIDER);
+        assertEquals(R.string.hs_lt_provider_about + "[10001]", list.description);
+        assertEquals(2, list.items.size());
+        assertEquals(R.string.hs_lt_antenna + "[]", list.items.get(0).title);
+        assertTrue(list.items.get(0).checked);
+        assertEquals("Spectrum", list.items.get(1).title);
+        assertFalse(list.items.get(1).checked);
+        list.items.get(1).action.run();
+        assertEquals(Arrays.asList("lineup NY31519", "back"), host.calls);
+
+        String chosen = Config.withLiveTvLineup(ZIP, new Lineup("10001", "NY99", "X", "Gone"));
+        SettingsPage missing = liveTv(chosen, host, found("10001", Lineup.antenna("10001"), CABLE))
+                .page(HomeSettings.LT_PROVIDER);
+        assertEquals(3, missing.items.size());
+        assertEquals("Gone", missing.items.get(0).title);
+        assertTrue(missing.items.get(0).checked);
+
+        host.calls.clear();
+        HomeSettings.LiveTvState failed = HomeSettings.LiveTvState.NONE.withLookup(
+                HomeSettings.LiveTvState.Lookup.FAILED, "10001", Collections.emptyList());
+        SettingsPage retry = liveTv(ZIP, host, failed).page(HomeSettings.LT_PROVIDER);
+        assertEquals(R.string.hs_lt_provider_failed + "[10001]", retry.description);
+        assertEquals(2, retry.items.size());
+        retry.items.get(1).action.run();
+        assertEquals(Collections.singletonList("providers"), host.calls);
     }
 }

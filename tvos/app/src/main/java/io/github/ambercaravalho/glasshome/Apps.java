@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.media.tv.TvContract;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.util.DisplayMetrics;
@@ -159,11 +160,14 @@ final class Apps {
         }
         if (link != null) {
             Uri uri = Uri.parse(link);
-            Intent i = new Intent(Intent.ACTION_VIEW, uri)
+            String type = ShelfContent.isTvChannel(link) ? TvContract.Channels.CONTENT_ITEM_TYPE : null;
+            Intent i = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, type)
                     .setPackage(app.pkg)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (start(ctx, i)) return true;
-            Intent direct = new Intent(Intent.ACTION_VIEW, uri)
+            Intent direct = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, type)
                     .setComponent(app.component)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (start(ctx, direct)) return true;

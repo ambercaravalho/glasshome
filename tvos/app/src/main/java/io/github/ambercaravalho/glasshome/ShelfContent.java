@@ -23,6 +23,8 @@ public final class ShelfContent {
     /** Links that would open something other than a page in the app: a file, another app's data, an intent. */
     private static final Set<String> REFUSED = new HashSet<>(Arrays.asList("file", "content", "intent",
             "javascript", "data", "android.resource"));
+    /** The one content link allowed: a TV channel in Android's TV provider, which the Live TV app tunes to. */
+    private static final Pattern TV_CHANNEL = Pattern.compile("content://android\\.media\\.tv/channel/\\d{1,18}");
 
     public final List<ShelfSection> sections;
 
@@ -74,13 +76,19 @@ public final class ShelfContent {
         return t;
     }
 
-    /** {@code link} when it is a URI with a scheme the app may open as a page, else null. */
+    /** {@code link} when it is a URI with a scheme the app may open as a page, or a TV channel; else null. */
     static String link(String link) {
         if (link == null) return null;
         String l = link.trim();
+        if (isTvChannel(l)) return l;
         if (l.length() > MAX_LINK || !SCHEME.matcher(l.toLowerCase(Locale.ROOT)).matches()) return null;
         String scheme = l.substring(0, l.indexOf(':')).toLowerCase(Locale.ROOT);
         return REFUSED.contains(scheme) ? null : l;
+    }
+
+    /** Whether {@code link} is a channel in the TV provider, such as {@code content://android.media.tv/channel/5}. */
+    static boolean isTvChannel(String link) {
+        return link != null && TV_CHANNEL.matcher(link).matches();
     }
 
     /** {@code action} when it is shaped like an intent action, such as {@code android.settings.WIFI_SETTINGS}. */

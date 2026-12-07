@@ -1,0 +1,726 @@
+{
+ "channels": [
+  {
+   "callSign": "WCBSDT",
+   "affiliateName": "CBS TELEVISION NETWORK",
+   "affiliateCallSign": "null",
+   "channelId": "16689",
+   "channelNo": "2.1",
+   "events": [
+    {
+     "callSign": "WCBSDT",
+     "duration": "30",
+     "startTime": "2026-12-07T21:00:00Z",
+     "endTime": "2026-12-07T21:30:00Z",
+     "thumbnail": "p10911935_b_v13_ag",
+     "channelNo": "2.1",
+     "filter": [],
+     "seriesId": "SH01958118",
+     "rating": "TV-PG",
+     "flag": [
+      "New"
+     ],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "Hot Bench",
+      "id": "EP019581182474",
+      "tmsId": "EP019581182474",
+      "shortDesc": "A woman says her roommate's late payments and lease violations nearly got them kicked out; the roommate says it was an honest mistake.",
+      "season": "13",
+      "releaseYear": null,
+      "episode": "59",
+      "episodeTitle": "Don't Go Breaking My Lease",
+      "seriesId": "SH01958118",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WCBSDT",
+     "duration": "30",
+     "startTime": "2026-12-07T21:30:00Z",
+     "endTime": "2026-12-07T22:00:00Z",
+     "thumbnail": "p10911935_b_v13_ag",
+     "channelNo": "2.1",
+     "filter": [],
+     "seriesId": "SH01958118",
+     "rating": "TV-PG",
+     "flag": [],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "Hot Bench",
+      "id": "EP019581182272",
+      "tmsId": "EP019581182272",
+      "shortDesc": "A litigant says she was scammed by a so-called videographer, who delivered some photos but no footage; the videographer insists she was hired to promote a cruise, not film it.",
+      "season": "12",
+      "releaseYear": null,
+      "episode": "32",
+      "episodeTitle": "Cruise Ship Thunder",
+      "seriesId": "SH01958118",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WCBSDT",
+     "duration": "60",
+     "startTime": "2026-12-07T22:00:00Z",
+     "endTime": "2026-12-07T23:00:00Z",
+     "thumbnail": "p8492449_b_v13_ab",
+     "channelNo": "2.1",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH01376259",
+     "rating": "TV-PG",
+     "flag": [
+      "New"
+     ],
+     "tags": [
+      "CC"
+     ],
+     "program": {
+      "title": "CBS News New York 5pm",
+      "id": "SH013762590000",
+      "tmsId": "SH013762590000",
+      "shortDesc": "Evening news coverage.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH01376259",
+      "isGeneric": "0"
+     }
+    }
+   ],
+   "id": "166890",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [
+    "filter-news"
+   ],
+   "thumbnail": "//zpmc.tmsimg.com/h3/NowShowing/16689/s28711_ll_h15_ab.png?w=55"
+  },
+  {
+   "callSign": "WCBSDT5",
+   "affiliateName": "COMET",
+   "affiliateCallSign": "null",
+   "channelId": "148641",
+   "channelNo": "2.5",
+   "events": [
+    {
+     "callSign": "WCBSDT5",
+     "duration": "60",
+     "startTime": "2026-12-07T21:00:00Z",
+     "endTime": "2026-12-07T22:00:00Z",
+     "thumbnail": "p13827423_e_v9_aa",
+     "channelNo": "2.5",
+     "filter": [],
+     "seriesId": "SH01418971",
+     "rating": "TV-14",
+     "flag": [],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "Grimm",
+      "id": "EP014189710129",
+      "tmsId": "EP014189710129",
+      "shortDesc": "After a series of brutal and deadly attacks, Nick and Hank find an unlikely lead in a local nursing home; Eve goes to Adalind to get answers that only a Hexenbiest can provide; Capt. Renard confronts Nick about the mysterious symbols.",
+      "season": "6",
+      "releaseYear": null,
+      "episode": "10",
+      "episodeTitle": "Blood Magic",
+      "seriesId": "SH01418971",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WCBSDT5",
+     "duration": "120",
+     "startTime": "2026-12-07T22:00:00Z",
+     "endTime": "2026-12-08T00:00:00Z",
+     "thumbnail": "p13571_p_v13_ag",
+     "channelNo": "2.5",
+     "filter": [
+      "filter-movie"
+     ],
+     "seriesId": "MV00034225",
+     "rating": "TV-PG",
+     "flag": [],
+     "tags": [],
+     "program": {
+      "title": "The Addams Family",
+      "id": "MV000342250000",
+      "tmsId": "MV000342250000",
+      "shortDesc": "When a man claiming to be Fester, the missing brother of Gomez Addams, arrives at the Addams' home, the family is thrilled. Morticia begins to suspect the man is a fraud, since he cannot recall details of Fester's life.",
+      "season": null,
+      "releaseYear": "1991",
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "MV00034225",
+      "isGeneric": "0"
+     }
+    }
+   ],
+   "id": "1486414",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [
+    "filter-movie"
+   ],
+   "thumbnail": "//zpmc.tmsimg.com/h3/NowShowing/148641/s97051_ll_h15_ab.png?w=55"
+  },
+  {
+   "callSign": "WNBCDT",
+   "affiliateName": "NATIONAL BROADCASTING COMPANY",
+   "affiliateCallSign": "null",
+   "channelId": "20459",
+   "channelNo": "4.1",
+   "events": [
+    {
+     "callSign": "WNBCDT",
+     "duration": "30",
+     "startTime": "2026-12-07T21:00:00Z",
+     "endTime": "2026-12-07T21:30:00Z",
+     "thumbnail": "p12736826_b_v9_ae",
+     "channelNo": "4.1",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH02395346",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "News 4 NY at 4",
+      "id": "SH023953460000",
+      "tmsId": "SH023953460000",
+      "shortDesc": "The latest local news, weather and investigative stories impacting your community.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH02395346",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNBCDT",
+     "duration": "30",
+     "startTime": "2026-12-07T21:30:00Z",
+     "endTime": "2026-12-07T22:00:00Z",
+     "thumbnail": "p14883147_b_v9_ab",
+     "channelNo": "4.1",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH02833888",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [],
+     "program": {
+      "title": "News 4 NY at 4:30",
+      "id": "SH028338880000",
+      "tmsId": "SH028338880000",
+      "shortDesc": "NY news.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH02833888",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNBCDT",
+     "duration": "30",
+     "startTime": "2026-12-07T22:00:00Z",
+     "endTime": "2026-12-07T22:30:00Z",
+     "thumbnail": "p8846204_b_v9_ae",
+     "channelNo": "4.1",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH01475987",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "News 4 NY at 5",
+      "id": "SH014759870000",
+      "tmsId": "SH014759870000",
+      "shortDesc": "The latest local news, weather and investigative stories impacting your community.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH01475987",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNBCDT",
+     "duration": "30",
+     "startTime": "2026-12-07T22:30:00Z",
+     "endTime": "2026-12-07T23:00:00Z",
+     "thumbnail": "p14883149_b_v9_ac",
+     "channelNo": "4.1",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH02833889",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [],
+     "program": {
+      "title": "News 4 NY at 5:30",
+      "id": "SH028338890000",
+      "tmsId": "SH028338890000",
+      "shortDesc": "NY news.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH02833889",
+      "isGeneric": "0"
+     }
+    }
+   ],
+   "id": "204595",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [
+    "filter-news"
+   ],
+   "thumbnail": "//zpmc.tmsimg.com/h3/NowShowing/20459/s28717_ll_h15_ad.png?w=55"
+  },
+  {
+   "callSign": "WNJUDT4",
+   "affiliateName": "NATIONAL BROADCASTING COMPANY",
+   "affiliateCallSign": "null",
+   "channelId": "106277",
+   "channelNo": "4.3",
+   "events": [
+    {
+     "callSign": "WNJUDT4",
+     "duration": "30",
+     "startTime": "2026-12-07T21:00:00Z",
+     "endTime": "2026-12-07T21:30:00Z",
+     "thumbnail": "p12736826_b_v9_ae",
+     "channelNo": "4.3",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH02395346",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "News 4 NY at 4",
+      "id": "SH023953460000",
+      "tmsId": "SH023953460000",
+      "shortDesc": "The latest local news, weather and investigative stories impacting your community.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH02395346",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNJUDT4",
+     "duration": "30",
+     "startTime": "2026-12-07T21:30:00Z",
+     "endTime": "2026-12-07T22:00:00Z",
+     "thumbnail": "p14883147_b_v9_ab",
+     "channelNo": "4.3",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH02833888",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [],
+     "program": {
+      "title": "News 4 NY at 4:30",
+      "id": "SH028338880000",
+      "tmsId": "SH028338880000",
+      "shortDesc": "NY news.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH02833888",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNJUDT4",
+     "duration": "30",
+     "startTime": "2026-12-07T22:00:00Z",
+     "endTime": "2026-12-07T22:30:00Z",
+     "thumbnail": "p8846204_b_v9_ae",
+     "channelNo": "4.3",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH01475987",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [
+      "Stereo",
+      "CC"
+     ],
+     "program": {
+      "title": "News 4 NY at 5",
+      "id": "SH014759870000",
+      "tmsId": "SH014759870000",
+      "shortDesc": "The latest local news, weather and investigative stories impacting your community.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH01475987",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNJUDT4",
+     "duration": "30",
+     "startTime": "2026-12-07T22:30:00Z",
+     "endTime": "2026-12-07T23:00:00Z",
+     "thumbnail": "p14883149_b_v9_ac",
+     "channelNo": "4.3",
+     "filter": [
+      "filter-news"
+     ],
+     "seriesId": "SH02833889",
+     "rating": null,
+     "flag": [
+      "New"
+     ],
+     "tags": [],
+     "program": {
+      "title": "News 4 NY at 5:30",
+      "id": "SH028338890000",
+      "tmsId": "SH028338890000",
+      "shortDesc": "NY news.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH02833889",
+      "isGeneric": "0"
+     }
+    }
+   ],
+   "id": "1062777",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [
+    "filter-news"
+   ],
+   "thumbnail": "//zpmc.tmsimg.com/h3/NowShowing/106277/s28717_ll_h15_ad.png?w=55"
+  },
+  {
+   "callSign": "WNYWDT2",
+   "affiliateName": "MOVIES!",
+   "affiliateCallSign": "null",
+   "channelId": "30763",
+   "channelNo": "5.2",
+   "events": [
+    {
+     "callSign": "WNYWDT2",
+     "duration": "120",
+     "startTime": "2026-12-07T20:50:00Z",
+     "endTime": "2026-12-07T22:50:00Z",
+     "thumbnail": "p2360_p_v9_ah",
+     "channelNo": "5.2",
+     "filter": [
+      "filter-movie"
+     ],
+     "seriesId": "MV00003845",
+     "rating": "TV-PG",
+     "flag": [],
+     "tags": [],
+     "program": {
+      "title": "Gentlemen Prefer Blondes",
+      "id": "MV000038450000",
+      "tmsId": "MV000038450000",
+      "shortDesc": "Two showgirls on the lookout for rich eligible bachelors run into numerous complications during a trip to Paris.",
+      "season": null,
+      "releaseYear": "1953",
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "MV00003845",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNYWDT2",
+     "duration": "130",
+     "startTime": "2026-12-07T22:50:00Z",
+     "endTime": "2026-12-08T01:00:00Z",
+     "thumbnail": "p2533_p_v10_ag",
+     "channelNo": "5.2",
+     "filter": [
+      "filter-movie"
+     ],
+     "seriesId": "MV00004119",
+     "rating": "TV-PG",
+     "flag": [],
+     "tags": [],
+     "program": {
+      "title": "How to Marry a Millionaire",
+      "id": "MV000041190000",
+      "tmsId": "MV000041190000",
+      "shortDesc": "Three gold diggers (Marilyn Monroe, Lauren Bacall, Betty Grable) share a Manhattan penthouse, hoping to lure eligible rich men.",
+      "season": null,
+      "releaseYear": "1953",
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "MV00004119",
+      "isGeneric": "0"
+     }
+    }
+   ],
+   "id": "3076312",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [
+    "filter-movie"
+   ],
+   "thumbnail": "//zpmc.tmsimg.com/h3/NowShowing/30763/s81275_ll_h15_ab.png?w=55"
+  },
+  {
+   "callSign": "WNYNLD2",
+   "affiliateName": "INDEPENDENT",
+   "affiliateCallSign": "null",
+   "channelId": "77591",
+   "channelNo": "39.2",
+   "events": [
+    {
+     "callSign": "WNYNLD2",
+     "duration": "30",
+     "startTime": "2026-12-07T21:00:00Z",
+     "endTime": "2026-12-07T21:30:00Z",
+     "thumbnail": "p459763_b_v13_ba",
+     "channelNo": "39.2",
+     "filter": [],
+     "seriesId": "SH00000001",
+     "rating": null,
+     "flag": [],
+     "tags": [
+      "CC"
+     ],
+     "program": {
+      "title": "Paid Programming",
+      "id": "SH000000010000",
+      "tmsId": "SH000000010000",
+      "shortDesc": "Paid programming.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH00000001",
+      "isGeneric": "1"
+     }
+    },
+    {
+     "callSign": "WNYNLD2",
+     "duration": "30",
+     "startTime": "2026-12-07T21:30:00Z",
+     "endTime": "2026-12-07T22:00:00Z",
+     "thumbnail": "p459763_b_v13_ba",
+     "channelNo": "39.2",
+     "filter": [],
+     "seriesId": "SH00000001",
+     "rating": null,
+     "flag": [],
+     "tags": [
+      "CC"
+     ],
+     "program": {
+      "title": "Paid Programming",
+      "id": "SH000000010000",
+      "tmsId": "SH000000010000",
+      "shortDesc": "Paid programming.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH00000001",
+      "isGeneric": "1"
+     }
+    },
+    {
+     "callSign": "WNYNLD2",
+     "duration": "30",
+     "startTime": "2026-12-07T22:00:00Z",
+     "endTime": "2026-12-07T22:30:00Z",
+     "thumbnail": "p459763_b_v13_ba",
+     "channelNo": "39.2",
+     "filter": [],
+     "seriesId": "SH00000001",
+     "rating": null,
+     "flag": [],
+     "tags": [
+      "CC"
+     ],
+     "program": {
+      "title": "Paid Programming",
+      "id": "SH000000010000",
+      "tmsId": "SH000000010000",
+      "shortDesc": "Paid programming.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH00000001",
+      "isGeneric": "1"
+     }
+    },
+    {
+     "callSign": "WNYNLD2",
+     "duration": "30",
+     "startTime": "2026-12-07T22:30:00Z",
+     "endTime": "2026-12-07T23:00:00Z",
+     "thumbnail": "p459763_b_v13_ba",
+     "channelNo": "39.2",
+     "filter": [],
+     "seriesId": "SH00000001",
+     "rating": null,
+     "flag": [],
+     "tags": [
+      "CC"
+     ],
+     "program": {
+      "title": "Paid Programming",
+      "id": "SH000000010000",
+      "tmsId": "SH000000010000",
+      "shortDesc": "Paid programming.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": null,
+      "seriesId": "SH00000001",
+      "isGeneric": "1"
+     }
+    }
+   ],
+   "id": "7759197",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [],
+   "thumbnail": "//zpmc.tmsimg.com/sources/generic/generic_sources_h3.png?w=55"
+  },
+  {
+   "callSign": "WNJUDT2",
+   "affiliateName": "TELEXITOS",
+   "affiliateCallSign": "null",
+   "channelId": "74578",
+   "channelNo": "47.2",
+   "events": [
+    {
+     "callSign": "WNJUDT2",
+     "duration": "150",
+     "startTime": "2026-12-07T19:30:00Z",
+     "endTime": "2026-12-07T22:00:00Z",
+     "thumbnail": "GNLZZGG003FKRGP",
+     "channelNo": "47.2",
+     "filter": [
+      "filter-sports"
+     ],
+     "seriesId": "SH01201255",
+     "rating": null,
+     "flag": [
+      "Live",
+      "New"
+     ],
+     "tags": [],
+     "program": {
+      "title": "Fútbol Serie A",
+      "id": "EP012012556666",
+      "tmsId": "EP012012556666",
+      "shortDesc": "Acción de la jornada 14 de la Serie A, 2026-27. Fiorentina busca alejarse del descenso y Cagliari romper su racha de dos derrotas.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": "Fiorentina vs. Cagliari",
+      "seriesId": "SH01201255",
+      "isGeneric": "0"
+     }
+    },
+    {
+     "callSign": "WNJUDT2",
+     "duration": "60",
+     "startTime": "2026-12-07T22:00:00Z",
+     "endTime": "2026-12-07T23:00:00Z",
+     "thumbnail": "p22761775_e_v9_aa",
+     "channelNo": "47.2",
+     "filter": [],
+     "seriesId": "SH03995429",
+     "rating": null,
+     "flag": [],
+     "tags": [],
+     "program": {
+      "title": "Un día para vivir",
+      "id": "EP039954290021",
+      "tmsId": "EP039954290021",
+      "shortDesc": "Adrián sufre un accidente automovilístico y pierde la memoria. Sin embargo, al enterarse de que le queda solo un día de vida, debe comenzar a armar un rompecabezas y descubrir la verdad.",
+      "season": null,
+      "releaseYear": null,
+      "episode": null,
+      "episodeTitle": "Amnesia",
+      "seriesId": "SH03995429",
+      "isGeneric": "0"
+     }
+    }
+   ],
+   "id": "74578125",
+   "stationGenres": [
+    false
+   ],
+   "stationFilters": [
+    "filter-sports"
+   ],
+   "thumbnail": "//zpmc.tmsimg.com/h3/NowShowing/74578/s74299_ll_h15_ab.png?w=55"
+  }
+ ]
+}

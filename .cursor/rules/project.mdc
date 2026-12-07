@@ -21,7 +21,7 @@ gone; send people to the upstream project (https://github.com/Gathin23/cleanyour
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/connectors/` | The Top Shelf connectors, one class (or folder) each. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/screensaver/` | The screensaver's photo sources, one class each. |
-| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfLayoutTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `connectors/youtube/YouTubeParserTest`, `connectors/listenbrainz/ListenBrainzParserTest`, `connectors/listenbrainz/ListenBrainzConnectorTest`, `connectors/play/PlayParserTest`, `connectors/SettingsConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
+| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfLayoutTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `connectors/youtube/YouTubeParserTest`, `connectors/listenbrainz/ListenBrainzParserTest`, `connectors/listenbrainz/ListenBrainzConnectorTest`, `connectors/livetv/GracenoteParserTest`, `connectors/livetv/LiveTvConnectorTest`, `connectors/livetv/ChannelNumbersTest`, `connectors/play/PlayParserTest`, `connectors/SettingsConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
 | `tools/b64push.py` | Copies a file to the TV over the ADB shell; `build-and-install.sh` installs the APK with it. |
 
@@ -45,7 +45,9 @@ These are the launcher classes:
   `connectors/StremioConnector`, `connectors/youtube/YouTubeConnector` (signed-out InnerTube, through
   `InnerTube` and `InnerTubeParser`), `connectors/listenbrainz/ListenBrainzConnector` (the music apps, from
   ListenBrainz's public API through `ListenBrainzParser`, played by `ShelfItem.play`),
-  `connectors/play/PlayStoreConnector` (Google Play's TV store page, through `PlayParser`) and
+  `connectors/livetv/LiveTvConnector` (the Live TV apps: the TV's channels and guide through `TvGuide`, and
+  Gracenote's ZIP-code guide for the owner's `Lineup` through `Gracenote` and `GracenoteParser`, matched by
+  `ChannelNumbers`, with cards that tune a channel), `connectors/play/PlayStoreConnector` (Google Play's TV store page, through `PlayParser`) and
   `connectors/SettingsConnector` (the TV's settings screens, opened by `ShelfItem.action`, with tiles drawn by
   `ShelfImage.drawn` and `connectors/Tiles`, and no network).
 - `AppCardView` is one app card, and one Top Shelf card; `CardCell` is a card with its name under it, for the grid
@@ -88,18 +90,21 @@ These are the launcher classes:
     settles on an app with nothing cached. Never while another app, the screensaver or Home Settings is in front.
   - A connector's sign-in (`ShelfAccount`), only while its sign-in page in Home Settings is showing: one request for
     a code, then one check every 5 seconds for at most 10 minutes, stopped when the page closes or the activity
-    pauses.
+    pauses. Likewise the Live TV app's TV Provider page: one request for the providers at the postal code while it
+    is showing, and one more each time the owner chooses Try Again.
   - Screensaver photo sources (`PhotoSource`s), which `AerialActivity` calls only while the screensaver is showing.
   - The updater: `UpdateCheck` asks GitHub for the latest release of `ambercaravalho/glasshome`, at most once a day
     while Home is in front (unless Automatic Updates is off) or when the owner chooses Check Now; `Updater` downloads
     that release's APK and its `.sha256` only when the owner chooses Download and Install.
-  Nothing else in the launcher uses the network. Never analytics, background services, jobs, alarms or sync, and no
+  Gracenote's requests pass a Mozilla-compatible user agent naming glasshome as a header through `Http`, since
+  Gracenote turns away the usual one; `Http` itself is unchanged. Nothing else in the launcher uses the network. Never analytics, background services, jobs, alarms or sync, and no
   polling beyond the ones above.
 - Access keys and account tokens go in the app's private `SharedPreferences`, never in `config.json` or in logs. No
   API keys or client secrets in the repo; a source that needs a key gets it from the owner in Home Settings.
 - Keep `minSdk` 26 and the launcher's permissions as they are (`INTERNET` included). `REQUEST_INSTALL_PACKAGES` is
   for the updater alone, which installs only a release of this repo signed with the same key as the installed app.
-  No other permission comes with connectors or photo sources.
+  `READ_TV_LISTINGS` is for the Live TV connector alone, read-only, and asked for only from Home Settings
+  (Channel Access). No other permission comes with connectors or photo sources.
 - No prebuilt APKs or binaries in the repo. The launcher is built from source; built APKs go only on GitHub releases,
   which `release.yml` builds and signs with the release key (see `ci-release.mdc`). Never commit a keystore.
 - No secrets or identifiers in commits: no IP addresses, Wi-Fi names, account emails, serial numbers, Android IDs,

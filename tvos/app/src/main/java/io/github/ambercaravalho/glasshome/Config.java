@@ -7,6 +7,8 @@ import android.util.Log;
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
 import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
+import io.github.ambercaravalho.glasshome.connectors.livetv.Lineup;
+import io.github.ambercaravalho.glasshome.connectors.livetv.LiveTvConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -40,12 +42,14 @@ final class Config {
             SCREENSAVER_CATEGORIES = "screensaver_categories", PERFORMANCE = "performance",
             ANIMATIONS = "animations", GLASS_EFFECTS = "glass_effects", SCREENSAVER_MOTION = "screensaver_motion",
             CHECK_UPDATES = "check_updates", YOUTUBE_CHANNELS = "youtube_channels", YOUTUBE_TOPICS = "youtube_topics",
-            YOUTUBE_TRENDING = "youtube_trending", LISTENBRAINZ_USER = "listenbrainz_user";
+            YOUTUBE_TRENDING = "youtube_trending", LISTENBRAINZ_USER = "listenbrainz_user",
+            LIVE_TV_POSTAL_CODE = "live_tv_postal_code", LIVE_TV_LINEUP = "live_tv_lineup";
     /** Every key {@link #parse} reads. */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
             LIVE_TV_PACKAGE, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM, INPUTS_PILL, SHELF_CONNECTORS,
             SCREENSAVER_SOURCE, SCREENSAVER_CATEGORIES, PERFORMANCE, ANIMATIONS, GLASS_EFFECTS, SCREENSAVER_MOTION,
-            CHECK_UPDATES, YOUTUBE_CHANNELS, YOUTUBE_TOPICS, YOUTUBE_TRENDING, LISTENBRAINZ_USER));
+            CHECK_UPDATES, YOUTUBE_CHANNELS, YOUTUBE_TOPICS, YOUTUBE_TRENDING, LISTENBRAINZ_USER, LIVE_TV_POSTAL_CODE,
+            LIVE_TV_LINEUP));
     /** How many channels and topics the YouTube Top Shelf takes. */
     static final int MAX_YOUTUBE_CHANNELS = 10, MAX_YOUTUBE_TOPICS = 5;
     /** The longest ListenBrainz username kept; a longer one is cut. */
@@ -92,14 +96,23 @@ final class Config {
     final boolean youtubeTrending;
     /** Whose listening the music apps' Top Shelf shows; "" shows what ListenBrainz's listeners play most. */
     final String listenBrainzUser;
+    /** The ZIP or postal code the Live TV Top Shelf's listings are for; "" leaves it to the TV's own guide. */
+    final String liveTvPostalCode;
+    /** The provider there, as Gracenote names it; an empty headend is the antenna's channels. */
+    final String liveTvHeadend, liveTvDevice, liveTvLineupName;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
                    int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim, boolean inputsPill,
                    Map<String, String> shelfConnectors, String screensaverSource, List<String> screensaverCategories,
                    String performance, Boolean animations, Boolean glassEffects, Boolean screensaverMotion,
                    boolean checkUpdates, List<String> youtubeChannels, List<String> youtubeTopics,
-                   boolean youtubeTrending, String listenBrainzUser) {
+                   boolean youtubeTrending, String listenBrainzUser, String liveTvPostalCode, String liveTvHeadend,
+                   String liveTvDevice, String liveTvLineupName) {
         this.listenBrainzUser = listenBrainzUser;
+        this.liveTvPostalCode = liveTvPostalCode;
+        this.liveTvHeadend = liveTvHeadend;
+        this.liveTvDevice = liveTvDevice;
+        this.liveTvLineupName = liveTvLineupName;
         this.youtubeChannels = Collections.unmodifiableList(youtubeChannels);
         this.youtubeTopics = Collections.unmodifiableList(youtubeTopics);
         this.youtubeTrending = youtubeTrending;
@@ -129,12 +142,12 @@ final class Config {
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
                 new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true,
                 defaultConnectors(), DEFAULT_SOURCE, new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null,
-                true, new ArrayList<>(), new ArrayList<>(), true, "");
+                true, new ArrayList<>(), new ArrayList<>(), true, "", "", "", "", "");
     }
 
     /**
-     * Both Stremio apps, the YouTube apps, the music apps, the Play Store and TV Settings show their Top Shelf until
-     * the owner chooses otherwise.
+     * Both Stremio apps, the YouTube apps, the music apps, the Live TV apps, the Play Store and TV Settings show their
+     * Top Shelf until the owner chooses otherwise.
      */
     private static Map<String, String> defaultConnectors() {
         Map<String, String> m = new HashMap<>();
@@ -142,6 +155,7 @@ final class Config {
         m.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         for (String pkg : YouTubeConnector.PACKAGES) m.put(pkg, YouTubeConnector.ID);
         for (String pkg : ListenBrainzConnector.PACKAGES) m.put(pkg, ListenBrainzConnector.ID);
+        for (String pkg : LiveTvConnector.PACKAGES) m.put(pkg, LiveTvConnector.ID);
         m.put(PlayStoreConnector.PACKAGE, PlayStoreConnector.ID);
         m.put(SettingsConnector.PACKAGE, SettingsConnector.ID);
         return m;
@@ -202,6 +216,11 @@ final class Config {
         } catch (Exception e) {
             return d;
         }
+        String postal = liveTvPostalCode(json.opt(LIVE_TV_POSTAL_CODE), d.liveTvPostalCode);
+        JSONObject lineup = postal.isEmpty() ? null : json.optJSONObject(LIVE_TV_LINEUP);
+        String headend = lineup == null ? null : Lineup.headend(lineup.optString("headend", ""));
+        String device = headend == null ? null : Lineup.device(lineup.optString("device", ""));
+        boolean provider = device != null && !Lineup.ANTENNA.equals(headend);
         return new Config(
                 strings(json, APPS_ORDER, d.appsOrder),
                 strings(json, HIDDEN_APPS, d.hiddenApps),
@@ -222,7 +241,61 @@ final class Config {
                 capped(strings(json, YOUTUBE_CHANNELS, d.youtubeChannels), MAX_YOUTUBE_CHANNELS),
                 capped(strings(json, YOUTUBE_TOPICS, d.youtubeTopics), MAX_YOUTUBE_TOPICS),
                 json.optBoolean(YOUTUBE_TRENDING, d.youtubeTrending),
-                listenBrainzUser(json.opt(LISTENBRAINZ_USER), d.listenBrainzUser));
+                listenBrainzUser(json.opt(LISTENBRAINZ_USER), d.listenBrainzUser),
+                postal, provider ? headend : "", provider ? device : "",
+                provider ? Lineup.name(lineup.optString("name", "")) : "");
+    }
+
+    /** The Live TV Top Shelf's lineup: the chosen provider, else the antenna's; null without a postal code. */
+    Lineup liveTvLineup() {
+        if (liveTvPostalCode.isEmpty()) return null;
+        if (liveTvHeadend.isEmpty()) return Lineup.antenna(liveTvPostalCode);
+        return new Lineup(liveTvPostalCode, liveTvHeadend, liveTvDevice, liveTvLineupName);
+    }
+
+    /** A ZIP or postal code as {@link Lineup#postalCode} writes it; "" for none, and anything else keeps {@code d}. */
+    static String liveTvPostalCode(Object v, String d) {
+        if (!(v instanceof String)) return d;
+        if (((String) v).trim().isEmpty()) return "";
+        String code = Lineup.postalCode((String) v);
+        return code != null ? code : d;
+    }
+
+    /**
+     * {@code json} with the Live TV postal code {@code raw}, or without one when it is blank or not a postal code. A
+     * different code drops the provider, which served the old one.
+     */
+    static String withLiveTvPostalCode(String json, String raw) {
+        JSONObject o = object(json);
+        String code = Lineup.postalCode(raw);
+        try {
+            if (code == null) {
+                o.remove(LIVE_TV_POSTAL_CODE);
+                o.remove(LIVE_TV_LINEUP);
+            } else if (!code.equals(liveTvPostalCode(o.opt(LIVE_TV_POSTAL_CODE), ""))) {
+                o.put(LIVE_TV_POSTAL_CODE, code);
+                o.remove(LIVE_TV_LINEUP);
+            }
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    /** {@code json} with the Live TV provider {@code lineup}; the antenna, or null, removes the choice. */
+    static String withLiveTvLineup(String json, Lineup lineup) {
+        JSONObject o = object(json);
+        try {
+            if (lineup == null || lineup.isAntenna()) {
+                o.remove(LIVE_TV_LINEUP);
+            } else {
+                o.put(LIVE_TV_LINEUP, new JSONObject().put("headend", lineup.headend).put("device", lineup.device)
+                        .put("name", lineup.name));
+            }
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
     }
 
     /** A username on one line, trimmed and cut to {@link #MAX_LISTENBRAINZ_USER}; not a string keeps {@code d}. */

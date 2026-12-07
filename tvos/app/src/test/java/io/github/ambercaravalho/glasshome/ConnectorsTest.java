@@ -11,6 +11,7 @@ import android.content.Context;
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
 import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
+import io.github.ambercaravalho.glasshome.connectors.livetv.LiveTvConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -153,6 +154,20 @@ public class ConnectorsTest {
         assertNull(lb.account());
         assertTrue(!lb.serves(PlayStoreConnector.PACKAGE));
         assertTrue(lb.maxAgeMs() <= 5 * 60_000L);
+    }
+
+    @Test
+    public void theLiveTvAppsHaveLiveTvByDefault() {
+        for (String pkg : LiveTvConnector.PACKAGES) {
+            ShelfConnector c = Connectors.forPackage(Config.defaults(), pkg);
+            assertNotNull(pkg, c);
+            assertEquals(LiveTvConnector.ID, c.id());
+            assertEquals(Collections.singletonList(c), Connectors.serving(Connectors.ALL, pkg));
+        }
+        ShelfConnector live = Connectors.byId(Connectors.ALL, LiveTvConnector.ID);
+        assertNull(live.account());
+        assertTrue(!live.serves(PlayStoreConnector.PACKAGE));
+        assertTrue(live.maxAgeMs() <= 10 * 60_000L);
     }
 
     @Test

@@ -17,10 +17,15 @@
     <!-- Software Update installs glasshome's own releases, signed with the same key, when the owner chooses.
          Allowed with appops by build-and-install.sh, or by the owner in "Install unknown apps". -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The Live TV Top Shelf reads the TV's own channels and guide, read-only. Asked for from Home Settings,
+         or granted with pm grant. -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
 
     <queries>
         <!-- The Settings Top Shelf shows the screens this TV's Settings app has. -->
         <package android:name="com.android.tv.settings" />
+        <!-- The TV provider, where the Live TV Top Shelf reads the TV's channels. -->
+        <provider android:authorities="android.media.tv" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />

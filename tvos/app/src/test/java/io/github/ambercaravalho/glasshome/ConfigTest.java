@@ -3,6 +3,8 @@ package io.github.ambercaravalho.glasshome;
 import io.github.ambercaravalho.glasshome.connectors.SettingsConnector;
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
 import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
+import io.github.ambercaravalho.glasshome.connectors.livetv.Lineup;
+import io.github.ambercaravalho.glasshome.connectors.livetv.LiveTvConnector;
 import io.github.ambercaravalho.glasshome.connectors.play.PlayStoreConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
@@ -16,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -172,6 +175,7 @@ public class ConfigTest {
         origin.put(StremioConnector.OFFICIAL, StremioConnector.ID);
         for (String pkg : YouTubeConnector.PACKAGES) origin.put(pkg, YouTubeConnector.ID);
         for (String pkg : ListenBrainzConnector.PACKAGES) origin.put(pkg, ListenBrainzConnector.ID);
+        for (String pkg : LiveTvConnector.PACKAGES) origin.put(pkg, LiveTvConnector.ID);
         origin.put(PlayStoreConnector.PACKAGE, PlayStoreConnector.ID);
         origin.put(SettingsConnector.PACKAGE, SettingsConnector.ID);
         assertEquals(origin, Config.defaults().shelfConnectors);
@@ -201,6 +205,63 @@ public class ConfigTest {
         assertEquals("listener", ShelfOptions.of(Config.parse("{\"listenbrainz_user\":\"listener\"}",
                 Config.defaults())).listenBrainzUser);
         assertEquals("", ShelfOptions.NONE.listenBrainzUser);
+    }
+
+    @Test
+    public void readsTheLiveTvPostalCodeAndProvider() {
+        Config none = Config.parse("{}", Config.defaults());
+        assertEquals("", none.liveTvPostalCode);
+        assertNull(none.liveTvLineup());
+        assertNull(ShelfOptions.of(none).liveTv);
+        assertNull(ShelfOptions.NONE.liveTv);
+        Config antenna = Config.parse("{\"live_tv_postal_code\":\"10001-1234\"}", Config.defaults());
+        assertEquals("10001", antenna.liveTvPostalCode);
+        assertTrue(antenna.liveTvLineup().isAntenna());
+        assertEquals("10001", ShelfOptions.of(antenna).liveTv.postalCode);
+        Config cable = Config.parse("{\"live_tv_postal_code\":\"m5v 3l9\",\"live_tv_lineup\":"
+                + "{\"headend\":\"ON12345\",\"device\":\"X\",\"name\":\" Rogers \\n Digital \"}}", Config.defaults());
+        Lineup l = cable.liveTvLineup();
+        assertNotNull(l);
+        assertEquals("M5V3L9", l.postalCode);
+        assertEquals(Lineup.CANADA, l.country);
+        assertEquals("ON12345", l.headend);
+        assertEquals("X", l.device);
+        assertEquals("Rogers Digital", l.name);
+        String[] bad = {"{\"headend\":\"../x\",\"device\":\"X\"}", "{\"headend\":\"NY1\",\"device\":\"a/b\"}",
+                "{\"headend\":\"lineupId\",\"device\":\"\"}", "\"NY1\""};
+        for (String b : bad) {
+            Config c = Config.parse("{\"live_tv_postal_code\":\"10001\",\"live_tv_lineup\":" + b + "}",
+                    Config.defaults());
+            assertTrue(b, c.liveTvLineup().isAntenna());
+        }
+        assertNull(Config.parse("{\"live_tv_lineup\":{\"headend\":\"NY1\",\"device\":\"X\"}}", Config.defaults())
+                .liveTvLineup());
+        assertEquals("", Config.parse("{\"live_tv_postal_code\":\"SW1A 1AA\"}", Config.defaults()).liveTvPostalCode);
+        assertEquals("", Config.parse("{\"live_tv_postal_code\":10001}", Config.defaults()).liveTvPostalCode);
+    }
+
+    @Test
+    public void withLiveTvPostalCodeAndLineupSetAndRemoveTheKeys() throws Exception {
+        String zip = Config.withLiveTvPostalCode("{\"grid_dim\":30}", " 10001 ");
+        assertEquals("10001", new JSONObject(zip).getString(Config.LIVE_TV_POSTAL_CODE));
+        String cable = Config.withLiveTvLineup(zip, new Lineup("10001", "NY31519", "X", "Spectrum"));
+        JSONObject lineup = new JSONObject(cable).getJSONObject(Config.LIVE_TV_LINEUP);
+        assertEquals("NY31519", lineup.getString("headend"));
+        assertEquals("X", lineup.getString("device"));
+        assertEquals("Spectrum", lineup.getString("name"));
+        assertEquals("NY31519", Config.parse(cable, Config.defaults()).liveTvLineup().headend);
+        assertTrue(new JSONObject(Config.withLiveTvPostalCode(cable, "10001-0000")).has(Config.LIVE_TV_LINEUP));
+        String moved = Config.withLiveTvPostalCode(cable, "10002");
+        assertEquals("10002", new JSONObject(moved).getString(Config.LIVE_TV_POSTAL_CODE));
+        assertFalse(new JSONObject(moved).has(Config.LIVE_TV_LINEUP));
+        assertFalse(new JSONObject(Config.withLiveTvLineup(cable, Lineup.antenna("10001"))).has(Config.LIVE_TV_LINEUP));
+        assertFalse(new JSONObject(Config.withLiveTvLineup(cable, null)).has(Config.LIVE_TV_LINEUP));
+        for (String clear : new String[] {null, " ", "not a zip"}) {
+            JSONObject cleared = new JSONObject(Config.withLiveTvPostalCode(cable, clear));
+            assertFalse(cleared.has(Config.LIVE_TV_POSTAL_CODE));
+            assertFalse(cleared.has(Config.LIVE_TV_LINEUP));
+            assertEquals(30, cleared.getInt(Config.GRID_DIM));
+        }
     }
 
     @Test

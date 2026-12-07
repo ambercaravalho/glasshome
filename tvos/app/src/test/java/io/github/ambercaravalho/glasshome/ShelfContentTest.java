@@ -1,6 +1,7 @@
 package io.github.ambercaravalho.glasshome;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -92,6 +93,14 @@ public class ShelfContentTest {
         assertEquals("stremio:///detail/movie/tt0111161", ShelfContent.link("stremio:///detail/movie/tt0111161"));
         assertNull(ShelfContent.link("file:///sdcard/secret.txt"));
         assertNull(ShelfContent.link("content://com.android.contacts/contacts"));
+        String channel = "content://android.media.tv/channel/42";
+        assertEquals(channel, ShelfContent.link(" " + channel + " "));
+        assertTrue(ShelfContent.isTvChannel("content://android.media.tv/channel/42"));
+        assertNull(ShelfContent.link("content://android.media.tv/program/42"));
+        assertNull(ShelfContent.link("content://android.media.tv/channel/42/logo"));
+        assertNull(ShelfContent.link("content://android.media.tv/channel/"));
+        assertNull(ShelfContent.link("content://android.media.tv.evil/channel/42"));
+        assertFalse(ShelfContent.isTvChannel("https://www.youtube.com/watch?v=abc"));
         assertNull(ShelfContent.link("intent:#Intent;component=com.android.settings/.Settings;end"));
         assertNull(ShelfContent.link("JavaScript:alert(1)"));
         assertNull(ShelfContent.link("no scheme here"));

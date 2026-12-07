@@ -1,6 +1,8 @@
 package io.github.ambercaravalho.glasshome;
 
 import io.github.ambercaravalho.glasshome.connectors.listenbrainz.ListenBrainzConnector;
+import io.github.ambercaravalho.glasshome.connectors.livetv.Lineup;
+import io.github.ambercaravalho.glasshome.connectors.livetv.LiveTvConnector;
 import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import java.io.File;
@@ -24,7 +26,8 @@ final class HomeSettings {
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
             APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance", ABOUT = "about",
-            UPDATE = "update", LICENCES = "licences", LB_USER = "listenbrainz_user";
+            UPDATE = "update", LICENCES = "licences", LB_USER = "listenbrainz_user",
+            LT_POSTAL = "livetv_postal", LT_PROVIDER = "livetv_provider";
     static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:",
             ACCOUNT = "account:", SIGN_IN = "signin:", YT_LIST = "ytlist:", YT_ADD = "ytadd:";
 
@@ -50,6 +53,18 @@ final class HomeSettings {
 
         /** Sets whose listening the music apps' Top Shelf shows, or removes the username when it is blank. */
         void setListenBrainzUser(String user);
+
+        /** Sets the Live TV Top Shelf's ZIP or postal code, or removes it when it is blank or not one. */
+        void setLiveTvPostalCode(String code);
+
+        /** Sets the Live TV Top Shelf's provider; the antenna removes the choice. */
+        void setLiveTvLineup(Lineup lineup);
+
+        /** Asks Android to let glasshome read the TV's listings, or opens its page in Settings once it won't ask. */
+        void requestTvListings();
+
+        /** Looks up the TV providers for the Live TV postal code again. */
+        void findProviders();
 
         /** Keeps the access key for photo source {@code sourceId}, or forgets it when null or blank. */
         void setKey(String sourceId, String key);
@@ -160,6 +175,38 @@ final class HomeSettings {
         }
     }
 
+    /** The Live TV Top Shelf's permission and the provider lookup, as the activity has them. */
+    static final class LiveTvState {
+        /** Whether glasshome may read the TV's listings, may ask, or must be allowed in the TV's Settings. */
+        enum Access { ALLOWED, ASK, BLOCKED }
+
+        enum Lookup { NONE, LOOKING, FOUND, FAILED }
+
+        static final LiveTvState NONE = new LiveTvState(Access.ASK, Lookup.NONE, "", Collections.emptyList());
+
+        final Access access;
+        final Lookup lookup;
+        /** The postal code the lookup is for. */
+        final String postalCode;
+        /** What the lookup found, the antenna first. */
+        final List<Lineup> providers;
+
+        LiveTvState(Access access, Lookup lookup, String postalCode, List<Lineup> providers) {
+            this.access = access;
+            this.lookup = lookup;
+            this.postalCode = postalCode;
+            this.providers = Collections.unmodifiableList(providers);
+        }
+
+        LiveTvState withAccess(Access access) {
+            return new LiveTvState(access, lookup, postalCode, providers);
+        }
+
+        LiveTvState withLookup(Lookup lookup, String postalCode, List<Lineup> providers) {
+            return new LiveTvState(access, lookup, postalCode, providers);
+        }
+    }
+
     /** The settings and the TV's apps, as the pages show them. */
     static final class State {
         final Config cfg;
@@ -175,6 +222,7 @@ final class HomeSettings {
         /** The sign-in in progress, or null. */
         final SignIn signIn;
         final UpdateState update;
+        final LiveTvState liveTv;
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
             this(cfg, names, hidden, keyed, Performance.Device.CAPABLE);
@@ -191,6 +239,11 @@ final class HomeSettings {
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
               Map<String, String> accounts, SignIn signIn, UpdateState update) {
+            this(cfg, names, hidden, keyed, device, accounts, signIn, update, LiveTvState.NONE);
+        }
+
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
+              Map<String, String> accounts, SignIn signIn, UpdateState update, LiveTvState liveTv) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
@@ -199,14 +252,19 @@ final class HomeSettings {
             this.accounts = accounts;
             this.signIn = signIn;
             this.update = update;
+            this.liveTv = liveTv;
         }
 
         State withSignIn(SignIn signIn) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv);
         }
 
         State withUpdate(UpdateState update) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv);
+        }
+
+        State withLiveTv(LiveTvState liveTv) {
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv);
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -243,6 +301,8 @@ final class HomeSettings {
             case UPDATE: return update();
             case LICENCES: return licences();
             case LB_USER: return listenBrainzUser();
+            case LT_POSTAL: return liveTvPostalCode();
+            case LT_PROVIDER: return liveTvProvider();
             default: break;
         }
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
@@ -456,6 +516,7 @@ final class HomeSettings {
             items.add(SettingsItem.text(Config.LISTENBRAINZ_USER, str.get(R.string.hs_lb_user),
                     user.isEmpty() ? str.get(R.string.hs_not_set) : user, LB_USER, str.get(R.string.hs_lb_user_about)));
         }
+        if (c != null && LiveTvConnector.ID.equals(c.id())) liveTvRows(items);
         return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
     }
 
@@ -528,6 +589,87 @@ final class HomeSettings {
         }, true);
         return new SettingsPage(LB_USER, str.get(R.string.hs_lb_user), R.drawable.ic_music, null,
                 str.get(R.string.hs_lb_user_about), items, field);
+    }
+
+    /** The Live TV app's rows: Channel Access, then the ZIP or postal code and, once there is one, the provider. */
+    private void liveTvRows(List<SettingsItem> items) {
+        LiveTvState.Access access = s.liveTv.access;
+        String accessTitle = str.get(R.string.hs_lt_access);
+        if (access == LiveTvState.Access.ALLOWED) {
+            items.add(SettingsItem.info(accessTitle, str.get(R.string.hs_lt_allowed),
+                    str.get(R.string.hs_lt_access_about)));
+        } else {
+            items.add(SettingsItem.action(accessTitle, str.get(R.string.hs_lt_not_allowed),
+                    str.get(access == LiveTvState.Access.BLOCKED ? R.string.hs_lt_access_blocked
+                            : R.string.hs_lt_access_about), host::requestTvListings));
+        }
+        String code = s.cfg.liveTvPostalCode;
+        items.add(SettingsItem.text(Config.LIVE_TV_POSTAL_CODE, str.get(R.string.hs_lt_postal),
+                code.isEmpty() ? str.get(R.string.hs_not_set) : code, LT_POSTAL, str.get(R.string.hs_lt_postal_about)));
+        Lineup lineup = s.cfg.liveTvLineup();
+        if (lineup != null) {
+            items.add(SettingsItem.choice(Config.LIVE_TV_LINEUP, str.get(R.string.hs_lt_provider), lineupName(lineup),
+                    LT_PROVIDER, str.get(R.string.hs_lt_provider_about, lineup.postalCode)));
+        }
+    }
+
+    private String lineupName(Lineup l) {
+        return l.isAntenna() || l.name.isEmpty() ? str.get(R.string.hs_lt_antenna) : l.name;
+    }
+
+    /**
+     * Types the ZIP or postal code the Live TV Top Shelf's listings are for; Clear goes back to the TV's own guide.
+     * Text that is neither a ZIP code nor a Canadian postal code leaves the page open, unchanged.
+     */
+    private SettingsPage liveTvPostalCode() {
+        String code = s.cfg.liveTvPostalCode;
+        List<SettingsItem> items = new ArrayList<>();
+        if (!code.isEmpty()) {
+            items.add(SettingsItem.action(str.get(R.string.hs_lt_clear), null, () -> {
+                host.setLiveTvPostalCode(null);
+                host.back();
+            }));
+        }
+        SettingsPage.TextField field = new SettingsPage.TextField(code, str.get(R.string.hs_lt_postal_hint), text -> {
+            if (Lineup.postalCode(text) == null) return;
+            host.setLiveTvPostalCode(text);
+            host.back();
+        }, true);
+        return new SettingsPage(LT_POSTAL, str.get(R.string.hs_lt_postal), R.drawable.ic_livetv, null,
+                str.get(R.string.hs_lt_postal_about), items, field);
+    }
+
+    /**
+     * The TV providers for the postal code, the antenna first, from one lookup the activity runs while this page
+     * shows; until it answers, only the current choice.
+     */
+    private SettingsPage liveTvProvider() {
+        Lineup current = s.cfg.liveTvLineup();
+        if (current == null) return null;
+        LiveTvState lt = s.liveTv;
+        boolean forThis = current.postalCode.equals(lt.postalCode);
+        List<SettingsItem> items = new ArrayList<>();
+        String about;
+        if (forThis && lt.lookup == LiveTvState.Lookup.FOUND && !lt.providers.isEmpty()) {
+            about = str.get(R.string.hs_lt_provider_about, current.postalCode);
+            boolean listed = false;
+            for (Lineup l : lt.providers) listed |= l.sameAs(current);
+            if (!listed) items.add(SettingsItem.option(Config.LIVE_TV_LINEUP, lineupName(current), true, host::back));
+            for (Lineup l : lt.providers) {
+                items.add(SettingsItem.option(Config.LIVE_TV_LINEUP, lineupName(l), l.sameAs(current), () -> {
+                    host.setLiveTvLineup(l);
+                    host.back();
+                }));
+            }
+        } else {
+            items.add(SettingsItem.option(Config.LIVE_TV_LINEUP, lineupName(current), true, host::back));
+            boolean failed = forThis
+                    && (lt.lookup == LiveTvState.Lookup.FAILED || lt.lookup == LiveTvState.Lookup.FOUND);
+            about = str.get(failed ? R.string.hs_lt_provider_failed : R.string.hs_lt_provider_looking,
+                    current.postalCode);
+            if (failed) items.add(SettingsItem.action(str.get(R.string.hs_lt_try_again), null, host::findProviders));
+        }
+        return new SettingsPage(LT_PROVIDER, str.get(R.string.hs_lt_provider), R.drawable.ic_livetv, about, items);
     }
 
     private static boolean containsIgnoreCase(List<String> list, String v) {

@@ -2,6 +2,19 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.8.0
+
+A Live TV Top Shelf: what's on your channels now, and OK tunes to one.
+
+### Added
+
+- **Live TV Top Shelf.** The TV's Live TV app now fills its Top Shelf with **On Now** (the show on each channel), **Sports** and **Movies** airing now, and **Starting Soon** (sports, movies and new episodes in the next hour), with each show's poster and when it ends or starts. OK tunes straight to that channel. Paid programming is left out, and a show on two channels at once gets one card. See [Live TV Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#live-tv-top-shelf).
+- **Set it up in Home Settings.** On the Live TV app's page: **Channel Access** lets glasshome read the TV's channels and its own guide (read-only, and nothing leaves the TV); **ZIP or Postal Code** gets listings and posters from Gracenote's free TV guide for your US ZIP code or Canadian postal code; and **TV Provider** picks your antenna's channels or a cable or satellite provider's. Without a ZIP code, it uses the guide the TV keeps itself.
+
+### Changed
+
+- **A new permission.** glasshome asks to read TV listings (`READ_TV_LISTINGS`), only when you choose Channel Access, so it can read the channel list that tuning needs. Your ZIP or postal code is sent to Gracenote, and to nobody else. Gracenote's guide is unofficial, so if it changes, the Top Shelf falls back to the TV's own guide until glasshome is updated.
+
 ## v1.7.1
 
 Top Shelf cards that fit the space.
