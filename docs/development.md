@@ -41,6 +41,7 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | `GlassRecipeTest` | The glass mix: shares that add up, the layer alphas that reproduce them, materialising and adapting |
 | `SmoothCornerTest` | Continuous-corner geometry: where corners start and end, symmetry, smoothness, and when they fit |
 | `LensTest` | The lens profile and the mesh built from it |
+| `ShelfLayoutTest` | Top Shelf card geometry: each shape's size, about four wide cards across, the row lowered for its tallest card, neighbours sliding as far as the focused card grows, corner radii, and scrolling only as far as the edges need |
 | `ShelfContentTest` | What a connector returns: the caps, dropping items without a title or picture, one-line text, links only an app can open, actions shaped like an intent action, a song or album to play cut and cleaned, and the backdrop kept |
 | `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, the defaults for the Stremio apps, the YouTube apps, the music apps, the Play Store and TV Settings, falling back to the picture, and stable connector ids |
 | `connectors/youtube/YouTubeParserTest` | The YouTube connector on saved InnerTube answers: a channel's Videos tab, search, a playlist, the music charts' Trending playlist and a resolved handle; Shorts, live and upcoming videos left out, ages, channels interleaved newest first, the handles and links accepted, the order and cap of sections, pictures and links, and a request body without a key |

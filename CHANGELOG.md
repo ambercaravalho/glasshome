@@ -2,6 +2,19 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.7.1
+
+Top Shelf cards that fit the space.
+
+### Fixed
+
+- **Focused cards no longer overlap their neighbours.** A focused Top Shelf card still grows, and the cards beside it now slide aside to make room, sliding back when focus moves on.
+- **The row no longer pushes the first card off the edge.** It scrolls only as far as it needs to keep the focused card on screen, with a glimpse of the next one, so the first card stays where it is.
+
+### Changed
+
+- **Cards are sized by their shape.** Posters stand the full height of the row, squares a little less, and wide cards are shorter, so about four fit across instead of two and a half. Cards in a mixed row line up at the top, a row of wide cards sits just above the app row, and corners and the focused card's name follow each card's size. See [Top Shelf content](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#home).
+
 ## v1.7.0
 
 A music Top Shelf for Spotify, YouTube Music, Deezer and other music apps, from ListenBrainz.

@@ -44,7 +44,7 @@ Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.s
 **From a release (recommended).** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest), check it against the SHA-256 in the release notes if you like, then run:
 
 ```sh
-APK=~/Downloads/glasshome-1.7.0.apk TV_HOST=<tv ip> tvos/build-and-install.sh
+APK=~/Downloads/glasshome-1.7.1.apk TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 **From source.** With JDK 17 and the Android SDK installed:

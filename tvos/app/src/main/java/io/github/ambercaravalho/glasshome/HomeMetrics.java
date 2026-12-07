@@ -14,11 +14,15 @@ import android.util.DisplayMetrics;
  *   icons       6 a row, 24 apart and 24 in from the platter's ends, corners 12% of the width; 16:9 rather than
  *               tvOS's 5:3, the shape of an Android TV banner, so a banner shows whole
  *   next row    peeks 20 below the platter; rows are an icon plus 40 apart
- *   shelf row   an app's Top Shelf content: cards 150 tall ending 54 above the platter, 28 apart, from the platter's
- *               first icon; each section's title 12 sp, resting 26 above its first card and rising by the focused
- *               card's growth (20 when open) while that card is under it; 46 is kept free above the cards for that
- *   shelf open  focus in the shelf row: the room above its cards moves up to y 98, just under the title, and its
- *               cards grow to 200 tall; the focused card's name ends near y 383, so the platter stays where it is
+ *   shelf row   an app's Top Shelf content: a row 150 tall ending 54 above the platter, from the platter's first
+ *               icon, cards 28 apart; a poster is the row's height, a square 0.85 of it, a wide card 0.6 (see
+ *               {@link ShelfLayout}), their tops in line, and a row without posters lowered so its cards still end
+ *               there; each section's title 12 sp, resting 26 above its first card and rising by the focused card's
+ *               growth (20 when open) while that card is under it; 46 is kept free above the cards for that. A
+ *               focused card's neighbours slide apart by its growth, and the row keeps it, and 48 of the next card,
+ *               inside the platter's edges
+ *   shelf open  focus in the shelf row: the room above its cards moves up to y 98, just under the title, and the
+ *               row grows to 200 tall; the focused card's name ends near y 383, so the platter stays where it is
  * </pre>
  */
 final class HomeMetrics {
@@ -41,6 +45,8 @@ final class HomeMetrics {
     final int shelfLabelTop, shelfRowTop, shelfCardH, shelfGap, shelfLabelGap, shelfLabelRest;
     /** The same once focus is in the row. */
     final int shelfLabelTopOpen, shelfCardHOpen;
+    /** How much of the card after (or before) the focused one the row keeps on screen. */
+    final int shelfPeek;
 
     HomeMetrics(Resources res) {
         DisplayMetrics m = res.getDisplayMetrics();
@@ -76,6 +82,7 @@ final class HomeMetrics {
         shelfLabelTop = shelfRowTop - shelfLabelGap;
         shelfGap = px(28);
         shelfLabelTopOpen = px(98);
+        shelfPeek = px(48);
     }
 
     int px(float dps) {
@@ -90,11 +97,6 @@ final class HomeMetrics {
     /** Where the name under a {@code cardH} tall card starts: just below the card at its focused size. */
     int labelTop(int cardH) {
         return cardH + focusGrowth(cardH) + px(6);
-    }
-
-    /** A Top Shelf card's width when the row's cards are {@code cardH} tall. */
-    static int shelfCardW(ShelfItem.Shape shape, int cardH) {
-        return Math.round(cardH * shape.aspect);
     }
 
     /** The grid's scroll offset that puts row {@code row} where it belongs: row 0 on the platter, others up top. */

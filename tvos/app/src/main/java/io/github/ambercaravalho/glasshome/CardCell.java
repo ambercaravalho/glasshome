@@ -53,15 +53,17 @@ class CardCell extends RecyclerView.ViewHolder {
         });
     }
 
-    /** Makes the card {@code cardW} x {@code cardH}, with its name moved to stay under it. */
-    void resize(int cardW, int cardH) {
+    /** Makes the card {@code cardW} x {@code cardH}, with its name, {@code nameW} wide, moved to stay under it. */
+    void resize(int cardW, int cardH, int nameW) {
         ViewGroup.LayoutParams cl = card.getLayoutParams();
-        if (cl.width == cardW && cl.height == cardH) return;
+        FrameLayout.LayoutParams nl = (FrameLayout.LayoutParams) name.getLayoutParams();
+        int nameTop = cardTop + m.labelTop(cardH);
+        if (cl.width == cardW && cl.height == cardH && nl.width == nameW && nl.topMargin == nameTop) return;
         cl.width = cardW;
         cl.height = cardH;
         card.setLayoutParams(cl);
-        FrameLayout.LayoutParams nl = (FrameLayout.LayoutParams) name.getLayoutParams();
-        nl.topMargin = cardTop + m.labelTop(cardH);
+        nl.width = nameW;
+        nl.topMargin = nameTop;
         name.setLayoutParams(nl);
     }
 

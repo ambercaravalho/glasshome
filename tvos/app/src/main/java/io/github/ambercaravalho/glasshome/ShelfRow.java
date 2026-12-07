@@ -3,6 +3,7 @@ package io.github.ambercaravalho.glasshome;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -29,7 +30,8 @@ import java.util.concurrent.Executors;
 /**
  * The Top Shelf's row of content above the platter, tvOS's sectioned shelf: each section's cards one after another,
  * its title over the first. Cards are {@link AppCardView}s, so they focus as the apps do; the focused one is named
- * under it. Up, Down and Back leave the row through {@link Host}.
+ * under it, and its neighbours slide apart to make room for it. Sizes come from {@link ShelfLayout}. Up, Down and
+ * Back leave the row through {@link Host}.
  */
 final class ShelfRow {
     /** How long the row takes to open or close. */
@@ -62,8 +64,12 @@ final class ShelfRow {
     private int current;
     private boolean released;
     private final LinearLayoutManager layout;
-    /** How tall the cards are now: {@link HomeMetrics#shelfCardH}, {@link HomeMetrics#shelfCardHOpen}, or between. */
+    /** How tall the row is now, a poster's height: {@link HomeMetrics#shelfCardH}, its open height, or between. */
     private int cardH;
+    /** The share of the row's height its tallest card takes, which sets how far it is lowered. */
+    private float tallest = ShelfLayout.POSTER;
+    /** How far the row is moved from its closed place, before it is lowered for its tallest card. */
+    private float baseY;
     private boolean open;
     private ValueAnimator sizing;
     /** The widest a section title runs before it is cut short. */
@@ -82,10 +88,35 @@ final class ShelfRow {
                 return b.getAllocationByteCount();
             }
         };
-        layout = new LinearLayoutManager(view.getContext(), RecyclerView.HORIZONTAL, false);
+        layout = new LinearLayoutManager(view.getContext(), RecyclerView.HORIZONTAL, false) {
+            @Override
+            public boolean requestChildRectangleOnScreen(@NonNull RecyclerView parent, @NonNull View child,
+                    @NonNull Rect rect, boolean immediate, boolean focusedChildVisible) {
+                int pos = parent.getChildAdapterPosition(child);
+                if (!child.isFocused() || pos == RecyclerView.NO_POSITION || pos >= items.size()) {
+                    return super.requestChildRectangleOnScreen(parent, child, rect, immediate, focusedChildVisible);
+                }
+                int dx = keep(pos, child.getLeft() + m.shelfGap / 2);
+                if (dx == 0) return false;
+                if (immediate || !Motion.on()) parent.scrollBy(dx, 0);
+                else parent.smoothScrollBy(dx, 0);
+                return true;
+            }
+        };
         view.setLayoutManager(layout);
         view.setItemAnimator(null);
         view.setHasFixedSize(true);
+        view.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@NonNull View child) {
+                RecyclerView.ViewHolder h = view.getChildViewHolder(child);
+                if (h instanceof Cell) ((Cell) h).part(partFor(view.getChildAdapterPosition(child)), false);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(@NonNull View child) {
+            }
+        });
         view.setPadding(m.sideMargin + m.platterPad - m.shelfGap / 2, 0, m.sideMargin + m.platterPad, 0);
         view.setAdapter(adapter);
         view.setVisibility(View.GONE);
@@ -128,6 +159,8 @@ final class ShelfRow {
         }
         labels = l;
         current = 0;
+        tallest = ShelfLayout.tallest(items);
+        view.setTranslationY(baseY + ShelfLayout.drop(tallest, cardH));
         replaced(before);
         view.scrollToPosition(0);
         view.setVisibility(View.VISIBLE);
@@ -208,8 +241,8 @@ final class ShelfRow {
     }
 
     /**
-     * Opens the row, tvOS's Top Shelf once focus moves up into it: the cards grow to
-     * {@link HomeMetrics#shelfCardHOpen} and the row moves up to {@link HomeMetrics#shelfLabelTopOpen}, over
+     * Opens the row, tvOS's Top Shelf once focus moves up into it: the row grows to
+     * {@link HomeMetrics#shelfCardHOpen} and moves up to {@link HomeMetrics#shelfLabelTopOpen}, over
      * {@link #OPEN_MS}, the focused card staying where it is across the screen. Closed, it goes back.
      */
     void setOpen(boolean open) {
@@ -217,7 +250,7 @@ final class ShelfRow {
         this.open = open;
         if (sizing != null) sizing.cancel();
         int fromH = cardH, toH = open ? m.shelfCardHOpen : m.shelfCardH;
-        float fromY = view.getTranslationY(), toY = open ? m.shelfLabelTopOpen - m.shelfLabelTop : 0f;
+        float fromY = baseY, toY = open ? m.shelfLabelTopOpen - m.shelfLabelTop : 0f;
         RecyclerView.ViewHolder h = showing() ? view.findViewHolderForAdapterPosition(current) : null;
         float anchor = h == null ? -1f : h.itemView.getLeft() + h.itemView.getWidth() / 2f;
         if (!Motion.on() || h == null) {
@@ -234,33 +267,66 @@ final class ShelfRow {
         sizing.start();
     }
 
-    /** Cards {@code h} tall, the row moved {@code y} from its closed place, the focused card centred on {@code anchor}. */
+    /**
+     * The row {@code h} tall and moved {@code y} from its closed place, the focused card centred on {@code anchor} as
+     * nearly as {@link #keep} allows.
+     */
     private void size(int h, float y, float anchor) {
         cardH = h;
-        view.setTranslationY(y);
+        baseY = y;
+        view.setTranslationY(y + ShelfLayout.drop(tallest, h));
         for (int i = 0; i < view.getChildCount(); i++) {
             Cell c = (Cell) view.getChildViewHolder(view.getChildAt(i));
             if (c.item != null) c.size(c.item);
         }
-        placeTitles();
+        arrange();
         if (anchor < 0 || !showing()) return;
-        int frameW = HomeMetrics.shelfCardW(items.get(current).shape, h) + m.shelfGap;
-        int room = view.getWidth() - view.getPaddingLeft() - view.getPaddingRight();
-        int offset = Math.round(anchor - frameW / 2f) - view.getPaddingLeft();
-        layout.scrollToPositionWithOffset(current, current == 0 ? 0 : Math.max(0, Math.min(offset, room - frameW)));
+        int frameW = ShelfLayout.cardW(items.get(current).shape, h) + m.shelfGap;
+        int frameLeft = Math.round(anchor - frameW / 2f);
+        frameLeft -= keep(current, frameLeft + m.shelfGap / 2);
+        view.stopScroll();
+        layout.scrollToPositionWithOffset(current, current == 0 ? 0 : frameLeft - view.getPaddingLeft());
     }
 
-    /** The focused card's cell, or null when focus isn't on a card. */
-    private View focusedFrame() {
-        for (int i = 0; i < view.getChildCount(); i++) if (view.getChildAt(i).isFocused()) return view.getChildAt(i);
+    /**
+     * How far to scroll so the card at {@code pos}, its left edge at {@code cardLeft}, stays inside the platter's
+     * edges once grown, with {@link HomeMetrics#shelfPeek} of each neighbour it has past the gap beside it.
+     */
+    private int keep(int pos, int cardLeft) {
+        int cardW = ShelfLayout.cardW(items.get(pos).shape, cardH), grow = ShelfLayout.growth(cardW);
+        int peek = m.shelfGap + m.shelfPeek;
+        return ShelfLayout.scrollBy(cardLeft - grow, cardLeft + cardW + grow, pos > 0 ? peek : 0,
+                pos < items.size() - 1 ? peek : 0, m.sideMargin, view.getWidth() - m.sideMargin);
+    }
+
+    /** The focused card's cell, or null when focus isn't on a bound card. */
+    private Cell focusedCell() {
+        for (int i = 0; i < view.getChildCount(); i++) {
+            if (!view.getChildAt(i).isFocused()) continue;
+            Cell c = (Cell) view.getChildViewHolder(view.getChildAt(i));
+            return c.item == null || c.getBindingAdapterPosition() == RecyclerView.NO_POSITION ? null : c;
+        }
         return null;
     }
 
-    /** Moves every section title to rest above its card, or to rise clear of the focused card while it is under it. */
-    private void placeTitles() {
-        View focused = focusedFrame();
+    /** How far the card at {@code pos} slides aside for the focused card: away from it by its growth, else 0. */
+    private float partFor(int pos) {
+        Cell f = focusedCell();
+        if (f == null || pos == RecyclerView.NO_POSITION) return 0f;
+        int at = f.getBindingAdapterPosition(), part = ShelfLayout.part(ShelfLayout.cardW(f.item.shape, cardH));
+        return pos < at ? -part : pos > at ? part : 0f;
+    }
+
+    /**
+     * Slides every card aside for the focused one, and moves every section title to rest above its card, or to rise
+     * clear of the focused card while it is under it.
+     */
+    private void arrange() {
+        Cell focused = focusedCell();
         for (int i = 0; i < view.getChildCount(); i++) {
-            ((Cell) view.getChildViewHolder(view.getChildAt(i))).placeTitle(focused, true);
+            Cell c = (Cell) view.getChildViewHolder(view.getChildAt(i));
+            c.part(partFor(c.getBindingAdapterPosition()), true);
+            c.placeTitle(focused, true);
         }
     }
 
@@ -273,10 +339,10 @@ final class ShelfRow {
         pictures.evictAll();
     }
 
-    /** Decoded for the open row's focused card, the largest the picture is drawn. */
+    /** Decoded for the open row's focused card of its shape, the largest the picture is drawn. */
     private void picture(Cell cell, ShelfItem item) {
-        int w = Math.round(HomeMetrics.shelfCardW(item.shape, m.shelfCardHOpen) * HomeMetrics.FOCUS_SCALE);
-        int h = Math.round(m.shelfCardHOpen * HomeMetrics.FOCUS_SCALE);
+        int w = Math.round(ShelfLayout.cardW(item.shape, m.shelfCardHOpen) * HomeMetrics.FOCUS_SCALE);
+        int h = Math.round(ShelfLayout.cardH(item.shape, m.shelfCardHOpen) * HomeMetrics.FOCUS_SCALE);
         String key = item.image.key() + "\n" + w + "x" + h;
         Bitmap cached = pictures.get(key);
         if (cached != null) {
@@ -316,6 +382,11 @@ final class ShelfRow {
         final TextView section;
         /** The section title's rise above its card, on the same spring as the card's focus. */
         private final SpringAnimation rise;
+        /** The cell's slide aside for the focused card, on the same spring. */
+        private final SpringAnimation slide;
+        /** Where {@link #slide} is going. */
+        private float partTo;
+        private int radius = -1;
         ShelfItem item;
 
         Cell(Context ctx) {
@@ -331,6 +402,8 @@ final class ShelfRow {
             section.setTranslationY(rest);
             rise = new SpringAnimation(section, DynamicAnimation.TRANSLATION_Y, rest);
             rise.getSpring().setStiffness(Motion.FOCUS_STIFFNESS).setDampingRatio(Motion.FOCUS_DAMPING);
+            slide = new SpringAnimation(frame, DynamicAnimation.TRANSLATION_X, 0f);
+            slide.getSpring().setStiffness(Motion.FOCUS_STIFFNESS).setDampingRatio(Motion.FOCUS_DAMPING);
 
             frame.setOnClickListener(v -> {
                 int pos = getBindingAdapterPosition();
@@ -346,15 +419,27 @@ final class ShelfRow {
                 current = pos;
                 host.itemFocused(items.get(pos));
             }
-            placeTitles();
+            arrange();
+        }
+
+        /** Slides the cell {@code x} aside, or back with 0; at once unless {@code animate}. */
+        void part(float x, boolean animate) {
+            if (animate && Motion.on()) {
+                if (x != partTo) slide.animateToFinalPosition(x);
+            } else {
+                slide.cancel();
+                frame.setTranslationX(x);
+            }
+            partTo = x;
         }
 
         /**
          * The section title rests {@link HomeMetrics#shelfLabelRest} above the card, and rises by the focused card's
          * growth while that card is under the title's text: its own card, or a neighbour grown under it.
          */
-        void placeTitle(View focused, boolean animate) {
-            float y = m.shelfLabelGap - m.shelfLabelRest - (covered(focused) ? HomeMetrics.focusGrowth(cardH) : 0);
+        void placeTitle(Cell focused, boolean animate) {
+            int up = covered(focused) ? ShelfLayout.growth(ShelfLayout.cardH(focused.item.shape, cardH)) : 0;
+            float y = m.shelfLabelGap - m.shelfLabelRest - up;
             if (animate && Motion.on()) {
                 rise.animateToFinalPosition(y);
             } else {
@@ -363,18 +448,18 @@ final class ShelfRow {
             }
         }
 
-        private boolean covered(View focused) {
+        private boolean covered(Cell focused) {
             if (focused == null || section.getVisibility() != View.VISIBLE) return false;
-            int left = frame.getLeft() + m.shelfGap / 2;
+            float left = frame.getLeft() + partTo + m.shelfGap / 2f;
             float right = left + Math.min(section.getPaint().measureText(section.getText().toString()), titleW);
-            int cardW = focused.getWidth() - m.shelfGap, grow = Math.round(cardW * (HomeMetrics.FOCUS_SCALE - 1f) / 2f);
-            int cardLeft = focused.getLeft() + m.shelfGap / 2;
+            int cardW = ShelfLayout.cardW(focused.item.shape, cardH), grow = ShelfLayout.growth(cardW);
+            int cardLeft = focused.frame.getLeft() + m.shelfGap / 2;
             return right > cardLeft - grow && left < cardLeft + cardW + grow;
         }
 
-        /** Sizes the card for {@code item} at the row's card height now. */
+        /** Sizes the card for {@code item}'s shape at the row's height now. */
         void size(ShelfItem item) {
-            int w = HomeMetrics.shelfCardW(item.shape, cardH);
+            int w = ShelfLayout.cardW(item.shape, cardH), h = ShelfLayout.cardH(item.shape, cardH);
             ViewGroup.LayoutParams fl = frame.getLayoutParams();
             if (fl instanceof RecyclerView.LayoutParams) {
                 if (fl.width != w + m.shelfGap) {
@@ -385,7 +470,12 @@ final class ShelfRow {
                 frame.setLayoutParams(new RecyclerView.LayoutParams(w + m.shelfGap,
                         ViewGroup.LayoutParams.MATCH_PARENT));
             }
-            resize(w, cardH);
+            resize(w, h, Math.max(m.px(200), Math.round(w * HomeMetrics.FOCUS_SCALE) + m.shelfGap));
+            int r = ShelfLayout.radius(w, h);
+            if (r != radius) {
+                radius = r;
+                card.setRadius(r);
+            }
         }
 
         void bind(ShelfItem item, String sectionTitle) {
@@ -397,7 +487,7 @@ final class ShelfRow {
             name.setText(item.subtitle == null ? item.title : item.title + "  \u00B7  " + item.subtitle);
             frame.setContentDescription(item.subtitle == null ? item.title : item.title + ", " + item.subtitle);
             settle();
-            placeTitle(focusedFrame(), false);
+            placeTitle(focusedCell(), false);
             picture(this, item);
         }
 
