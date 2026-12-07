@@ -15,9 +15,10 @@ import android.util.DisplayMetrics;
  *               tvOS's 5:3, the shape of an Android TV banner, so a banner shows whole
  *   next row    peeks 20 below the platter; rows are an icon plus 40 apart
  *   shelf row   an app's Top Shelf content: cards 150 tall ending 54 above the platter, 28 apart, from the platter's
- *               first icon; each section's title 32 above its first card, 12 sp
- *   shelf open  focus in the shelf row: its titles move up to y 80 and its cards grow to 250 tall, and the grid
- *               slides down until the platter's top is at y 470, so only the top of the icons peeks
+ *               first icon; each section's title 42 above its first card, 12 sp, so a focused open card (grown 20
+ *               upward) stays clear of it
+ *   shelf open  focus in the shelf row: its titles move up to y 98, just under the title, and its cards grow to
+ *               200 tall; the focused card's name ends near y 380, so the platter stays where it is
  * </pre>
  */
 final class HomeMetrics {
@@ -33,10 +34,13 @@ final class HomeMetrics {
     final int scrolledRowTop;
     final int titleX, titleY;
     final int pillTop, pillRight, pillH;
-    /** The Top Shelf's row of content: section titles at shelfLabelTop, cards shelfCardH tall at shelfRowTop. */
-    final int shelfLabelTop, shelfRowTop, shelfCardH, shelfGap;
-    /** The same once focus is in the row, and how far the grid slides down then. */
-    final int shelfLabelTopOpen, shelfCardHOpen, gridShiftOpen;
+    /**
+     * The Top Shelf's row of content: section titles at shelfLabelTop, cards shelfCardH tall at shelfRowTop, the
+     * titles shelfLabelGap above the cards.
+     */
+    final int shelfLabelTop, shelfRowTop, shelfCardH, shelfGap, shelfLabelGap;
+    /** The same once focus is in the row. */
+    final int shelfLabelTopOpen, shelfCardHOpen;
 
     HomeMetrics(Resources res) {
         DisplayMetrics m = res.getDisplayMetrics();
@@ -64,12 +68,13 @@ final class HomeMetrics {
         pillRight = px(30);
         pillH = px(28);
         shelfCardH = px(150);
+        shelfCardHOpen = px(200);
+        // The title's line, how far a focused open card grows above its top, and a little air.
+        shelfLabelGap = px(16) + Math.round(shelfCardHOpen * (FOCUS_SCALE - 1f) / 2f) + px(6);
         shelfRowTop = platterTop - px(54) - shelfCardH;
-        shelfLabelTop = shelfRowTop - px(32);
+        shelfLabelTop = shelfRowTop - shelfLabelGap;
         shelfGap = px(28);
-        shelfLabelTopOpen = px(80);
-        shelfCardHOpen = px(250);
-        gridShiftOpen = Math.round(screenH * (470f / 540f)) - platterTop;
+        shelfLabelTopOpen = px(98);
     }
 
     int px(float dps) {

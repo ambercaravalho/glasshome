@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
  * under it. Up, Down and Back leave the row through {@link Host}.
  */
 final class ShelfRow {
-    /** How long the row takes to open or close, and the grid to slide with it. */
+    /** How long the row takes to open or close. */
     static final long OPEN_MS = 420;
     /** How long the cards take to fade out once focus moves to an app without them. */
     private static final long CLEAR_MS = 300;
@@ -297,7 +297,7 @@ final class ShelfRow {
         ShelfItem item;
 
         Cell(Context ctx) {
-            super(ctx, m, m.shelfRowTop - m.shelfLabelTop, 0, m.shelfCardH, m.px(300));
+            super(ctx, m, m.shelfLabelGap, 0, m.shelfCardH, m.px(300));
             section = HomeText.line(ctx, HomeText.Role.HEADING, m);
             section.setTextColor(HomeStyle.TEXT_SECONDARY);
             HomeText.shadow(section, HomeText.Shadow.SOFT, m);

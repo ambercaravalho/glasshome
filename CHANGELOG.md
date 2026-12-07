@@ -2,6 +2,17 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.4.3
+
+A Top Shelf that opens out in place, and release notes that are easier to read.
+
+### Fixed
+
+- **Release Notes are easier to read.** The panel is frosted glass over a darker scrim, so the page behind no longer shows through the text. See [About and updates](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#about-and-updates).
+- **Opening the Top Shelf no longer pushes the app row down.** Its cards grow from 150 to 200 dp in the space above the app row, which stays where it is. See [Top Shelf content](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#home).
+- **A focused card no longer covers its section title.** The titles sit far enough above the cards to clear a focused card, so Popular Movies stays readable with its first title focused.
+- **The app's name stays at the top left.** Over Top Shelf content it shows as it does over any other app.
+
 ## v1.4.2
 
 A Top Shelf that opens out like tvOS's, sharp backgrounds behind its cards, and release notes you can read.

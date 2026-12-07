@@ -20,9 +20,9 @@ import java.util.concurrent.Executors;
 
 /**
  * The full-screen picture behind Home. A focused app shows a backdrop painted from the colors of its own card art,
- * titled with its name; an app whose connector has content shows the focused card's backdrop instead, untitled, as
- * tvOS does under a sectioned shelf. Pictures cross-fade, and each one's blurred copy becomes the backdrop of the
- * Liquid Glass in front of it.
+ * titled with its name; an app whose connector has content shows the focused card's backdrop instead, still titled
+ * with the app's name. Pictures cross-fade, and each one's blurred copy becomes the backdrop of the Liquid Glass in
+ * front of it.
  */
 final class TopShelf {
     /** How long focus rests on something before its picture loads, and how long the picture takes to fade in. */
@@ -95,22 +95,22 @@ final class TopShelf {
     }
 
     /**
-     * A Top Shelf card is focused, or its row has come in: its backdrop, with no title over the cards. Without one,
-     * or when it can't be read, a backdrop painted from the colors of the card's picture, as an app gets; the card's
-     * picture itself is too small to fill the screen.
+     * A Top Shelf card is focused, or its row has come in: its backdrop, titled with {@code name}, the app the content
+     * belongs to. Without one, or when it can't be read, a backdrop painted from the colors of the card's picture, as
+     * an app gets; the card's picture itself is too small to fill the screen.
      */
-    void showItem(ShelfItem item) {
+    void showItem(ShelfItem item, CharSequence name) {
         ShelfImage image = item == null ? null : item.image;
         ShelfImage backdrop = item == null ? null : item.backdrop;
         if (image == null) {
-            request(null, null, null);
+            request(null, null, name);
         } else if (backdrop != null) {
             request(backdrop.key(), () -> {
                 Picture p = decode(ctx, backdrop, screenW, screenH);
                 return p != null ? p : backdrop(colorsOf(image));
-            }, null);
+            }, name);
         } else {
-            request("item-colors:" + image.key(), () -> backdrop(colorsOf(image)), null);
+            request("item-colors:" + image.key(), () -> backdrop(colorsOf(image)), name);
         }
     }
 

@@ -69,6 +69,8 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     /** A sign-in asks whether its code was approved this often, only while its page shows, and for so long. */
     private static final long SIGN_IN_CHECK_MS = 5_000, SIGN_IN_MAX_MS = 10 * 60_000;
     private static final int SIGN_IN_FAILURES = 3;
+    /** Darker than Home's overlay scrim: the page's rows behind the release notes shouldn't compete with them. */
+    private static final int NOTES_SCRIM = 0x99000000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<String> stack = new ArrayList<>();
@@ -229,7 +231,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         root.addView(scroll, sl);
 
         notes = new FocusTrap(ctx);
-        notes.setBackgroundColor(HomeStyle.OVERLAY_SCRIM);
+        notes.setBackgroundColor(NOTES_SCRIM);
         notes.setVisibility(View.GONE);
         notes.setOnBack(this::closeReleaseNotes);
         root.addView(notes, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -625,6 +627,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         panel.setPadding(pad, m.px(24), pad, m.px(24));
         LiquidGlassDrawable glass = new LiquidGlassDrawable(panel, m.px(28));
         glass.painter.setLarge(true);
+        glass.painter.setFrosted(true);
         panel.setBackground(glass);
         panel.setElevation(m.px(12));
 

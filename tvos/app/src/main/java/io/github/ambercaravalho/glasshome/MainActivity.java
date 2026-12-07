@@ -77,7 +77,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private boolean settingsOpened;
     /** The app opened from Home, until Home comes back: its Top Shelf has likely changed meanwhile. */
     private String opened;
-    /** Focus is in the Top Shelf's row, which is open, with the grid slid down. */
+    /** Focus is in the Top Shelf's row, which is open. */
     private boolean shelfOpen;
 
     private final BroadcastReceiver packages = new BroadcastReceiver() {
@@ -365,26 +365,17 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         View v = findViewById(R.id.shelf_row);
         FrameLayout.LayoutParams sl = (FrameLayout.LayoutParams) v.getLayoutParams();
         sl.topMargin = m.shelfLabelTop;
-        sl.height = m.shelfRowTop - m.shelfLabelTop + m.labelTop(m.shelfCardHOpen) + m.px(24);
+        sl.height = m.shelfLabelGap + m.labelTop(m.shelfCardHOpen) + m.px(24);
         v.setLayoutParams(sl);
         v.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> syncShelfOpen());
     }
 
-    /** The row opens while focus is in it, and the grid slides down out of its way; both go back once focus leaves. */
+    /** The row opens while focus is in it, growing in the space above the platter, and closes once focus leaves. */
     private void syncShelfOpen() {
         boolean open = shelfRow.hasFocus();
         if (open == shelfOpen) return;
         shelfOpen = open;
         shelfRow.setOpen(open);
-        float y = open ? m.gridShiftOpen : 0f;
-        grid.animate().cancel();
-        if (Motion.on()) {
-            grid.animate().translationY(y).setDuration(ShelfRow.OPEN_MS).setInterpolator(Motion.EASE)
-                    .setUpdateListener(a -> grid.invalidate()).start();
-        } else {
-            grid.setTranslationY(y);
-            grid.invalidate();
-        }
         scheduleHomeCapture(ShelfRow.OPEN_MS + 120);
     }
 
@@ -406,7 +397,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
         if (app.pkg.equals(shelfRow.pkg())) {
             shelfLoader.cancel();
-            shelf.showItem(shelfRow.current());
+            shelf.showItem(shelfRow.current(), app.label);
             return;
         }
         clearShelfRow();
@@ -420,7 +411,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             }
             shelfRow.show(pkg, content);
             if (row != 0) shelfRow.setAlphaFor(row);
-            shelf.showItem(shelfRow.current());
+            shelf.showItem(shelfRow.current(), shelfApp.label);
         });
     }
 
@@ -460,7 +451,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private final ShelfRow.Host shelfHost = new ShelfRow.Host() {
         @Override
         public void itemFocused(ShelfItem item) {
-            shelf.showItem(item);
+            shelf.showItem(item, shelfApp == null ? null : shelfApp.label);
         }
 
         @Override

@@ -178,7 +178,7 @@ final class LiquidGlassDrawable extends Drawable {
         private final float density;
         private final int variant;
         private int source = GlassBackdrop.WALLPAPER;
-        private boolean lightGlass, large;
+        private boolean lightGlass, large, frostedSurface;
         private float progress = 1f, lens = 1f;
         private Bitmap sharpBitmap, blurredBitmap;
         private BitmapShader sharpShader, blurredShader;
@@ -228,9 +228,18 @@ final class LiquidGlassDrawable extends Drawable {
             lens = GlassRecipe.clamp01(amount);
         }
 
+        /** Frosted whatever the text contrast, for a surface of text to read, such as the release notes. */
+        void setFrosted(boolean on) {
+            frostedSurface = on;
+        }
+
+        private boolean isFrosted() {
+            return frosted || frostedSurface;
+        }
+
         GlassRecipe recipe(boolean focused) {
             if (focused) return GlassRecipe.FOCUSED;
-            if (frosted) return GlassRecipe.FROSTED;
+            if (isFrosted()) return GlassRecipe.FROSTED;
             if (variant == CLEAR) return GlassRecipe.CLEAR;
             return lightGlass ? GlassRecipe.LIGHT : GlassRecipe.DARK;
         }
@@ -307,7 +316,7 @@ final class LiquidGlassDrawable extends Drawable {
                 int sharpAlpha = Math.round(255 * recipe.sharpAlpha(p));
                 sharpPaint.setAlpha(sharpAlpha);
                 canvas.drawPath(shape, sharpPaint);
-                if (!frosted) drawLens(canvas, g, local, radius, ox, oy, sharpAlpha, lens * p);
+                if (!isFrosted()) drawLens(canvas, g, local, radius, ox, oy, sharpAlpha, lens * p);
             }
 
             float lum = recipe == GlassRecipe.CLEAR || recipe == GlassRecipe.DARK ? luminance(local, ox, oy) : 0f;
