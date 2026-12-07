@@ -20,7 +20,8 @@ final class HomeSettings {
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     static final String ROOT = "root", HOME_SCREEN = "home_screen", SCREENSAVER = "screensaver", INPUTS = "inputs",
-            APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance";
+            APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance", ABOUT = "about",
+            UPDATE = "update", GITHUB = "github", LICENCES = "licences";
     static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:",
             ACCOUNT = "account:", SIGN_IN = "signin:";
 
@@ -61,6 +62,15 @@ final class HomeSettings {
 
         void resetAll();
 
+        /** Asks GitHub for the latest release now. */
+        void checkUpdates();
+
+        /** Downloads the available update, checks it and hands it to Android's installer. */
+        void installUpdate();
+
+        /** Opens the TV's switch that lets glasshome install apps. */
+        void allowInstalls();
+
         void startScreensaver();
 
         void back();
@@ -85,6 +95,58 @@ final class HomeSettings {
         }
     }
 
+    /** Software Update as the activity runs it. */
+    static final class UpdateState {
+        enum Status { IDLE, CHECKING, DOWNLOADING, VERIFYING, INSTALLING, FAILED }
+
+        static final UpdateState NONE = new UpdateState("", 0, null, null, false, false, null, Status.IDLE, 0, 0);
+
+        /** This glasshome's version name and code. */
+        final String version;
+        final long code;
+        /** The latest release GitHub gave, or null. */
+        final Updates.Release latest;
+        /** When GitHub last answered, as the page says it, or null when it never has. */
+        final String checked;
+        /** Whether Android lets glasshome install apps, and else whether the TV has the switch for it. */
+        final boolean canInstall, canAllow;
+        /** The project page's QR code, or null. */
+        final File qr;
+        final Status status;
+        /** While downloading, how far, 0 to 100. */
+        final int percent;
+        /** When failed, the string that says why. */
+        final int error;
+
+        UpdateState(String version, long code, Updates.Release latest, String checked, boolean canInstall,
+                    boolean canAllow, File qr, Status status, int percent, int error) {
+            this.version = version;
+            this.code = code;
+            this.latest = latest;
+            this.checked = checked;
+            this.canInstall = canInstall;
+            this.canAllow = canAllow;
+            this.qr = qr;
+            this.status = status;
+            this.percent = percent;
+            this.error = error;
+        }
+
+        UpdateState with(Status status, int percent, int error) {
+            return new UpdateState(version, code, latest, checked, canInstall, canAllow, qr, status, percent, error);
+        }
+
+        /** Whether the latest release is newer than this glasshome. */
+        boolean available() {
+            return latest != null && Updates.newer(latest.version, version);
+        }
+
+        /** Checking, downloading or installing: Check Now and Download and Install wait. */
+        boolean busy() {
+            return status != Status.IDLE && status != Status.FAILED;
+        }
+    }
+
     /** The settings and the TV's apps, as the pages show them. */
     static final class State {
         final Config cfg;
@@ -99,6 +161,7 @@ final class HomeSettings {
         final Map<String, String> accounts;
         /** The sign-in in progress, or null. */
         final SignIn signIn;
+        final UpdateState update;
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
             this(cfg, names, hidden, keyed, Performance.Device.CAPABLE);
@@ -110,6 +173,11 @@ final class HomeSettings {
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
               Map<String, String> accounts, SignIn signIn) {
+            this(cfg, names, hidden, keyed, device, accounts, signIn, UpdateState.NONE);
+        }
+
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
+              Map<String, String> accounts, SignIn signIn, UpdateState update) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
@@ -117,10 +185,15 @@ final class HomeSettings {
             this.device = device;
             this.accounts = accounts;
             this.signIn = signIn;
+            this.update = update;
         }
 
         State withSignIn(SignIn signIn) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update);
+        }
+
+        State withUpdate(UpdateState update) {
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update);
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -153,6 +226,10 @@ final class HomeSettings {
             case RESET: return reset();
             case CATEGORIES: return categories();
             case PERFORMANCE: return performance();
+            case ABOUT: return about();
+            case UPDATE: return update();
+            case GITHUB: return github();
+            case LICENCES: return licences();
             default: break;
         }
         if (id.startsWith(CHOICE)) return choices(id.substring(CHOICE.length()));
@@ -173,6 +250,9 @@ final class HomeSettings {
                 str.get(R.string.hs_performance_about)));
         items.add(SettingsItem.link(str.get(R.string.inputs), null, INPUTS, str.get(R.string.hs_inputs_about)));
         items.add(SettingsItem.link(str.get(R.string.hs_apps), null, APPS, str.get(R.string.hs_apps_about)));
+        items.add(SettingsItem.link(str.get(R.string.hs_about),
+                s.update.available() ? str.get(R.string.hs_update_available) : null, ABOUT,
+                str.get(R.string.hs_about_about)));
         items.add(SettingsItem.link(str.get(R.string.hs_reset), null, RESET, str.get(R.string.hs_reset_about)));
         return new SettingsPage(ROOT, str.get(R.string.home_settings), R.drawable.ic_sliders,
                 str.get(R.string.hs_root_about), items);
@@ -438,6 +518,98 @@ final class HomeSettings {
         });
         return new SettingsPage(NAME + pkg, str.get(R.string.hs_name), 0, pkg, str.get(R.string.hs_name_about),
                 items, field);
+    }
+
+    private SettingsPage about() {
+        UpdateState u = s.update;
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.info(str.get(R.string.hs_version), str.get(R.string.hs_version_value, u.version, u.code),
+                null));
+        items.add(SettingsItem.link(str.get(R.string.su_title),
+                u.available() ? str.get(R.string.hs_update_available) : null, UPDATE, str.get(R.string.su_about)));
+        items.add(SettingsItem.link(str.get(R.string.su_github), null, GITHUB, str.get(R.string.su_github_about)));
+        items.add(SettingsItem.link(str.get(R.string.su_licences), null, LICENCES,
+                str.get(R.string.su_licences_about)));
+        return new SettingsPage(ABOUT, str.get(R.string.hs_about), R.drawable.ic_about,
+                str.get(R.string.hs_about_page_about), items);
+    }
+
+    /**
+     * Software Update: what it is doing or found as the description, Download and Install when there is something
+     * newer, Check Now, the daily check's switch, and the latest release's notes. While it works, or after a
+     * failure, the rows keep their descriptions to themselves so the state stays in view.
+     */
+    private SettingsPage update() {
+        UpdateState u = s.update;
+        Updates.Release r = u.available() ? u.latest : null;
+        String about;
+        switch (u.status) {
+            case CHECKING:
+                about = str.get(R.string.su_checking);
+                break;
+            case DOWNLOADING:
+                about = str.get(R.string.su_downloading, u.latest != null ? u.latest.version : "", u.percent);
+                break;
+            case VERIFYING:
+                about = str.get(R.string.su_verifying);
+                break;
+            case INSTALLING:
+                about = str.get(R.string.su_installing, u.latest != null ? u.latest.version : "");
+                break;
+            case FAILED:
+                about = str.get(u.error);
+                break;
+            default:
+                if (r != null) about = str.get(R.string.su_available, r.version, u.version);
+                else if (u.checked != null) about = str.get(R.string.su_up_to_date_checked, u.version, u.checked);
+                else about = str.get(R.string.su_never_checked, u.version);
+                break;
+        }
+        boolean idle = u.status == UpdateState.Status.IDLE;
+        List<SettingsItem> items = new ArrayList<>();
+        if (r != null && !u.busy()) {
+            if (u.canInstall) {
+                items.add(SettingsItem.action(str.get(R.string.su_download_install, r.version),
+                        idle ? str.get(R.string.su_download_install_about, r.version) : null, host::installUpdate));
+            } else if (u.canAllow) {
+                items.add(SettingsItem.action(str.get(R.string.su_allow), str.get(R.string.su_allow_about),
+                        host::allowInstalls));
+            } else {
+                items.add(SettingsItem.info(str.get(R.string.su_allow), null, str.get(R.string.su_allow_adb)));
+            }
+        }
+        items.add(SettingsItem.action(str.get(R.string.su_check_now),
+                idle ? str.get(R.string.su_check_now_about) : null, host::checkUpdates));
+        items.add(SettingsItem.toggle(Config.CHECK_UPDATES, str.get(R.string.su_automatic), onOff(s.cfg.checkUpdates),
+                idle ? str.get(R.string.su_automatic_about) : null, () -> host.set(Config.CHECK_UPDATES,
+                        !s.cfg.checkUpdates)));
+        List<String> notes = u.latest != null ? Updates.notes(u.latest.notes) : Collections.emptyList();
+        if (!notes.isEmpty()) {
+            items.add(SettingsItem.info(str.get(R.string.su_whats_new, u.latest.version), null, null));
+            for (String line : notes) items.add(SettingsItem.info(line, null, null));
+        }
+        return new SettingsPage(UPDATE, str.get(R.string.su_title), R.drawable.ic_about, about, items);
+    }
+
+    /** The project page as a QR code, with its address under it. */
+    private SettingsPage github() {
+        String address = Updates.PROJECT.replaceFirst("^https://", "");
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.info(address, null, null));
+        return new SettingsPage(GITHUB, str.get(R.string.su_github), R.drawable.ic_about, null,
+                str.get(R.string.su_github_page, address), items, null, s.update.qr);
+    }
+
+    private SettingsPage licences() {
+        List<SettingsItem> items = new ArrayList<>();
+        items.add(SettingsItem.info("glasshome", str.get(R.string.lic_mit), str.get(R.string.lic_glasshome)));
+        items.add(SettingsItem.info("Inter", str.get(R.string.lic_ofl), str.get(R.string.lic_inter)));
+        items.add(SettingsItem.info("AndroidX RecyclerView", str.get(R.string.lic_apache),
+                str.get(R.string.lic_androidx)));
+        items.add(SettingsItem.info("AndroidX DynamicAnimation", str.get(R.string.lic_apache),
+                str.get(R.string.lic_androidx)));
+        return new SettingsPage(LICENCES, str.get(R.string.su_licences), R.drawable.ic_about,
+                str.get(R.string.su_licences_about), items);
     }
 
     private SettingsPage reset() {

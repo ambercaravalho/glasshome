@@ -21,6 +21,9 @@ final class ControlCenter {
         void startScreensaver();
         void editHome();
         void openHomeSettings();
+
+        /** A newer glasshome is waiting: Home Settings gets a dot. */
+        boolean updateAvailable();
     }
 
     private final FocusTrap overlay;
@@ -99,15 +102,16 @@ final class ControlCenter {
         });
 
         // Full-width rows.
-        cc.wideRow(ctx, m, R.drawable.ic_settings, ctx.getString(R.string.tv_settings), v -> {
+        cc.wideRow(ctx, m, R.drawable.ic_settings, ctx.getString(R.string.tv_settings), false, v -> {
             cc.dismiss(false);
             SystemIntents.open(ctx, SystemIntents.settings(ctx));
         });
-        cc.wideRow(ctx, m, R.drawable.ic_sliders, ctx.getString(R.string.home_settings), v -> {
+        boolean update = host.updateAvailable();
+        cc.wideRow(ctx, m, R.drawable.ic_sliders, ctx.getString(R.string.home_settings), update, v -> {
             cc.dismiss(false);
             host.openHomeSettings();
         });
-        cc.wideRow(ctx, m, R.drawable.ic_apps, ctx.getString(R.string.edit_home), v -> {
+        cc.wideRow(ctx, m, R.drawable.ic_apps, ctx.getString(R.string.edit_home), false, v -> {
             cc.dismiss(true);
             host.editHome();
         });
@@ -179,8 +183,10 @@ final class ControlCenter {
         return t;
     }
 
-    private void wideRow(Context ctx, HomeMetrics m, int icon, String title, View.OnClickListener click) {
+    /** A full-width row; {@code dot} adds the red badge at its end. */
+    private void wideRow(Context ctx, HomeMetrics m, int icon, String title, boolean dot, View.OnClickListener click) {
         GlassRow r = new GlassRow(ctx, m, GlassRow.Size.COMPACT, HomeStyle.FILL, icon, title);
+        if (dot) r.dot(HomeStyle.BADGE);
         r.view.setOnClickListener(v -> {
             if (!morph.isClosing()) click.onClick(v);
         });

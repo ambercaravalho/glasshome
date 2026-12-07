@@ -81,6 +81,15 @@ public class ConfigTest {
     }
 
     @Test
+    public void checksForUpdatesUnlessTurnedOff() {
+        assertTrue(Config.KEYS.contains(Config.CHECK_UPDATES));
+        assertTrue(Config.defaults().checkUpdates);
+        assertFalse(Config.parse("{\"check_updates\":false}", Config.defaults()).checkUpdates);
+        assertTrue(Config.parse("{\"check_updates\":7}", Config.defaults()).checkUpdates);
+        assertFalse(Config.parse(Config.with("{}", Config.CHECK_UPDATES, false), Config.defaults()).checkUpdates);
+    }
+
+    @Test
     public void clampsNumbers() {
         Config c = Config.parse("{\"idle_screensaver_minutes\":-4,\"grid_dim\":400}", Config.defaults());
         assertEquals(0, c.idleScreensaverMinutes);

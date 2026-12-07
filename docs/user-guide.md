@@ -9,6 +9,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
   - [config.json keys](#configjson-keys)
 - [Arranging apps](#arranging-apps)
 - [Stremio Top Shelf](#stremio-top-shelf)
+- [About and updates](#about-and-updates)
 - [Screensaver](#screensaver)
   - [Photo sources](#photo-sources)
   - [Unsplash Access Key](#unsplash-access-key)
@@ -48,7 +49,7 @@ Select the time in the status pill to open Control Center, which grows out of it
 | **Picture** | The TV's picture settings. |
 | **Screensaver** | Starts the screensaver now. |
 | **TV Settings** | The TV's own Android settings. |
-| **Home Settings** | glasshome's own settings, including the apps hidden from Home; see [Home Settings](#home-settings). |
+| **Home Settings** | glasshome's own settings, including the apps hidden from Home; see [Home Settings](#home-settings). A red dot means a new glasshome is ready to install. |
 | **Edit Home Screen** | Select an app, then choose Move or Hide. Back leaves editing. |
 
 > [!NOTE]
@@ -77,13 +78,16 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | | an app's Show on Home | the hidden list |
 | | an app's Top Shelf | `shelf_connectors` |
 | | an app's Stremio Account (Stremio's Top Shelf only) | none; kept apart from `config.json` |
+| **About** | Version, glasshome on GitHub, Licences | none |
+| | Software Update: Download and Install, Check Now | none |
+| | Software Update: Automatic Updates | `check_updates` |
 | **Reset All Settings** | Reset | everything |
 
 - **Choices.** A saved value that isn't one of a row's choices, such as one from an older version, is listed among them, checked.
 - **Name.** Type a new name and choose Done. Leave the box empty, or choose Use, to go back to the app's own name.
 - **Categories.** Each category of the chosen photo source is a switch. At least one stays on, so the last one can't be turned off.
 - **Performance.** See [Performance](#performance).
-- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and Top Shelf pictures, any access key, and any account a Top Shelf is signed in to, so every setting goes back to its default.
+- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and Top Shelf pictures, any access key, any account a Top Shelf is signed in to, and what the last update check found, so every setting goes back to its default.
 
 ### config.json keys
 
@@ -106,6 +110,7 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `animations` | the preset's | Springs, morphs and fades. Absent follows the preset; choosing a preset removes it. |
 | `glass_effects` | the preset's | The glass's edge lens, sharp layer and adapting tint; false draws a plainer frosted blur. Absent follows the preset. |
 | `screensaver_motion` | the preset's | The screensaver's pan and zoom; false keeps photos still and asks for 1920-pixel photos. Absent follows the preset. |
+| `check_updates` | true | Home asks GitHub for a newer glasshome once a day. Installing always waits for you. |
 
 ## Arranging apps
 
@@ -131,6 +136,21 @@ To sign in:
 3. The page closes once you approve. It checks every 5 seconds while it's open, for up to 10 minutes; choose **Get a New Code** if the code expires.
 
 The account key stays in glasshome's private storage on the TV, never in `config.json`, and **Sign Out** or Reset All Settings deletes it. glasshome talks to Stremio only while Home is on screen, every few minutes and when you come back from Stremio, and while the sign-in page is open.
+
+## About and updates
+
+Open Home Settings, then **About**. It shows glasshome's **Version**, **Software Update**, **glasshome on GitHub** (a QR code of the project page to scan with your phone), and **Licences** for glasshome and what it's made with.
+
+While Home is on screen, glasshome asks GitHub once a day whether there is a newer release, or an hour later if GitHub couldn't be reached. It never asks while you're in an app, the screensaver or Home Settings. When there is one, Home says so once, Control Center puts a red dot on Home Settings, and the About row reads **Update Available**. Turn **Automatic Updates** off to stop the daily check; **Check Now** still asks.
+
+On **Software Update**, the description says whether glasshome is up to date and when it last checked, or what it's doing. Below Check Now and Automatic Updates are the latest release's notes. To update:
+
+1. Choose **Download and Install**. glasshome downloads the release's APK from GitHub and checks it against the SHA-256 the release publishes. It also checks that the APK is glasshome, that it's newer, and that it's signed with the same key as the glasshome on the TV.
+2. Android asks you to confirm the install. Home restarts with the new version, and your settings stay.
+
+Installing needs Android's permission. The install script gives it; if it didn't, Software Update shows **Allow Installs**, which opens the TV's **Install unknown apps** page, where you turn on glasshome. A TV that hides that page can allow it from a computer with `TV_HOST=<tv ip> tools/venv/bin/python tools/tv.py "appops set io.github.ambercaravalho.glasshome REQUEST_INSTALL_PACKAGES allow"`.
+
+glasshome only ever installs a release of [ambercaravalho/glasshome](https://github.com/ambercaravalho/glasshome) signed with the release key. A glasshome you built yourself is signed with your computer's key, so Software Update says so and you keep updating it with the [install script](setup.md#updating).
 
 ## Screensaver
 
@@ -190,5 +210,6 @@ Home Settings has a **Performance** page for TVs where Home feels slow. **Preset
 - **The screensaver needs the internet the first time.** After that it shows the photos it already has when the TV is offline.
 - **No photos of your own.** The screensaver shows only the four photo sources; there is no way to push your own pictures.
 - **No search or voice.** Use the TV's own assistant button or app.
+- **Updates need a release build.** A glasshome built from source can't take updates from GitHub, because Android only updates an app with an APK signed by the same key; update it with the install script.
 - **English only.**
 - **The defaults suit one TV.** `hidden_apps` and `live_tv_package` default to packages on the TV glasshome was made on; change them in Home Settings for yours.

@@ -2,6 +2,21 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.4.1
+
+glasshome keeps itself up to date: an About page in Home Settings, with Software Update.
+
+### Added
+
+- **About in Home Settings.** The version, **Software Update**, **glasshome on GitHub** with a QR code of the project page to scan with your phone, and **Licences**. See [About and updates](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#about-and-updates).
+- **A daily update check.** While Home is on screen, glasshome asks GitHub once a day for a newer release. When there is one, Home says so once, Control Center puts a red dot on Home Settings, and the About row reads Update Available. It never checks while you're in an app, the screensaver or Home Settings.
+- **Install updates on the TV.** **Download and Install** on Software Update downloads the release, checks its SHA-256 and that it's glasshome signed with the release key, and asks Android to install it. **Check Now** asks GitHub at once, and the latest release's notes are listed under it.
+- **The `check_updates` key.** Turn **Automatic Updates** off on Software Update to stop the daily check; Check Now still works. See the [keys table](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#configjson-keys).
+
+### Changed
+
+- **The install script allows glasshome to install its own updates,** with `appops`. On a TV installed before 1.4.1, Software Update offers **Allow Installs**, which opens the TV's Install unknown apps page; or run the script once more.
+
 ## v1.4.0
 
 Stremio on the Top Shelf: Continue Watching and your Library, kept fresh while Home is on screen.

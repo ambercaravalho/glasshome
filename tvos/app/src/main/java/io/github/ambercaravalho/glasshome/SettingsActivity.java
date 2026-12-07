@@ -1,7 +1,10 @@
 package io.github.ambercaravalho.glasshome;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -10,11 +13,13 @@ import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.text.format.DateUtils;
 import android.util.AtomicFile;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -31,6 +36,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,7 +79,10 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     private int pictureGeneration;
     private File shownPicture;
 
-    /** Sign-in's requests, apart from the settings writer so a slow network never holds up a change. */
+    /**
+     * Sign-in's and Software Update's requests, apart from the settings writer so a slow network never holds up a
+     * change.
+     */
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     /** The sign-in being shown; a new code or leaving its page bumps it, and work for an older one is dropped. */
     private int signInGeneration;
@@ -89,6 +98,13 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
         m = new HomeMetrics(getResources());
         setContentView(build(this));
         stack.add(HomeSettings.ROOT);
+        boolean installing = saved == null && Updater.ACTION_STATUS.equals(getIntent().getAction());
+        if (installing) {
+            stack.add(HomeSettings.ABOUT);
+            stack.add(HomeSettings.UPDATE);
+            focusStack.add(5);
+            focusStack.add(1);
+        }
         String app = getIntent().getStringExtra(EXTRA_APP);
         if (app != null) {
             stack.add(HomeSettings.APPS);
@@ -102,12 +118,15 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> hidden = Apps.hidden(this, cfg);
             Set<String> keyed = keyed();
             Map<String, String> accounts = accounts();
+            HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
-                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts, null);
+                state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts, null,
+                        update);
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
+                if (installing) installerStatus(getIntent());
             });
         });
     }
@@ -116,6 +135,15 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     protected void onResume() {
         super.onResume();
         if (state != null && top().startsWith(HomeSettings.SIGN_IN)) render(0, focusedIndex());
+        // Back from "Install unknown apps", which may have just allowed installs.
+        if (state != null && top().equals(HomeSettings.UPDATE)) write(() -> true);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (state != null) installerStatus(intent);
     }
 
     @Override
@@ -347,6 +375,8 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
                 case TEXT:
                     open(item.target);
                     break;
+                case INFO:
+                    break;
                 default:
                     if (item.action != null) item.action.run();
                     break;
@@ -464,9 +494,141 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Apps.clearHidden(this);
             PhotoCache.clear(this);
             ShelfImages.clear(this);
+            Updater.clear(this);
             boolean keys = PhotoSources.clearKeys(this);
-            return ShelfAccount.forgetAll(this) && keys;
+            boolean updates = UpdateCheck.clear(this);
+            return ShelfAccount.forgetAll(this) && keys && updates;
         });
+    }
+
+    // ---- software update ------------------------------------------------------------------------
+
+    @Override
+    public void checkUpdates() {
+        if (state == null || state.update.busy()) return;
+        showUpdate(state.update.with(HomeSettings.UpdateState.Status.CHECKING, 0, 0));
+        net.execute(() -> {
+            boolean ok;
+            try {
+                UpdateCheck.check(this, new Http(this));
+                ok = true;
+            } catch (IOException e) {
+                ok = false;
+            }
+            HomeSettings.UpdateState done = updateState(HomeSettings.UpdateState.NONE);
+            HomeSettings.UpdateState shown = ok ? done
+                    : done.with(HomeSettings.UpdateState.Status.FAILED, 0, R.string.su_check_failed);
+            main.post(() -> showUpdate(shown));
+        });
+    }
+
+    @Override
+    public void installUpdate() {
+        if (state == null || state.update.busy() || !state.update.available() || !state.update.canInstall) return;
+        HomeSettings.UpdateState u = state.update;
+        Updates.Release r = u.latest;
+        showUpdate(u.with(HomeSettings.UpdateState.Status.DOWNLOADING, 0, 0));
+        net.execute(() -> {
+            int[] shownPercent = {0};
+            boolean downloaded = false;
+            try {
+                File apk = Updater.download(this, new Http(this), r, (done, total) -> {
+                    long all = total > 0 ? total : r.size;
+                    int percent = all > 0 ? (int) Math.min(100, done * 100 / all) : 0;
+                    if (percent == shownPercent[0]) return;
+                    shownPercent[0] = percent;
+                    HomeSettings.UpdateState.Status status = percent >= 100
+                            ? HomeSettings.UpdateState.Status.VERIFYING : HomeSettings.UpdateState.Status.DOWNLOADING;
+                    main.post(() -> showUpdate(u.with(status, percent, 0)));
+                });
+                downloaded = true;
+                Updater.install(this, apk);
+                main.post(() -> showUpdate(u.with(HomeSettings.UpdateState.Status.INSTALLING, 100, 0)));
+            } catch (Updater.Failure f) {
+                main.post(() -> showUpdate(u.with(HomeSettings.UpdateState.Status.FAILED, 0, f.message)));
+            } catch (IOException e) {
+                int why = downloaded ? R.string.su_install_failed : R.string.su_download_failed;
+                main.post(() -> showUpdate(u.with(HomeSettings.UpdateState.Status.FAILED, 0, why)));
+            }
+        });
+    }
+
+    @Override
+    public void allowInstalls() {
+        Intent i = Updater.allowInstalls(this);
+        if (i == null) return;
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, R.string.su_allow_adb, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** What Android's installer says: show its confirmation, or how the install ended. */
+    @SuppressWarnings("deprecation")
+    private void installerStatus(Intent intent) {
+        if (intent == null || !Updater.ACTION_STATUS.equals(intent.getAction()) || state == null) return;
+        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        HomeSettings.UpdateState u = state.update;
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent confirm = Build.VERSION.SDK_INT >= 33 ? intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
+                    : intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirm == null) {
+                showUpdate(u.with(HomeSettings.UpdateState.Status.FAILED, 0, R.string.su_install_failed));
+                return;
+            }
+            try {
+                startActivity(confirm);
+                showUpdate(u.with(HomeSettings.UpdateState.Status.INSTALLING, 100, 0));
+            } catch (ActivityNotFoundException | SecurityException e) {
+                showUpdate(u.with(HomeSettings.UpdateState.Status.FAILED, 0, R.string.su_install_failed));
+            }
+        } else if (status == PackageInstaller.STATUS_SUCCESS) {
+            showUpdate(u.with(HomeSettings.UpdateState.Status.IDLE, 0, 0));
+        } else {
+            int why = status == PackageInstaller.STATUS_FAILURE_ABORTED ? R.string.su_install_cancelled
+                    : R.string.su_install_failed;
+            showUpdate(u.with(HomeSettings.UpdateState.Status.FAILED, 0, why));
+        }
+    }
+
+    private void showUpdate(HomeSettings.UpdateState u) {
+        if (isDestroyed() || state == null) return;
+        state = state.withUpdate(u);
+        String top = top();
+        boolean shows = top.equals(HomeSettings.UPDATE) || top.equals(HomeSettings.ABOUT)
+                || top.equals(HomeSettings.ROOT);
+        if (shows && field == null) render(0, focusedIndex());
+    }
+
+    /** Software Update as storage and the TV have it, at {@code now}'s status. Off the main thread. */
+    private HomeSettings.UpdateState updateState(HomeSettings.UpdateState now) {
+        long at = UpdateCheck.checkedAt(this);
+        String checked = at > 0 ? DateUtils.formatDateTime(this, at,
+                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_MONTH) : null;
+        return new HomeSettings.UpdateState(UpdateCheck.installed(this), UpdateCheck.installedCode(this),
+                UpdateCheck.latest(this), checked, Updater.canInstall(this), Updater.allowInstalls(this) != null,
+                githubQr(), now.status, now.percent, now.error);
+    }
+
+    /** The project page's QR code as a picture in the cache, made once; null when it can't be written. */
+    private File githubQr() {
+        File dir = new File(getCacheDir(), "qr");
+        File png = new File(dir, "github.png");
+        if (png.isFile()) return png;
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        QrCode q = QrCode.encode(Updates.PROJECT);
+        int scale = 8, side = q.side(scale);
+        Bitmap b = Bitmap.createBitmap(q.pixels(scale), side, side, Bitmap.Config.ARGB_8888);
+        File part = new File(dir, "github.png.part");
+        try (FileOutputStream out = new FileOutputStream(part)) {
+            if (!b.compress(Bitmap.CompressFormat.PNG, 100, out)) return null;
+        } catch (IOException e) {
+            return null;
+        } finally {
+            b.recycle();
+        }
+        return part.renameTo(png) ? png : null;
     }
 
     /** The photo sources with an access key. Off the main thread. */
@@ -639,11 +801,13 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Set<String> hidden = Apps.hidden(this, cfg);
             Set<String> keyed = keyed();
             Map<String, String> accounts = accounts();
+            HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
             main.post(() -> {
                 if (isDestroyed()) return;
                 Performance.apply(this, cfg);
+                HomeSettings.UpdateState now = state != null ? state.update : HomeSettings.UpdateState.NONE;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts,
-                        state != null ? state.signIn : null);
+                        state != null ? state.signIn : null, update.with(now.status, now.percent, now.error));
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });

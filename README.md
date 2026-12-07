@@ -29,7 +29,7 @@
 ## Why glasshome
 
 - **It looks like tvOS 27.** Glass that shows what is behind it and bends it at the edge, Apple's continuous corners, a full-screen Top Shelf, and focus that springs up with a shadow.
-- **Quiet on the network.** No analytics, accounts or background services. The only time glasshome goes online is while the screensaver is showing, to fetch its photos over https.
+- **Quiet on the network.** No analytics or background services. glasshome goes online only for the screensaver's photos while it shows, a Top Shelf connector's content while Home is on screen, and a once-a-day check for a new glasshome, all over https.
 - **Safe to install.** The install script disables the stock launcher only once glasshome is confirmed as Home, and puts the stock one back if anything goes wrong.
 
 ## Quickstart
@@ -54,6 +54,7 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 | **Status pill** | Top right: the time and, unless `inputs_pill` is false, Inputs, which lists the HDMI ports under the names given in the TV's settings, AV and Live TV. OK on the time opens Control Center, which grows out of it. |
 | **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, TV Settings, Home Settings and Edit Home Screen. |
 | **Home Settings** | Full screen, like Settings on an Apple TV: every setting, app names and hidden apps, changed on the TV and in effect as soon as you go back to Home. |
+| **Software Update** | Under About in Home Settings: checks GitHub once a day while Home is on screen, then downloads, verifies and installs a new release when you choose. About also shows the version, a QR code of this project, and the licences. |
 | **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, Rename, App Info. |
 | **Screensaver** | High-resolution photos from Wikimedia Commons featured pictures, Unsplash, the NASA Image Library or the Art Institute of Chicago, in the categories you choose, with a slow pan and zoom, a long cross-fade, each photo's title and credit, and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
 

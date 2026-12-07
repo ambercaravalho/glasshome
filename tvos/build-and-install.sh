@@ -179,6 +179,7 @@ if ! printf '%s' "$START_OUT" | grep -qF 'Status: ok' || printf '%s' "$START_OUT
 fi
 printf '%s\n' \
   "pm grant io.github.ambercaravalho.glasshome android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted" \
+  "appops set io.github.ambercaravalho.glasshome REQUEST_INSTALL_PACKAGES allow 2>/dev/null; echo updates-allowed" \
   "cmd package compile -m speed -f io.github.ambercaravalho.glasshome" \
   "$DISABLE_STOCK" \
   | "$PY" -I ../tools/tv.py --batch

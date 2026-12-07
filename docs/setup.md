@@ -39,12 +39,12 @@ python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.t
 
 ## 3. Install
 
-Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.sh). It installs the APK, starts glasshome, and only once glasshome is confirmed as Home does it disable the stock launcher. If Home ends up anywhere else, it puts the stock launcher back.
+Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.sh). It installs the APK, starts glasshome, and only once glasshome is confirmed as Home does it disable the stock launcher. If Home ends up anywhere else, it puts the stock launcher back. It also grants the location permission for the Wi-Fi name in Control Center, and allows glasshome to install its own updates.
 
 **From a release (recommended).** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest), check it against the SHA-256 in the release notes if you like, then run:
 
 ```sh
-APK=~/Downloads/glasshome-1.4.0.apk TV_HOST=<tv ip> tvos/build-and-install.sh
+APK=~/Downloads/glasshome-1.4.1.apk TV_HOST=<tv ip> tvos/build-and-install.sh
 ```
 
 **From source.** With JDK 17 and the Android SDK installed:
@@ -69,7 +69,9 @@ The script recognises these stock launchers: `com.google.android.tvlauncher`, `c
 
 ## Updating
 
-Run the same command again with the new APK, or with a fresh checkout when you build from source. When glasshome is already Home, the script installs over it and disables nothing. Your settings and the screensaver's photos stay.
+A release install can update itself: open Home Settings, then **About**, then **Software Update**, and choose **Download and Install** (see [About and updates](user-guide.md#about-and-updates)). glasshome checks GitHub once a day while Home is on screen and tells you when there is a new version.
+
+Or run the same command again with the new APK, or with a fresh checkout when you build from source; a build from source updates only this way. When glasshome is already Home, the script installs over it and disables nothing. Your settings and the screensaver's photos stay.
 
 > [!NOTE]
 > Version 1.3.0 removed themes. The first time it starts, it moves your `config.json` into its private storage and deletes the old theme pictures; `tools/theme.sh` is gone, and every setting is changed in Home Settings.

@@ -7,13 +7,16 @@
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
-    <!-- Screensaver photos, fetched only while the screensaver shows, and Top Shelf connectors. -->
+    <!-- Screensaver photos, fetched only while the screensaver shows, Top Shelf connectors and software updates. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- The Wi-Fi name in Control Center (Android 10+). Granted with pm grant by build-and-install.sh. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
         tools:ignore="CoarseFineLocation" />
+    <!-- Software Update installs glasshome's own releases, signed with the same key, when the owner chooses.
+         Allowed with appops by build-and-install.sh, or by the owner in "Install unknown apps". -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <intent>
@@ -31,6 +34,10 @@
         </intent>
         <intent>
             <action android:name="android.settings.APPLICATION_DETAILS_SETTINGS" />
+            <data android:scheme="package" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
             <data android:scheme="package" />
         </intent>
     </queries>
@@ -78,10 +85,11 @@
             android:theme="@style/Theme.Home" />
 
         <!-- Home Settings, from Control Center and an app's Rename. It writes the private config.json; Home reads
-             it back. -->
+             it back. singleTop, so the installer's status comes back to the open Software Update page. -->
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:excludeFromRecents="true"
             android:screenOrientation="landscape"
             android:windowSoftInputMode="adjustNothing|stateHidden"

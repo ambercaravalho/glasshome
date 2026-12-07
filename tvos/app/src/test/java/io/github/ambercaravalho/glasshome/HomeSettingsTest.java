@@ -91,6 +91,21 @@ public class HomeSettingsTest {
         }
 
         @Override
+        public void checkUpdates() {
+            calls.add("check");
+        }
+
+        @Override
+        public void installUpdate() {
+            calls.add("install");
+        }
+
+        @Override
+        public void allowInstalls() {
+            calls.add("allow");
+        }
+
+        @Override
         public void startScreensaver() {
             calls.add("screensaver");
         }
@@ -122,6 +137,31 @@ public class HomeSettingsTest {
         Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
         return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed,
                 device, accounts, signIn), STRINGS, host);
+    }
+
+    private static final File QR = new File("github.png");
+
+    private static Updates.Release release(String version, String notes) {
+        String tag = "v" + version, apk = Updates.apkName(version);
+        return new Updates.Release(tag, version, notes, Updates.assetUrl(tag, apk),
+                Updates.assetUrl(tag, apk + ".sha256"), 1000);
+    }
+
+    /** glasshome 1.4.1 (8), with {@code latest} from GitHub. */
+    private static HomeSettings.UpdateState update(Updates.Release latest, boolean canInstall, boolean canAllow,
+                                                   HomeSettings.UpdateState.Status status) {
+        return new HomeSettings.UpdateState("1.4.1", 8, latest, "Dec 7", canInstall, canAllow, QR, status, 42, 0);
+    }
+
+    private static HomeSettings updates(String json, HomeSettings.UpdateState u, Recorder host) {
+        return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), Collections.emptyMap(),
+                new HashSet<>(), new HashSet<>(), Performance.Device.CAPABLE, Collections.emptyMap(), null, u),
+                STRINGS, host);
+    }
+
+    private static SettingsItem titled(SettingsPage page, String title) {
+        for (SettingsItem i : page.items) if (title.equals(i.title)) return i;
+        return null;
     }
 
     private static HomeSettings account(Map<String, String> accounts, HomeSettings.SignIn signIn, Recorder host) {
@@ -410,6 +450,108 @@ public class HomeSettingsTest {
         assertEquals(R.string.hs_off + "[]", item(page, Config.ANIMATIONS).value);
         SettingsPage plain = settings("{\"performance\":\"full\"}", new Recorder()).page(HomeSettings.PERFORMANCE);
         assertEquals(R.string.hs_preset_full + "[]", item(plain, Config.PERFORMANCE).value);
+    }
+
+    @Test
+    public void aboutShowsTheVersionAndItsPages() {
+        HomeSettings s = updates("{}", update(null, true, true, HomeSettings.UpdateState.Status.IDLE), new Recorder());
+        SettingsItem about = titled(s.page(HomeSettings.ROOT), R.string.hs_about + "[]");
+        assertNotNull(about);
+        assertEquals(HomeSettings.ABOUT, about.target);
+        assertNull(about.value);
+        SettingsPage page = s.page(HomeSettings.ABOUT);
+        assertEquals(SettingsItem.Kind.INFO, page.items.get(0).kind);
+        assertEquals(R.string.hs_version_value + "[1.4.1, 8]", page.items.get(0).value);
+        assertEquals(HomeSettings.UPDATE, page.items.get(1).target);
+        assertNull(page.items.get(1).value);
+        assertEquals(HomeSettings.GITHUB, page.items.get(2).target);
+        assertEquals(HomeSettings.LICENCES, page.items.get(3).target);
+
+        SettingsPage github = s.page(HomeSettings.GITHUB);
+        assertEquals(QR, github.picture);
+        assertEquals(R.string.su_github_page + "[github.com/ambercaravalho/glasshome]", github.description);
+
+        SettingsPage licences = s.page(HomeSettings.LICENCES);
+        assertEquals(4, licences.items.size());
+        for (SettingsItem i : licences.items) {
+            assertEquals(SettingsItem.Kind.INFO, i.kind);
+            assertNotNull(i.value);
+            assertNotNull(i.description);
+        }
+    }
+
+    @Test
+    public void anUpdateShowsOnTheWayToItAndOffersToInstall() {
+        Recorder host = new Recorder();
+        HomeSettings s = updates("{}", update(release("1.4.2", ""), true, true, HomeSettings.UpdateState.Status.IDLE),
+                host);
+        String available = R.string.hs_update_available + "[]";
+        assertEquals(available, titled(s.page(HomeSettings.ROOT), R.string.hs_about + "[]").value);
+        assertEquals(available, s.page(HomeSettings.ABOUT).items.get(1).value);
+        SettingsPage page = s.page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_available + "[1.4.2, 1.4.1]", page.description);
+        SettingsItem install = page.items.get(0);
+        assertEquals(R.string.su_download_install + "[1.4.2]", install.title);
+        install.action.run();
+        titled(page, R.string.su_check_now + "[]").action.run();
+        item(page, Config.CHECK_UPDATES).action.run();
+        assertEquals(Arrays.asList("install", "check", "set check_updates=false"), host.calls);
+    }
+
+    @Test
+    public void downloadAndInstallOnlyWhenThereIsSomethingNewer() {
+        for (String version : new String[] {"1.4.1", "1.4.0"}) {
+            SettingsPage page = updates("{}", update(release(version, ""), true, true,
+                    HomeSettings.UpdateState.Status.IDLE), new Recorder()).page(HomeSettings.UPDATE);
+            assertEquals(R.string.su_check_now + "[]", page.items.get(0).title);
+            assertEquals(R.string.su_up_to_date_checked + "[1.4.1, Dec 7]", page.description);
+        }
+        SettingsPage never = updates("{}", update(null, true, true, HomeSettings.UpdateState.Status.IDLE),
+                new Recorder()).page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_check_now + "[]", never.items.get(0).title);
+        assertNull(titled(never, R.string.su_download_install + "[1.4.2]"));
+    }
+
+    @Test
+    public void installsWaitForPermissionAndForWorkInProgress() {
+        Recorder host = new Recorder();
+        Updates.Release r = release("1.4.2", "");
+        SettingsPage allow = updates("{}", update(r, false, true, HomeSettings.UpdateState.Status.IDLE), host)
+                .page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_allow + "[]", allow.items.get(0).title);
+        allow.items.get(0).action.run();
+        assertEquals(Arrays.asList("allow"), host.calls);
+
+        SettingsPage adb = updates("{}", update(r, false, false, HomeSettings.UpdateState.Status.IDLE), host)
+                .page(HomeSettings.UPDATE);
+        assertEquals(SettingsItem.Kind.INFO, adb.items.get(0).kind);
+        assertEquals(R.string.su_allow_adb + "[]", adb.items.get(0).description);
+
+        SettingsPage downloading = updates("{}", update(r, true, true, HomeSettings.UpdateState.Status.DOWNLOADING),
+                host).page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_downloading + "[1.4.2, 42]", downloading.description);
+        assertEquals(R.string.su_check_now + "[]", downloading.items.get(0).title);
+        for (SettingsItem i : downloading.items) assertNull(i.description);
+
+        HomeSettings.UpdateState failed = update(r, true, true, HomeSettings.UpdateState.Status.IDLE)
+                .with(HomeSettings.UpdateState.Status.FAILED, 0, R.string.su_failed_other_key);
+        SettingsPage refused = updates("{}", failed, host).page(HomeSettings.UPDATE);
+        assertEquals(R.string.su_failed_other_key + "[]", refused.description);
+        assertEquals(R.string.su_download_install + "[1.4.2]", refused.items.get(0).title);
+    }
+
+    @Test
+    public void releaseNotesFollowTheSwitch() {
+        SettingsPage page = updates("{\"check_updates\":false}", update(release("1.4.2",
+                "Faster.\n\n### Added\n\n- **About.** A page.\n\n### Install\n\n- Use the script."), true, true,
+                HomeSettings.UpdateState.Status.IDLE), new Recorder()).page(HomeSettings.UPDATE);
+        assertEquals(R.string.hs_off + "[]", item(page, Config.CHECK_UPDATES).value);
+        int n = page.items.size();
+        assertEquals(R.string.su_whats_new + "[1.4.2]", page.items.get(n - 4).title);
+        assertEquals("Faster.", page.items.get(n - 3).title);
+        assertEquals("Added", page.items.get(n - 2).title);
+        assertEquals("\u2022 About. A page.", page.items.get(n - 1).title);
+        assertEquals(SettingsItem.Kind.INFO, page.items.get(n - 1).kind);
     }
 
     @Test

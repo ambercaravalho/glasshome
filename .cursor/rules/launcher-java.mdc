@@ -41,11 +41,13 @@ alwaysApply: false
   fails for a key without a row. Settings are written on `HomeSettings.IO` through `Config.with`, which keeps the
   other keys; never write `config.json` another way.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
-  and its permissions. No services, jobs, alarms or sync. Only three things touch the network, through `Http`:
-  connectors, from `load` alone, which `ShelfLoader` calls only while Home is in front (on resume, on expiry by
-  `ShelfSchedule`, or on focus with nothing cached); a connector's `ShelfAccount` sign-in, only while its sign-in page
-  shows (a check every 5 seconds, at most 10 minutes); and screensaver photo sources (from `fetch` and `shown`, which
-  `AerialActivity` calls only while it shows).
+  and its permissions; `REQUEST_INSTALL_PACKAGES` is for the updater alone. No services, jobs, alarms or sync. Only
+  four things touch the network, through `Http`: connectors, from `load` alone, which `ShelfLoader` calls only while
+  Home is in front (on resume, on expiry by `ShelfSchedule`, or on focus with nothing cached); a connector's
+  `ShelfAccount` sign-in, only while its sign-in page shows (a check every 5 seconds, at most 10 minutes); screensaver
+  photo sources (from `fetch` and `shown`, which `AerialActivity` calls only while it shows); and the updater
+  (`UpdateCheck`, one request at most once a day while Home is in front or on Check Now, and `Updater`'s download
+  only on Download and Install).
 - A screensaver photo source is a `PhotoSource` in `screensaver/` plus a line in `PhotoSources.ALL`. It returns
   only https photos at least `Photo.MIN_WIDTH` wide and landscape (`Photo.fits`), with a plain-text title and the
   credit its licence asks for. Parse in a static method that `SourceParsersTest` feeds a saved response. A source

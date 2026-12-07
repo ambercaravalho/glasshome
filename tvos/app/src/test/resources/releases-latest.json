@@ -1,0 +1,20 @@
+{
+  "assets": [
+    {
+      "browser_download_url": "https://github.com/ambercaravalho/glasshome/releases/download/v1.4.0/glasshome-1.4.0.apk",
+      "content_type": "application/vnd.android.package-archive",
+      "name": "glasshome-1.4.0.apk",
+      "size": 332342
+    },
+    {
+      "browser_download_url": "https://github.com/ambercaravalho/glasshome/releases/download/v1.4.0/glasshome-1.4.0.apk.sha256",
+      "content_type": "application/octet-stream",
+      "name": "glasshome-1.4.0.apk.sha256",
+      "size": 86
+    }
+  ],
+  "body": "\nStremio on the Top Shelf: Continue Watching and your Library, kept fresh while Home is on screen.\n\n### Added\n\n- **A Stremio Top Shelf.** Stremio Origin's Top Shelf shows Continue Watching and your Library, or Popular Movies and Popular Series when you aren't signed in. OK on a Continue Watching card resumes it where you stopped; any other card opens the title. The official Stremio app can use it too. See [Stremio Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#stremio-top-shelf).\n- **Sign in with a code.** Home Settings, then the app's **Stremio Account**, shows a code and a QR code to approve on your phone. The account key stays in glasshome's private storage, and **Sign Out** or Reset All Settings deletes it.\n- **Top Shelf content refreshes while Home is on screen,** when you come back to Home, when it gets a few minutes old, and right after you leave its app, so it's ready before you look.\n\n### Changed\n\n- **The Top Shelf never changes while you look at it.** New content waits until focus next arrives on the app, and its pictures are downloaded before it shows.\n- **Stremio Origin uses the Stremio connector by default.** `shelf_connectors` now defaults to `{\"app.stremioorigin.tv\": \"stremio\"}`; choosing App Colors for it in Home Settings sticks. See the [keys table](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#configjson-keys).\n\n### Removed\n\n- **The sample connector.** An app that still names `\"sample\"` in `shelf_connectors` shows its backdrop.\n\n\n### Install\n\n- **From a clone of this repository:** download `glasshome-1.4.0.apk` and run `APK=<path to glasshome-1.4.0.apk> TV_HOST=<tv ip> tvos/build-and-install.sh`. The script installs it, makes it Home, and disables the stock launcher only once glasshome is confirmed as Home; see [Setup](https://github.com/ambercaravalho/glasshome/blob/main/docs/setup.md).\n- Needs Android 8.0 (SDK 26) or newer.\n\nSHA-256 of `glasshome-1.4.0.apk`: `92c9433d9c7ccb82a2aaa3833279443a316ed4dcc27d56e22ec8cd418cd2bd9e`\n\n**Full Changelog**: https://github.com/ambercaravalho/glasshome/compare/v1.3.2...v1.4.0\n",
+  "draft": false,
+  "prerelease": false,
+  "tag_name": "v1.4.0"
+}

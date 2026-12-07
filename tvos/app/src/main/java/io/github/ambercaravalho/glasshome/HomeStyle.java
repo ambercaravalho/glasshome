@@ -21,6 +21,8 @@ final class HomeStyle {
     static final int PAGE_SCRIM = 0x99000000;
     /** An input with something plugged in. */
     static final int CONNECTED = 0xFF30D158;
+    /** Something waiting for the owner, such as a software update: tvOS's red badge. */
+    static final int BADGE = 0xFFFF453A;
 
     private HomeStyle() {
     }

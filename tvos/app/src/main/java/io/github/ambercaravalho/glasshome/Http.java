@@ -16,8 +16,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The launcher's only way onto the network, for photo sources and Top Shelf connectors. HTTPS only, with timeouts
- * and size limits; it logs nothing, so neither a URL nor a key ends up in logcat.
+ * The launcher's only way onto the network, for photo sources, Top Shelf connectors and software updates. HTTPS
+ * only, with timeouts and size limits; it logs nothing, so neither a URL nor a key ends up in logcat.
  */
 public final class Http {
     public static final long MAX_TEXT = 2L << 20, MAX_POSTED = 4L << 20, MAX_IMAGE = 30L << 20;
@@ -77,6 +77,48 @@ public final class Http {
             }
         } catch (IOException e) {
             if (to.exists() && !to.delete()) to.deleteOnExit();
+            throw e;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** How far a {@link #file} download has got; {@code total} is -1 when the server didn't say. */
+    public interface Progress {
+        void bytes(long done, long total);
+    }
+
+    /**
+     * Saves the file at {@code url} to {@code to}, refusing a content type not in {@code types} or more than
+     * {@code max} bytes. It downloads to a ".part" file beside {@code to} and moves it into place once complete.
+     */
+    public void file(String url, File to, long max, Progress progress, String... types) throws IOException {
+        File part = new File(to.getPath() + ".part");
+        HttpURLConnection c = open(url, null, new String[0]);
+        try {
+            String type = c.getContentType();
+            boolean ok = false;
+            if (type != null) {
+                String base = type.split(";", 2)[0].trim();
+                for (String t : types) ok |= t.equalsIgnoreCase(base);
+            }
+            if (!ok) throw new IOException("unexpected type");
+            long total = c.getContentLengthLong();
+            if (total > max) throw new IOException("too large");
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+                byte[] buf = new byte[16 * 1024];
+                long done = 0;
+                for (int n; (n = in.read(buf)) > 0; ) {
+                    done += n;
+                    if (done > max) throw new IOException("too large");
+                    out.write(buf, 0, n);
+                    if (progress != null) progress.bytes(done, total);
+                }
+            }
+            if (to.exists() && !to.delete()) throw new IOException("can't replace");
+            if (!part.renameTo(to)) throw new IOException("can't move");
+        } catch (IOException e) {
+            if (part.exists() && !part.delete()) part.deleteOnExit();
             throw e;
         } finally {
             c.disconnect();

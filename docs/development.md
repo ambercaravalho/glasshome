@@ -31,7 +31,7 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | Test | Covers |
 | --- | --- |
 | `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key, list or label while keeping the rest |
-| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the account and sign-in pages, the Performance page and its presets, and how times read |
+| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the account and sign-in pages, the Performance page and its presets, About and Software Update (Download and Install only when there is something newer), and how times read |
 | `PerformanceTest` | What Automatic picks from a TV's memory, what each preset turns off, switches that override the preset, and the cache budgets |
 | `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
 | `PhotoSourcesTest` | The photo sources' ids and default categories, choosing and toggling categories, the size rule, and cleaning titles and credits |
@@ -45,6 +45,8 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, the Stremio default for Stremio Origin, falling back to the picture, and stable connector ids |
 | `connectors/StremioConnectorTest` | The Stremio connector on a saved library and Cinemeta catalog: what counts as Continue Watching and in what order, the deduped Library, pictures, subtitles, both link styles, and sealed profile entries that never become cards |
 | `ShelfScheduleTest` | When each Top Shelf is loaded again: what is due and in what order, the next wake-up, and the one-minute wait after a failure |
+| `UpdatesTest` | Software updates on a saved `releases/latest` answer: the release and its two files, files anywhere else refused, drafts and pre-releases skipped, versions compared as numbers, the `.sha256` file, the daily schedule, and the release notes as plain lines |
+| `QrCodeTest` | The QR code encoder against a reference encoder's matrices, at versions with one block and with several, the finder and timing patterns, the format bits, and the quiet zone |
 | `BitmapsTest` | The downsampling step for pictures: a power of two that still covers where the picture is shown |
 
 For the scripts:

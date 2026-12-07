@@ -29,6 +29,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -38,6 +39,10 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity implements ControlCenter.Host {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** The software update check, apart from {@link #worker} so a slow network never holds up Home. */
+    private final ExecutorService updates = Executors.newSingleThreadExecutor();
+    private final Runnable updateCheck = this::checkForUpdate;
+    private boolean updateAvailable;
     private HomeMetrics m;
     private Config cfg;
     private RecyclerView grid;
@@ -143,6 +148,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         shelfLoader.release();
         shelfRow.release();
         worker.shutdownNow();
+        updates.shutdownNow();
     }
 
     @Override
@@ -158,6 +164,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         if (back != null) cameBackFrom(back);
         shelfLoader.start();
         armIdle();
+        scheduleUpdateCheck();
     }
 
     /**
@@ -197,6 +204,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         if (pos >= 0 && pos < HomeMetrics.COLUMNS) showShelf(apps.get(pos));
         reloadApps();
         armIdle();
+        scheduleUpdateCheck();
     }
 
     @Override
@@ -222,6 +230,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         super.onPause();
         resumed = false;
         main.removeCallbacks(idle);
+        main.removeCallbacks(updateCheck);
         shelfLoader.stop();
     }
 
@@ -751,6 +760,53 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     void toast(int res) {
         Toast.makeText(this, res, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public boolean updateAvailable() {
+        return updateAvailable;
+    }
+
+    // ---- software update ------------------------------------------------------------------------
+
+    /**
+     * Reads what the last check found, says once per version that an update is there, and sets a wake-up for when
+     * the next check is due: at most once a day, an hour after a failure, and only while Home is in front.
+     */
+    private void scheduleUpdateCheck() {
+        updates.execute(() -> {
+            Updates.Release found = UpdateCheck.available(this);
+            boolean tell = found != null && UpdateCheck.firstNotice(this, found.tag);
+            long now = System.currentTimeMillis();
+            long wait = Math.max(0, UpdateCheck.nextDue(this, now) - now);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                updateAvailable = found != null;
+                if (tell && resumed) {
+                    Toast.makeText(this, getString(R.string.su_notice, found.version), Toast.LENGTH_LONG).show();
+                }
+                main.removeCallbacks(updateCheck);
+                if (resumed && cfg.checkUpdates) main.postDelayed(updateCheck, wait);
+            });
+        });
+    }
+
+    /** Asks GitHub once when the check is due and Home is still in front, then schedules the next one. */
+    private void checkForUpdate() {
+        if (!resumed || !cfg.checkUpdates) return;
+        updates.execute(() -> {
+            long now = System.currentTimeMillis();
+            if (UpdateCheck.nextDue(this, now) <= now) {
+                try {
+                    UpdateCheck.check(this, new Http(this));
+                } catch (IOException e) {
+                    // Kept as a failure; the next try is in an hour.
+                }
+            }
+            main.post(() -> {
+                if (!isDestroyed() && resumed) scheduleUpdateCheck();
+            });
+        });
     }
 
     // ---- grid adapter ---------------------------------------------------------------------------

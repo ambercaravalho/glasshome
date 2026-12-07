@@ -12,6 +12,7 @@ How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid 
 - [Screensaver photos](#screensaver-photos)
   - [Adding a photo source](#adding-a-photo-source)
 - [Settings on the TV](#settings-on-the-tv)
+- [Software updates](#software-updates)
 - [Network access](#network-access)
 - [Installing as Home](#installing-as-home)
 
@@ -32,6 +33,7 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and the shared easing, springs and fades, and whether to animate at all. |
 | Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
 | Screensaver | `AerialActivity`, `PhotoSource`, `PhotoSources`, `PhotoCategory`, `Photo`, `PhotoCache`, `Http`, `screensaver/` | The slideshow with a slow pan and zoom, the caption and the time; the source contract, the list of sources and their keys; a category; one photo; the photo list and downloads on disk; the https client; the built-in sources. |
+| Software updates | `Updates`, `UpdateCheck`, `Updater`, `QrCode` | Reading GitHub's latest release, comparing versions and the daily schedule; the last answer in private storage; downloading, verifying and installing an update; the QR code of the project page in About. |
 | Settings | `Config`, `Performance` | The `config.json` keys and defaults, kept in app-private storage; the performance preset, what Automatic picks from the TV's memory, and the switches every effect checks. |
 | TV state | `Apps`, `Inputs`, `Order`, `Network`, `SystemIntents` | The leanback apps, the HDMI and other sources, the saved app order, the network tile, and the TV's own settings screens. |
 
@@ -167,17 +169,24 @@ Home Settings is the only thing that writes the file. `HomeSettings` builds each
 
 `Performance` turns `performance`, `animations`, `glass_effects` and `screensaver_motion` into three switches that each activity sets when it reads the config. Automatic reads the TV's total memory, whether Android calls it low-RAM, and the app's memory class. `Motion.on()` is false when Animations is off, so every spring, morph and fade checks one place; `Motion.fade` sets the end value at once in that case. The picture caches in `TopShelf` and `ShelfRow` are sized in bytes as a share of the memory class, so a small TV keeps fewer pictures.
 
+## Software updates
+
+`MainActivity` asks `UpdateCheck` when the next check is due each time Home comes to the front, and sets a wake-up on its main `Handler` for that time; the wake-up is dropped when Home pauses, so no check runs behind an app, the screensaver or Home Settings. A check is one unauthenticated GET of `releases/latest`, at most once a day after an answer and an hour after a failure. `Updates.parse` takes only a full release (no draft or pre-release) tagged `v<major>.<minor>.<patch>`, and only the two files at `https://github.com/ambercaravalho/glasshome/releases/download/<tag>/`: `glasshome-<version>.apk` and its `.sha256`. Versions are compared as numbers with the installed `versionName`. Home says once per version that an update is there, and Control Center's Home Settings row gets a dot.
+
+Nothing is downloaded until the owner chooses Download and Install on Software Update. `Updater` then downloads the `.sha256`, downloads the APK into `cache/update/` (at most 50 MB, written to a `.part` file and moved into place), and checks its SHA-256. It reads the APK with `PackageManager.getPackageArchiveInfo` and refuses it unless it is this package, has a higher `versionCode`, and is signed by exactly the certificates the installed glasshome is signed with, so a build from source, signed with its builder's debug key, is told to update with the script instead. The APK goes into a `PackageInstaller` session whose status comes back to `SettingsActivity` (`singleTop`), which shows Android's confirmation and any failure. Android needs the owner's leave for an app to install others: `build-and-install.sh` gives it with `appops`, and otherwise Software Update offers the TV's Install unknown apps page.
+
 ## Network access
 
-The launcher has no analytics, and no services, jobs, alarms or sync. Its permissions are `INTERNET` for the screensaver's photos and Top Shelf connectors, `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, and `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name.
+The launcher has no analytics, and no services, jobs, alarms or sync. Its permissions are `INTERNET` for the screensaver's photos, Top Shelf connectors and software updates, `ACCESS_NETWORK_STATE` and `ACCESS_WIFI_STATE` for Control Center's network tile, `ACCESS_FINE_LOCATION`, which Android 10 and newer require to read the Wi-Fi network's name, and `REQUEST_INSTALL_PACKAGES`, so Software Update can hand a verified update to Android's installer.
 
-The network comes in at three places only, all through `Http`:
+The network comes in at four places only, all through `Http`:
 
 - **Screensaver photo sources.** `AerialActivity` calls `PhotoSource.fetch` and `shown`, and downloads photos, only while the screensaver is on screen. It stops when the screensaver closes, and nothing is fetched while you use Home.
 - **Top Shelf connectors.** A connector may fetch only from its `load`, with its pictures. Home calls `load` only while Home is in front: when it opens or comes back, when cached content passes the connector's `maxAgeMs`, and when focus settles on an app with nothing cached. Nothing loads while another app, the screensaver or Home Settings is in front, and an app with no connector chosen never causes a fetch.
 - **Connector sign-in.** A connector's sign-in page in Home Settings asks for a code once, then checks every 5 seconds whether you approved it, for at most 10 minutes. The checks stop when you leave the page or the activity pauses.
+- **Software updates.** `UpdateCheck` asks `api.github.com` for this repository's latest release, at most once a day while Home is in front (unless Automatic Updates is off), or when you choose Check Now in About. `Updater` downloads that release's APK and its `.sha256` only when you choose Download and Install.
 
-`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB and an image at 30 MB, accepts only `image/*` for downloads, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
+`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB, an image at 30 MB and an update at 50 MB, accepts only `image/*` for pictures and an APK's types for an update, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
 
 ## Installing as Home
 
