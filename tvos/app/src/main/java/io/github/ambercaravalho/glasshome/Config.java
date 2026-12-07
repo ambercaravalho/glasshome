@@ -5,6 +5,7 @@ import android.util.AtomicFile;
 import android.util.Log;
 
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -35,12 +36,15 @@ final class Config {
             SHELF_CONNECTORS = "shelf_connectors", SCREENSAVER_SOURCE = "screensaver_source",
             SCREENSAVER_CATEGORIES = "screensaver_categories", PERFORMANCE = "performance",
             ANIMATIONS = "animations", GLASS_EFFECTS = "glass_effects", SCREENSAVER_MOTION = "screensaver_motion",
-            CHECK_UPDATES = "check_updates";
+            CHECK_UPDATES = "check_updates", YOUTUBE_CHANNELS = "youtube_channels", YOUTUBE_TOPICS = "youtube_topics",
+            YOUTUBE_TRENDING = "youtube_trending";
     /** Every key {@link #parse} reads. */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(APPS_ORDER, HIDDEN_APPS, LABELS,
             LIVE_TV_PACKAGE, IDLE_SCREENSAVER_MINUTES, BACK_OPENS_SCREENSAVER, GRID_DIM, INPUTS_PILL, SHELF_CONNECTORS,
             SCREENSAVER_SOURCE, SCREENSAVER_CATEGORIES, PERFORMANCE, ANIMATIONS, GLASS_EFFECTS, SCREENSAVER_MOTION,
-            CHECK_UPDATES));
+            CHECK_UPDATES, YOUTUBE_CHANNELS, YOUTUBE_TOPICS, YOUTUBE_TRENDING));
+    /** How many channels and topics the YouTube Top Shelf takes. */
+    static final int MAX_YOUTUBE_CHANNELS = 10, MAX_YOUTUBE_TOPICS = 5;
     /** The switches a preset gives values to; choosing a preset removes the owner's own. */
     static final List<String> PERFORMANCE_SWITCHES = Collections.unmodifiableList(Arrays.asList(ANIMATIONS,
             GLASS_EFFECTS, SCREENSAVER_MOTION));
@@ -77,12 +81,20 @@ final class Config {
     final Boolean animations, glassEffects, screensaverMotion;
     /** Home asks GitHub for a newer glasshome once a day; installing always waits for the owner. */
     final boolean checkUpdates;
+    /** The YouTube Top Shelf's channels (an @handle or a UC… id each) and search topics. */
+    final List<String> youtubeChannels, youtubeTopics;
+    /** Whether the YouTube Top Shelf shows Trending; adding the first channel or topic turns it off. */
+    final boolean youtubeTrending;
 
     private Config(List<String> appsOrder, List<String> hiddenApps, Map<String, String> labels, String liveTvPackage,
                    int idleScreensaverMinutes, boolean backOpensScreensaver, int gridDim, boolean inputsPill,
                    Map<String, String> shelfConnectors, String screensaverSource, List<String> screensaverCategories,
                    String performance, Boolean animations, Boolean glassEffects, Boolean screensaverMotion,
-                   boolean checkUpdates) {
+                   boolean checkUpdates, List<String> youtubeChannels, List<String> youtubeTopics,
+                   boolean youtubeTrending) {
+        this.youtubeChannels = Collections.unmodifiableList(youtubeChannels);
+        this.youtubeTopics = Collections.unmodifiableList(youtubeTopics);
+        this.youtubeTrending = youtubeTrending;
         this.performance = performance;
         this.animations = animations;
         this.glassEffects = glassEffects;
@@ -109,14 +121,15 @@ final class Config {
                 new ArrayList<>(Arrays.asList("com.vt.tv.ai_sense", "com.vt.tv.singlelisten")),
                 new HashMap<>(), "com.vt.tv.tvcenter", 3, true, 45, true,
                 defaultConnectors(), DEFAULT_SOURCE, new ArrayList<>(), Performance.Preset.AUTO.id, null, null, null,
-                true);
+                true, new ArrayList<>(), new ArrayList<>(), true);
     }
 
-    /** Both Stremio apps show the Stremio Top Shelf until the owner chooses otherwise. */
+    /** Both Stremio apps and the YouTube apps show their Top Shelf until the owner chooses otherwise. */
     private static Map<String, String> defaultConnectors() {
         Map<String, String> m = new HashMap<>();
         m.put(StremioConnector.ORIGIN, StremioConnector.ID);
         m.put(StremioConnector.OFFICIAL, StremioConnector.ID);
+        for (String pkg : YouTubeConnector.PACKAGES) m.put(pkg, YouTubeConnector.ID);
         return m;
     }
 
@@ -191,7 +204,38 @@ final class Config {
                 bool(json, ANIMATIONS, d.animations),
                 bool(json, GLASS_EFFECTS, d.glassEffects),
                 bool(json, SCREENSAVER_MOTION, d.screensaverMotion),
-                json.optBoolean(CHECK_UPDATES, d.checkUpdates));
+                json.optBoolean(CHECK_UPDATES, d.checkUpdates),
+                capped(strings(json, YOUTUBE_CHANNELS, d.youtubeChannels), MAX_YOUTUBE_CHANNELS),
+                capped(strings(json, YOUTUBE_TOPICS, d.youtubeTopics), MAX_YOUTUBE_TOPICS),
+                json.optBoolean(YOUTUBE_TRENDING, d.youtubeTrending));
+    }
+
+    private static List<String> capped(List<String> list, int max) {
+        return list.size() > max ? new ArrayList<>(list.subList(0, max)) : list;
+    }
+
+    /**
+     * {@code json} with the YouTube list at {@code key} set to {@code values}. When that takes the channels and
+     * topics from none to some, Trending turns off; from some to none, back on. Otherwise it stays as the owner left
+     * it.
+     */
+    static String withYouTubeList(String json, String key, List<String> values) {
+        JSONObject o = object(json);
+        try {
+            boolean before = isEmpty(o, YOUTUBE_CHANNELS) && isEmpty(o, YOUTUBE_TOPICS);
+            if (values == null || values.isEmpty()) o.remove(key);
+            else o.put(key, new JSONArray(values));
+            boolean after = isEmpty(o, YOUTUBE_CHANNELS) && isEmpty(o, YOUTUBE_TOPICS);
+            if (before && !after) o.put(YOUTUBE_TRENDING, false);
+            else if (!before && after) o.put(YOUTUBE_TRENDING, true);
+            return o.toString(2);
+        } catch (Exception e) {
+            return json;
+        }
+    }
+
+    private static boolean isEmpty(JSONObject o, String key) {
+        return strings(o, key, Collections.emptyList()).isEmpty();
     }
 
     /** The boolean at {@code key}, or {@code fallback} when it is missing or not a boolean. */

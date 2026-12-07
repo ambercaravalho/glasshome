@@ -27,6 +27,11 @@ public interface ShelfConnector {
      */
     ShelfContent load(Context ctx, String pkg) throws IOException;
 
+    /** {@link #load(Context, String)} for a connector that takes the owner's {@code options}; Home calls this one. */
+    default ShelfContent load(Context ctx, String pkg, ShelfOptions options) throws IOException {
+        return load(ctx, pkg);
+    }
+
     /** How long a load stays good before Home loads it again. */
     default long maxAgeMs() {
         return 15 * 60_000L;

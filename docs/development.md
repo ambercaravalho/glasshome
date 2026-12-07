@@ -31,7 +31,7 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | Test | Covers |
 | --- | --- |
 | `ConfigTest` | Reading every `config.json` key, the defaults for an empty object or a file that isn't JSON, clamping numbers, and changing one key, list or label while keeping the rest |
-| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the account and sign-in pages, the Performance page and its presets, About and its GitHub row's QR code, Software Update (Download and Install only when there is something newer, Check Now saying when you're up to date, the Release Notes row), and how times read |
+| `HomeSettingsTest` | Home Settings: a row for every key, the current choice checked even when it was set by hand, what each row asks for, the photo source, categories and access key rows, the account and sign-in pages, a YouTube app's Channels, Topics and Show Trending rows, the Performance page and its presets, About and its GitHub row's QR code, Software Update (Download and Install only when there is something newer, Check Now saying when you're up to date, the Release Notes row), and how times read |
 | `PerformanceTest` | What Automatic picks from a TV's memory, what each preset turns off, switches that override the preset, and the cache budgets |
 | `OrderTest` | The saved app order's file format, the reset when `apps_order` changes, and the sort |
 | `PhotoSourcesTest` | The photo sources' ids and default categories, choosing and toggling categories, the size rule, and cleaning titles and credits |
@@ -42,7 +42,8 @@ That runs the JVM unit tests, lint (which must stay at zero errors), and the rel
 | `SmoothCornerTest` | Continuous-corner geometry: where corners start and end, symmetry, smoothness, and when they fit |
 | `LensTest` | The lens profile and the mesh built from it |
 | `ShelfContentTest` | What a connector returns: the caps, dropping items without a title or picture, one-line text, links only an app can open, and the backdrop kept |
-| `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, the Stremio default for both Stremio apps, falling back to the picture, and stable connector ids |
+| `ConnectorsTest` | Picking each app's connector from `shelf_connectors`, the Stremio default for both Stremio apps and the YouTube default for the YouTube apps, falling back to the picture, and stable connector ids |
+| `connectors/youtube/YouTubeParserTest` | The YouTube connector on saved InnerTube answers: a channel's Videos tab, search, a playlist, the music charts' Trending playlist and a resolved handle; Shorts, live and upcoming videos left out, ages, channels interleaved newest first, the handles and links accepted, the order and cap of sections, pictures and links, and a request body without a key |
 | `connectors/StremioConnectorTest` | The Stremio connector on a saved library and Cinemeta catalog: what counts as Continue Watching and in what order, the deduped Library, pictures and backdrops, subtitles, both link styles, and sealed profile entries that never become cards |
 | `ShelfScheduleTest` | When each Top Shelf is loaded again: what is due and in what order, the next wake-up, and the one-minute wait after a failure |
 | `UpdatesTest` | Software updates on a saved `releases/latest` answer: the release and its two files, files anywhere else refused, drafts and pre-releases skipped, versions compared as numbers, the `.sha256` file, and the daily schedule |

@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.junit.Test;
 
@@ -110,6 +111,18 @@ public class ConnectorsTest {
         assertTrue(stremio.serves(StremioConnector.OFFICIAL));
         assertTrue(!stremio.serves("com.example.app"));
         assertNotNull(stremio.account());
+    }
+
+    @Test
+    public void youTubeServesTheYouTubeAppsByDefault() {
+        ShelfConnector youtube = Connectors.byId(Connectors.ALL, YouTubeConnector.ID);
+        assertNotNull(youtube);
+        assertNull(youtube.account());
+        for (String pkg : YouTubeConnector.PACKAGES) {
+            assertTrue(pkg, youtube.serves(pkg));
+            assertSame(youtube, Connectors.forPackage(Config.defaults(), pkg));
+        }
+        assertTrue(!youtube.serves(StremioConnector.ORIGIN));
     }
 
     @Test

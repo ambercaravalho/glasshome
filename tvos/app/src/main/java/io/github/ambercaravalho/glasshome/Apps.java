@@ -142,20 +142,31 @@ final class Apps {
 
     /**
      * Opens {@code link} in {@code app} and nowhere else, or the app itself when there is no link or the app can't
-     * open it, so a Top Shelf card can only ever open the app it belongs to.
+     * open it, so a Top Shelf card can only ever open the app it belongs to. An app that declares no link it opens
+     * (TizenTube, say) gets the link at its own launch activity, which may still read it.
      */
     static boolean open(Context ctx, App app, String link) {
         if (link != null) {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(link))
+            Uri uri = Uri.parse(link);
+            Intent i = new Intent(Intent.ACTION_VIEW, uri)
                     .setPackage(app.pkg)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                ctx.startActivity(i);
-                return true;
-            } catch (ActivityNotFoundException | SecurityException ignored) {
-            }
+            if (start(ctx, i)) return true;
+            Intent direct = new Intent(Intent.ACTION_VIEW, uri)
+                    .setComponent(app.component)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (start(ctx, direct)) return true;
         }
         return launch(ctx, app);
+    }
+
+    private static boolean start(Context ctx, Intent i) {
+        try {
+            ctx.startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
     }
 
     private static Drawable loadBanner(Context ctx, PackageManager pm, ResolveInfo ri) {

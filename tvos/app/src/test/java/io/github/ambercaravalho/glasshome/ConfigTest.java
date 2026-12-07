@@ -1,11 +1,13 @@
 package io.github.ambercaravalho.glasshome;
 
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.json.JSONObject;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -165,6 +167,7 @@ public class ConfigTest {
         Map<String, String> origin = new HashMap<>();
         origin.put(StremioConnector.ORIGIN, StremioConnector.ID);
         origin.put(StremioConnector.OFFICIAL, StremioConnector.ID);
+        for (String pkg : YouTubeConnector.PACKAGES) origin.put(pkg, YouTubeConnector.ID);
         assertEquals(origin, Config.defaults().shelfConnectors);
         assertEquals(origin, Config.parse("{}", Config.defaults()).shelfConnectors);
         Config c = Config.parse("{\"shelf_connectors\":{\"a\":\"stremio\",\"b\":\" \",\"c\":\" videos \"}}",
@@ -206,5 +209,48 @@ public class ConfigTest {
                 Config.defaults());
         assertEquals(StremioConnector.ID, official.shelfConnectors.get(StremioConnector.ORIGIN));
         assertFalse(official.shelfConnectors.containsKey(StremioConnector.OFFICIAL));
+    }
+
+    @Test
+    public void readsTheYouTubeShelfSettings() {
+        Config d = Config.defaults();
+        assertTrue(d.youtubeChannels.isEmpty() && d.youtubeTopics.isEmpty() && d.youtubeTrending);
+        Config c = Config.parse("{\"youtube_channels\":[\"@a1x\",\" \",\"@a1x\",\"UCBJycsmduvYEL83R_U4JriQ\"],"
+                + "\"youtube_topics\":[\"F1\"],\"youtube_trending\":false}", d);
+        assertEquals(Arrays.asList("@a1x", "UCBJycsmduvYEL83R_U4JriQ"), c.youtubeChannels);
+        assertEquals(Arrays.asList("F1"), c.youtubeTopics);
+        assertFalse(c.youtubeTrending);
+        StringBuilder many = new StringBuilder("{\"youtube_topics\":[");
+        for (int i = 0; i < 12; i++) many.append(i == 0 ? "" : ",").append("\"t").append(i).append('"');
+        assertEquals(Config.MAX_YOUTUBE_TOPICS, Config.parse(many + "]}", d).youtubeTopics.size());
+        ShelfOptions o = ShelfOptions.of(c);
+        assertEquals(c.youtubeChannels, o.youtubeChannels);
+        assertFalse(o.youtubeTrending);
+        assertTrue(ShelfOptions.of(d).youtubeTrending);
+    }
+
+    @Test
+    public void theFirstYouTubeEntryTurnsTrendingOffAndTheLastOneBackOn() throws Exception {
+        String one = Config.withYouTubeList("{\"grid_dim\":30}", Config.YOUTUBE_CHANNELS,
+                Collections.singletonList("@a1x"));
+        Config c = Config.parse(one, Config.defaults());
+        assertEquals(Collections.singletonList("@a1x"), c.youtubeChannels);
+        assertFalse(c.youtubeTrending);
+        assertEquals(30, c.gridDim);
+
+        String on = Config.with(one, Config.YOUTUBE_TRENDING, true);
+        String two = Config.withYouTubeList(on, Config.YOUTUBE_TOPICS, Collections.singletonList("Jazz"));
+        assertTrue("turned back on by hand, it stays on", Config.parse(two, Config.defaults()).youtubeTrending);
+        String fewer = Config.withYouTubeList(two, Config.YOUTUBE_CHANNELS, Collections.emptyList());
+        Config left = Config.parse(fewer, Config.defaults());
+        assertTrue(left.youtubeChannels.isEmpty());
+        assertTrue(left.youtubeTrending);
+
+        String off = Config.with(fewer, Config.YOUTUBE_TRENDING, false);
+        String none = Config.withYouTubeList(off, Config.YOUTUBE_TOPICS, null);
+        Config empty = Config.parse(none, Config.defaults());
+        assertTrue(empty.youtubeTopics.isEmpty());
+        assertTrue("removing the last entry turns it back on", empty.youtubeTrending);
+        assertFalse(new JSONObject(none).has(Config.YOUTUBE_TOPICS));
     }
 }

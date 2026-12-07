@@ -43,6 +43,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -484,6 +486,11 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     }
 
     @Override
+    public void setYouTubeList(String key, List<String> values) {
+        write(() -> Config.save(this, Config.withYouTubeList(Config.read(this), key, values)));
+    }
+
+    @Override
     public void setKey(String sourceId, String key) {
         write(() -> PhotoSources.setKey(this, PhotoSources.byId(sourceId), key));
     }
@@ -538,7 +545,8 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Updater.clear(this);
             boolean keys = PhotoSources.clearKeys(this);
             boolean updates = UpdateCheck.clear(this);
-            return ShelfAccount.forgetAll(this) && keys && updates;
+            boolean channels = YouTubeConnector.forget(this);
+            return ShelfAccount.forgetAll(this) && keys && updates && channels;
         });
     }
 

@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
  * since it may come from a web service: it drops what can't be shown and caps the rest.
  */
 public final class ShelfContent {
-    static final int MAX_SECTIONS = 3, MAX_ITEMS = 20, MAX_TITLE = 60, MAX_LINK = 2048;
+    public static final int MAX_SECTIONS = 3, MAX_ITEMS = 20;
+    static final int MAX_TITLE = 60, MAX_LINK = 2048;
     public static final ShelfContent EMPTY = new ShelfContent(Collections.emptyList());
 
     private static final Pattern SCHEME = Pattern.compile("[a-z][a-z0-9+.-]*:.+", Pattern.DOTALL);

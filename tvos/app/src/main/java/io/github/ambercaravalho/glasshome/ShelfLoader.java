@@ -183,7 +183,7 @@ final class ShelfLoader {
         io.execute(() -> {
             ShelfContent content = null;
             try {
-                content = t.connector.load(ctx, t.pkg);
+                content = t.connector.load(ctx, t.pkg, ShelfOptions.of(Config.load(ctx)));
                 if (content == null) content = ShelfContent.EMPTY;
             } catch (IOException | RuntimeException ex) {
                 Log.w(TAG, t.connector.id() + " failed: " + ex.getClass().getSimpleName());

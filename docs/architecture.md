@@ -8,6 +8,7 @@ How the launcher in [`tvos/`](../tvos) is put together: its classes, how Liquid 
 - [Top Shelf backdrops](#top-shelf-backdrops)
 - [Top Shelf connectors](#top-shelf-connectors)
   - [Stremio](#stremio)
+  - [YouTube](#youtube)
   - [Adding a connector](#adding-a-connector)
 - [Screensaver photos](#screensaver-photos)
   - [Adding a photo source](#adding-a-photo-source)
@@ -28,7 +29,7 @@ All in [`tvos/app/src/main/java/io/github/ambercaravalho/glasshome/`](../tvos/ap
 | --- | --- | --- |
 | Home | `MainActivity`, `HomeMetrics`, `TopShelf`, `AppColors`, `AppBackdrop`, `AppCardView`, `CardCell`, `ScrollEdge`, `Bitmaps` | The grid, scrolling and menus; the geometry; the full-screen picture and its title; the colors of an app's art and the backdrop painted from them; one app card, or one Top Shelf card; a card with its name under it, shared by the grid and the Top Shelf row; the fade under the status pill over lower rows; decoding pictures downsampled to the screen. |
 | Style | `HomeStyle`, `HomeText`, `GlassRow` | The shared colors; the type scale, each role with its size, weight, color and shadow, scaled by `HomeMetrics`; the one row used by menus, Control Center and Home Settings, compact or regular. |
-| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfImages`, `ShelfAccount`, `ShelfLoader`, `ShelfSchedule`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; what a connector returns, cleaned and capped; where its pictures come from, and the cache of downloaded ones; a connector's account and its sign-in by code; loading, caching and refreshing while Home is in front, and when each app is due; the row of cards above the platter. |
+| Top Shelf content | `ShelfConnector`, `Connectors`, `ShelfOptions`, `ShelfContent`, `ShelfSection`, `ShelfItem`, `ShelfImage`, `ShelfImages`, `ShelfAccount`, `ShelfLoader`, `ShelfSchedule`, `ShelfRow`, `connectors/` | The connector contract and the built-in connectors; the owner's settings for a connector; what a connector returns, cleaned and capped; where its pictures come from, and the cache of downloaded ones; a connector's account and its sign-in by code; loading, caching and refreshing while Home is in front, and when each app is due; the row of cards above the platter. |
 | Glass | `LiquidGlassDrawable`, `GlassRecipe`, `GlassBackdrop`, `GlassShape`, `SmoothCorner`, `LensProfile`, `LensMesh`, `PlatterDecoration`, `VibrantFill`, `HomeSnapshot` | The glass surface, its mix, what it sees, its outline, its edge lensing, the top-row platter, controls on glass, and pictures of Home for glass that sits on Home. |
 | Overlays | `ControlCenter`, `GlassMenu`, `FocusTrap`, `GlassMorph`, `Motion` | Control Center and the context menus, the layer that keeps D-pad focus inside them, the morph that opens them out of their control, and the shared easing, springs and fades, and whether to animate at all. |
 | Home Settings | `SettingsActivity`, `HomeSettings`, `SettingsPage`, `SettingsItem` | The full-screen settings and its stack of pages; which pages and rows there are and what each writes; a page; a row. |
@@ -106,7 +107,7 @@ flowchart LR
 - **The backdrop.** The focused card's `backdrop` fills the screen and becomes the glass's backdrop, softened so its detail doesn't compete with the cards: it is read at a third of the screen's size, box-blurred there (about 8 px at 1080p), and scaled back up, which also keeps it to about a ninth of the memory. The glass's copies are made from the softened picture, and the app's name stays at the top left, as it does over any app. A card without a backdrop, or whose backdrop can't be read, gets one painted by `AppBackdrop` from its own picture's colors, as an app does; the card's picture is too small to fill the screen.
 - **Opening out.** While focus is in the row, it is open, as tvOS's Top Shelf is: over 420 ms its cards grow from 150 to 200 dp and the room above them moves up to y 98, just under the app's name, in the space above the platter, which stays where it is. A section title rests 26 dp above its first card and rises by the focused card's growth (20 dp when open) while that card is under its text, on the same spring as the card, so a focused card never covers its title; with focus on a later card the title settles back. 46 dp is kept above the cards for the rise. The cards are laid out at each size rather than scaled, so they stay sharp and focus moves as usual, and the focused card keeps its place across the screen. Focus leaving the row closes it again. With Animations off it jumps. Home's picture for the glass is taken again once it settles.
 - **Focus.** Up from an app with content goes into the row and Down comes back to the app. Up from the row goes to the status pill, and Down from the pill goes back into the row. Back in the row returns to the app.
-- **Opening.** OK on a card sends `ACTION_VIEW` with its link to that app's package only, so a connector can never open another app. Without a link, or if the app can't open it, the app opens as usual.
+- **Opening.** OK on a card sends `ACTION_VIEW` with its link to that app's package only, so a connector can never open another app. If no activity in the package declares the link, it goes to the app's launch activity, which may still read it. Without a link, or if the app can't open it, the app opens as usual.
 
 ### Stremio
 
@@ -121,9 +122,22 @@ flowchart LR
 
 The parsing is in static methods that `StremioConnectorTest` feeds saved answers.
 
+### YouTube
+
+`connectors/youtube/YouTubeConnector` (id `youtube`) serves TizenTube (`io.gh.reisxd.tizentube.cobalt`), YouTube for TV (`com.google.android.youtube.tv`), SmartTube and SmartTube Beta, and is the default for all four. It reads YouTube signed out, with no key and no account, through InnerTube, the JSON API youtube.com itself uses: `InnerTube` posts to `www.youtube.com/youtubei/v1/` as the `WEB` client, and `InnerTubeParser` walks the answers.
+
+- **Settings.** `load` gets the owner's `youtube_channels`, `youtube_topics` and `youtube_trending` as `ShelfOptions`, which `ShelfLoader` reads from `config.json` for every load; a connector without settings keeps the two-argument `load`.
+- **Sections**, at most three. With channels, the first is their newest uploads together, newest first: each channel's Videos tab is browsed, and a `@handle` is looked up once with `navigation/resolve_url` and its `UC…` id kept in private `SharedPreferences`. Then a section of search results for each topic, in order. With Show Trending on, the last is Trending Music Videos: YouTube Music's charts (`music.youtube.com`, the `WEB_REMIX` client) name the country's Trending playlist, which is browsed on www. With no channels or topics, Trending is the whole shelf: Trending Music Videos and Trending Trailers, a search for "official trailer" from this week by view count. Adding the first channel or topic turns `youtube_trending` off (`Config.withYouTubeList`), and removing the last one turns it back on.
+- **What counts.** Videos only, from the old renderers (`videoRenderer` and its kin) and the new `lockupViewModel`s. Shorts, live streams, premieres and upcoming videos are skipped. A video's age comes from its "3 days ago" text.
+- **Pictures.** Every card is wide, with the video's 1280x720 thumbnail from `i.ytimg.com` (the 320x180 one when there is none), and its `maxresdefault` still, when it has one, as the backdrop.
+- **Opening.** OK sends `https://www.youtube.com/watch?v=<id>` to the app. TizenTube declares no link it opens, so `Apps.open` hands it to its launch activity when the package-only `ACTION_VIEW` finds nothing.
+- **Failures.** A section that fails is left out. If every section fails, `load` throws, so Home keeps the content it had.
+
+`YouTubeParserTest` feeds the parser trimmed real answers in `test/resources/youtube/`.
+
 ### Adding a connector
 
-1. Write a class in `connectors/` that implements `ShelfConnector`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`; for pictures on the network, use `ShelfImages.fetch` inside `load`.
+1. Write a class (or a folder of classes) in `connectors/` that implements `ShelfConnector`. If the owner chooses what it shows, add the keys to `Config` and `ShelfOptions`, and override `load(ctx, pkg, options)`. Build its result with `ShelfContent.of`, and give each picture a `ShelfImage` with a stable `key()`; for pictures on the network, use `ShelfImages.fetch` inside `load`.
 2. Add it to `Connectors.ALL`. It shows up on each app page in Home Settings for which `serves` is true.
 3. Choose it for an app in Home Settings (the app's page, then **Top Shelf**), or in `config.json`: `"shelf_connectors": {"<package>": "<id>"}`.
 4. If it needs an account, return a `ShelfAccount` from `account()`. Home Settings then gives the app's page an account row, and runs the sign-in by code.
@@ -189,7 +203,7 @@ The network comes in at four places only, all through `Http`:
 - **Connector sign-in.** A connector's sign-in page in Home Settings asks for a code once, then checks every 5 seconds whether you approved it, for at most 10 minutes. The checks stop when you leave the page or the activity pauses.
 - **Software updates.** `UpdateCheck` asks `api.github.com` for this repository's latest release, at most once a day while Home is in front (unless Automatic Updates is off), or when you choose Check Now in About. `Updater` downloads that release's APK and its `.sha256` only when you choose Download and Install.
 
-`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB, an image at 30 MB and an update at 50 MB, accepts only `image/*` for pictures and an APK's types for an update, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
+`Http` speaks only https, follows redirects only to https, sends a `User-Agent` naming glasshome and its repository, times out after 10 seconds connecting and 20 reading, caps a response at 2 MB (4 MB for an API's answer to a POST, such as InnerTube's), an image at 30 MB and an update at 50 MB, accepts only `image/*` for pictures and an APK's types for an update, and logs nothing. It sends no identifier of the TV or its owner. The only secrets it ever carries are an Unsplash Access Key, in a header to `api.unsplash.com`, and a Stremio account key, in the body of requests to `api.strem.io`.
 
 ## Installing as Home
 

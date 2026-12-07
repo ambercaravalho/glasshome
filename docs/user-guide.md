@@ -9,6 +9,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
   - [config.json keys](#configjson-keys)
 - [Arranging apps](#arranging-apps)
 - [Stremio Top Shelf](#stremio-top-shelf)
+- [YouTube Top Shelf](#youtube-top-shelf)
 - [About and updates](#about-and-updates)
 - [Screensaver](#screensaver)
   - [Photo sources](#photo-sources)
@@ -30,7 +31,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 ## Home
 
 - **Top Shelf.** The focused top-row app fills the screen with a backdrop painted in the colors of its banner or icon, with its name at the top left: Spotify gets deep greens, Netflix deep reds. The backdrop is a dark gradient with soft glows of the app's main and second colors and a faint light from above. An app whose art has almost no color, such as white on black, gets a neutral slate blue. Backdrops cross-fade.
-- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf).
+- **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf) and [YouTube Top Shelf](#youtube-top-shelf).
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
 - **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
@@ -78,6 +79,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | | an app's Show on Home | the hidden list |
 | | an app's Top Shelf | `shelf_connectors` |
 | | an app's Stremio Account (Stremio's Top Shelf only) | none; kept apart from `config.json` |
+| | an app's Channels, Topics and Show Trending (YouTube's Top Shelf only) | `youtube_channels`, `youtube_topics`, `youtube_trending` |
 | **About** | Version, glasshome on GitHub, Licences | none |
 | | Software Update: Download and Install, Check Now | none |
 | | Software Update: Automatic Updates | `check_updates` |
@@ -87,7 +89,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 - **Name.** Type a new name and choose Done. Leave the box empty, or choose Use, to go back to the app's own name.
 - **Categories.** Each category of the chosen photo source is a switch. At least one stays on, so the last one can't be turned off.
 - **Performance.** See [Performance](#performance).
-- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and Top Shelf pictures, any access key, any account a Top Shelf is signed in to, and what the last update check found, so every setting goes back to its default.
+- **Reset All Settings** asks first. It removes `config.json`, the app order, the apps hidden on the TV, the downloaded screensaver photos and Top Shelf pictures, any access key, any account a Top Shelf is signed in to, the YouTube channels it looked up, and what the last update check found, so every setting goes back to its default.
 
 ### config.json keys
 
@@ -105,7 +107,10 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | `{"app.stremioorigin.tv": "stremio", "com.stremio.one": "stremio"}` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
+| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
+| `youtube_channels` | none | The YouTube Top Shelf's channels, as `@handle`s or `UC…` channel ids, up to 10. |
+| `youtube_topics` | none | The YouTube Top Shelf's search topics, up to 5. |
+| `youtube_trending` | true | Trending on the YouTube Top Shelf. Adding the first channel or topic in Home Settings turns it off, and removing the last one turns it back on. |
 | `performance` | `auto` | The performance preset: `auto`, `full`, `reduced` or `minimal`. Anything else is `auto`. |
 | `animations` | the preset's | Springs, morphs and fades. Absent follows the preset; choosing a preset removes it. |
 | `glass_effects` | the preset's | The glass's edge lens, sharp layer and adapting tint; false draws a plainer frosted blur. Absent follows the preset. |
@@ -136,6 +141,18 @@ To sign in:
 3. The page closes once you approve. It checks every 5 seconds while it's open, for up to 10 minutes; choose **Get a New Code** if the code expires.
 
 The account key stays in glasshome's private storage on the TV, never in `config.json`, and **Sign Out** or Reset All Settings deletes it. glasshome talks to Stremio only while Home is on screen, every few minutes and when you come back from Stremio, and while the sign-in page is open.
+
+## YouTube Top Shelf
+
+The Top Shelf of TizenTube, the YouTube app for TV, SmartTube and SmartTube Beta shows YouTube from the start, with no account. To set it up, open Home Settings, then **Apps**, then the app:
+
+- **Channels:** the newest videos of the channels you list, together in one row with the newest first (a single channel's row is titled with its name). Choose **Add Channel** and type a channel's `@handle`, such as `@mkbhd`, or its link; select a channel to remove it. Up to 10.
+- **Topics:** a row of search results for each topic you type, such as F1 highlights. Up to 5, though the Top Shelf has room for three rows, so later topics wait for room.
+- **Show Trending:** YouTube Music's Trending music videos and this week's most watched trailers. It's on until you add your first channel or topic, and comes back on when you remove the last one. You can turn it on or off yourself whenever you like. With channels or topics, Trending Music Videos takes the last row.
+
+Each card shows the video's picture, its title, and its channel and age; its full-screen picture fills the screen behind it. **OK** opens the video in the app.
+
+glasshome reads YouTube the way youtube.com does, signed out and without a key, and only while Home is on screen: when you come back to Home, and every 30 minutes while it's showing. It looks a `@handle` up once and remembers its channel. There's no sign-in, so there are no recommendations, subscriptions, Watch Later or history.
 
 ## About and updates
 
@@ -205,7 +222,9 @@ Home Settings has a **Performance** page for TVs where Home feels slow. **Preset
 ## Known limitations
 
 - **Top Shelf pictures are app colors.** Android apps can't hand their content rows or recommendations to another launcher, so an app without a connector gets a backdrop in its colors rather than artwork from the app.
-- **Stremio is the only connector.** Other apps get their backdrop; connectors for more apps (YouTube, Spotify) are still to come.
+- **Stremio and YouTube are the only connectors.** Other apps get their backdrop; connectors for more apps (Spotify) are still to come.
+- **The YouTube Top Shelf can break when YouTube changes.** It uses YouTube's own unofficial web API, so a change on YouTube's side can leave it empty until glasshome is updated; the app then shows its backdrop.
+- **TizenTube opens a card's video only once it's running.** Opened from a Top Shelf card while it isn't running, TizenTube starts on its home screen instead (a TizenTube bug, [issue 390](https://github.com/reisxd/TizenTubeCobalt/issues/390)). With TizenTube already running in the background, cards open their video.
 - **The Stremio Top Shelf shows the account's main profile.** Stremio Origin keeps its other profiles encrypted inside the account, and Stremio's service gives other apps no way to choose a Stremio Plus profile, so neither can be shown.
 - **The screensaver needs the internet the first time.** After that it shows the photos it already has when the TV is offline.
 - **No photos of your own.** The screensaver shows only the four photo sources; there is no way to push your own pictures.

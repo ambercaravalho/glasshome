@@ -2,6 +2,18 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.5.0
+
+A YouTube Top Shelf: your channels, your topics and what's trending, with no account.
+
+### Added
+
+- **YouTube Top Shelf.** TizenTube, YouTube for TV, SmartTube and SmartTube Beta now fill their Top Shelf with YouTube videos. On the app's page in Home Settings, add **Channels** by their `@handle` to see their newest videos together, newest first, and **Topics** to get a row of search results for each. **Show Trending** shows YouTube Music's Trending music videos and this week's most watched trailers. It turns off when you add your first channel or topic and back on when you remove the last one, and you can switch it yourself at any time. OK on a card opens the video in the app. See [YouTube Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#youtube-top-shelf).
+
+### Changed
+
+- **Top Shelf cards reach apps that don't declare their links.** When an app has no screen registered for a card's link, the link now goes to the app's own start screen, which can still open it, instead of being dropped. TizenTube opens the video this way once it's running; started cold, it opens its home screen ([TizenTube issue 390](https://github.com/reisxd/TizenTubeCobalt/issues/390)).
+
 ## v1.4.5
 
 A softer picture behind Top Shelf cards.

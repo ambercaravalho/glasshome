@@ -1,5 +1,7 @@
 package io.github.ambercaravalho.glasshome;
 
+import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,7 +25,7 @@ final class HomeSettings {
             APPS = "apps", RESET = "reset", CATEGORIES = "categories", PERFORMANCE = "performance", ABOUT = "about",
             UPDATE = "update", LICENCES = "licences";
     static final String APP = "app:", NAME = "name:", CHOICE = "choice:", SHELF = "shelf:", KEY = "key:",
-            ACCOUNT = "account:", SIGN_IN = "signin:";
+            ACCOUNT = "account:", SIGN_IN = "signin:", YT_LIST = "ytlist:", YT_ADD = "ytadd:";
 
     static final int[] GRID_DIMS = {0, 15, 30, 45, 60, 75, 90};
     static final int[] IDLE_TIMES = {0, 1, 3, 5, 10, 15, 30, 60};
@@ -41,6 +43,9 @@ final class HomeSettings {
 
         /** Sets the list at {@code key}, or removes it when {@code values} is empty. */
         void setList(String key, List<String> values);
+
+        /** Sets a YouTube Top Shelf list, and Show Trending with it when the lists empty or stop being empty. */
+        void setYouTubeList(String key, List<String> values);
 
         /** Keeps the access key for photo source {@code sourceId}, or forgets it when null or blank. */
         void setKey(String sourceId, String key);
@@ -242,6 +247,8 @@ final class HomeSettings {
         if (id.startsWith(SHELF)) return shelf(id.substring(SHELF.length()));
         if (id.startsWith(ACCOUNT)) return account(id.substring(ACCOUNT.length()));
         if (id.startsWith(SIGN_IN)) return signIn(id.substring(SIGN_IN.length()));
+        if (id.startsWith(YT_LIST)) return youTubeList(id.substring(YT_LIST.length()));
+        if (id.startsWith(YT_ADD)) return youTubeAdd(id.substring(YT_ADD.length()));
         return null;
     }
 
@@ -428,7 +435,73 @@ final class HomeSettings {
                     str.get(s.accounts.containsKey(c.id()) ? R.string.hs_signed_in : R.string.hs_not_signed_in),
                     ACCOUNT + c.id(), str.get(R.string.hs_account_about, a.name())));
         }
+        if (c != null && YouTubeConnector.ID.equals(c.id())) {
+            Config cfg = s.cfg;
+            items.add(SettingsItem.choice(Config.YOUTUBE_CHANNELS, str.get(R.string.hs_yt_channels),
+                    count(cfg.youtubeChannels, R.plurals.hs_yt_channel_count), YT_LIST + Config.YOUTUBE_CHANNELS,
+                    str.get(R.string.hs_yt_channels_about)));
+            items.add(SettingsItem.choice(Config.YOUTUBE_TOPICS, str.get(R.string.hs_yt_topics),
+                    count(cfg.youtubeTopics, R.plurals.hs_yt_topic_count), YT_LIST + Config.YOUTUBE_TOPICS,
+                    str.get(R.string.hs_yt_topics_about)));
+            items.add(toggle(Config.YOUTUBE_TRENDING, R.string.hs_yt_trending, cfg.youtubeTrending,
+                    R.string.hs_yt_trending_about));
+        }
         return new SettingsPage(APP + pkg, s.label(pkg), 0, pkg, null, items, null);
+    }
+
+    private String count(List<String> list, int plural) {
+        return list.isEmpty() ? str.get(R.string.hs_none) : str.plural(plural, list.size());
+    }
+
+    /** The YouTube Top Shelf's channels or topics: Add, then each one, which removes it. */
+    private SettingsPage youTubeList(String key) {
+        boolean channels = Config.YOUTUBE_CHANNELS.equals(key);
+        if (!channels && !Config.YOUTUBE_TOPICS.equals(key)) return null;
+        List<String> list = channels ? s.cfg.youtubeChannels : s.cfg.youtubeTopics;
+        List<SettingsItem> items = new ArrayList<>();
+        if (list.size() < (channels ? Config.MAX_YOUTUBE_CHANNELS : Config.MAX_YOUTUBE_TOPICS)) {
+            items.add(SettingsItem.text(null, str.get(channels ? R.string.hs_yt_add_channel : R.string.hs_yt_add_topic),
+                    null, YT_ADD + key, str.get(channels ? R.string.hs_yt_add_channel_about
+                            : R.string.hs_yt_add_topic_about)));
+        }
+        for (String entry : list) {
+            items.add(SettingsItem.action(entry, str.get(R.string.hs_yt_remove),
+                    str.get(R.string.hs_yt_remove_about, entry), () -> {
+                        List<String> next = new ArrayList<>(list);
+                        next.remove(entry);
+                        host.setYouTubeList(key, next);
+                    }));
+        }
+        return new SettingsPage(YT_LIST + key, str.get(channels ? R.string.hs_yt_channels : R.string.hs_yt_topics),
+                R.drawable.ic_apps, str.get(channels ? R.string.hs_yt_channels_about : R.string.hs_yt_topics_about),
+                items);
+    }
+
+    /** Types a channel or topic to add; one that isn't a channel, or is already listed, adds nothing. */
+    private SettingsPage youTubeAdd(String key) {
+        boolean channels = Config.YOUTUBE_CHANNELS.equals(key);
+        if (!channels && !Config.YOUTUBE_TOPICS.equals(key)) return null;
+        List<String> list = channels ? s.cfg.youtubeChannels : s.cfg.youtubeTopics;
+        int max = channels ? Config.MAX_YOUTUBE_CHANNELS : Config.MAX_YOUTUBE_TOPICS;
+        SettingsPage.TextField field = new SettingsPage.TextField("",
+                str.get(channels ? R.string.hs_yt_channel_hint : R.string.hs_yt_topic_hint), text -> {
+                    String v = channels ? YouTubeConnector.channel(text) : YouTubeConnector.topic(text);
+                    if (v != null && list.size() < max && !containsIgnoreCase(list, v)) {
+                        List<String> next = new ArrayList<>(list);
+                        next.add(v);
+                        host.setYouTubeList(key, next);
+                    }
+                    host.back();
+                }, channels);
+        return new SettingsPage(YT_ADD + key,
+                str.get(channels ? R.string.hs_yt_add_channel : R.string.hs_yt_add_topic), R.drawable.ic_apps, null,
+                str.get(channels ? R.string.hs_yt_add_channel_about : R.string.hs_yt_add_topic_about),
+                new ArrayList<>(), field);
+    }
+
+    private static boolean containsIgnoreCase(List<String> list, String v) {
+        for (String s : list) if (s.equalsIgnoreCase(v)) return true;
+        return false;
     }
 
     /** The account of connector {@code id}: who is signed in and Sign Out, or Sign In. */

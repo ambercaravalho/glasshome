@@ -8,6 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import io.github.ambercaravalho.glasshome.connectors.StremioConnector;
+import io.github.ambercaravalho.glasshome.connectors.youtube.YouTubeConnector;
 
 import org.junit.Test;
 
@@ -49,6 +50,11 @@ public class HomeSettingsTest {
         @Override
         public void setList(String key, List<String> values) {
             calls.add("list " + key + "=" + values);
+        }
+
+        @Override
+        public void setYouTubeList(String key, List<String> values) {
+            calls.add("youtube " + key + "=" + values);
         }
 
         @Override
@@ -136,10 +142,17 @@ public class HomeSettingsTest {
 
     private static HomeSettings settings(String json, Recorder host, Set<String> keyed, Performance.Device device,
                                          Map<String, String> accounts, HomeSettings.SignIn signIn) {
+        return settings(json, host, keyed, device, accounts, signIn, false);
+    }
+
+    /** With {@code youtube}, TizenTube is installed too. */
+    private static HomeSettings settings(String json, Recorder host, Set<String> keyed, Performance.Device device,
+                                         Map<String, String> accounts, HomeSettings.SignIn signIn, boolean youtube) {
         Map<String, String> names = new LinkedHashMap<>();
         names.put("com.example.alpha", "Alpha");
         names.put("com.example.beta", "Beta");
         names.put(StremioConnector.ORIGIN, "Stremio");
+        if (youtube) names.put(YouTubeConnector.TIZENTUBE, "TizenTube");
         Set<String> hidden = new HashSet<>(Arrays.asList("com.example.beta"));
         return new HomeSettings(new HomeSettings.State(Config.parse(json, Config.defaults()), names, hidden, keyed,
                 device, accounts, signIn), STRINGS, host);
@@ -197,9 +210,13 @@ public class HomeSettingsTest {
         assertArrayEquals(new int[] {0, 15, 30, 120}, HomeSettings.withCurrent(new int[] {0, 15, 30}, 120));
     }
 
+    private static HomeSettings youtube(String json, Recorder host) {
+        return settings(json, host, new HashSet<>(), Performance.Device.CAPABLE, Collections.emptyMap(), null, true);
+    }
+
     @Test
     public void everySettingHasARow() {
-        HomeSettings s = settings("{}", new Recorder());
+        HomeSettings s = youtube("{}", new Recorder());
         Set<String> keys = new HashSet<>();
         Set<String> seen = new HashSet<>();
         Deque<String> todo = new ArrayDeque<>(Arrays.asList(HomeSettings.ROOT));
@@ -599,5 +616,53 @@ public class HomeSettingsTest {
                 item(s.page(HomeSettings.APP + StremioConnector.ORIGIN), Config.SHELF_CONNECTORS).value);
         SettingsPage page = s.page(HomeSettings.SHELF + StremioConnector.ORIGIN);
         assertTrue(page.items.get(0).checked && !page.items.get(1).checked);
+    }
+
+    @Test
+    public void aYouTubeAppHasItsChannelsTopicsAndTrending() {
+        SettingsPage app = youtube("{}", new Recorder()).page(HomeSettings.APP + YouTubeConnector.TIZENTUBE);
+        assertEquals("YouTube", item(app, Config.SHELF_CONNECTORS).value);
+        assertEquals(R.string.hs_none + "[]", item(app, Config.YOUTUBE_CHANNELS).value);
+        assertEquals(HomeSettings.YT_LIST + Config.YOUTUBE_CHANNELS, item(app, Config.YOUTUBE_CHANNELS).target);
+        assertEquals(HomeSettings.YT_LIST + Config.YOUTUBE_TOPICS, item(app, Config.YOUTUBE_TOPICS).target);
+        assertEquals(R.string.hs_on + "[]", item(app, Config.YOUTUBE_TRENDING).value);
+        assertNull(item(settings("{}", new Recorder()).page(HomeSettings.APP + StremioConnector.ORIGIN),
+                Config.YOUTUBE_CHANNELS));
+
+        SettingsPage set = youtube("{\"youtube_channels\":[\"@a1x\",\"@b2y\"],\"youtube_trending\":false}",
+                new Recorder()).page(HomeSettings.APP + YouTubeConnector.TIZENTUBE);
+        assertEquals("2m", item(set, Config.YOUTUBE_CHANNELS).value);
+        assertEquals(R.string.hs_off + "[]", item(set, Config.YOUTUBE_TRENDING).value);
+        assertNull(youtube("{}", new Recorder()).page(HomeSettings.YT_LIST + "nonsense"));
+        assertNull(youtube("{}", new Recorder()).page(HomeSettings.YT_ADD + "nonsense"));
+    }
+
+    @Test
+    public void addsAndRemovesYouTubeChannelsAndTopics() {
+        Recorder host = new Recorder();
+        HomeSettings s = youtube("{\"youtube_channels\":[\"@a1x\"],\"youtube_topics\":[\"Jazz\"]}", host);
+        SettingsPage channels = s.page(HomeSettings.YT_LIST + Config.YOUTUBE_CHANNELS);
+        assertEquals(HomeSettings.YT_ADD + Config.YOUTUBE_CHANNELS, channels.items.get(0).target);
+        assertEquals("@a1x", channels.items.get(1).title);
+        channels.items.get(1).action.run();
+
+        SettingsPage add = s.page(HomeSettings.YT_ADD + Config.YOUTUBE_CHANNELS);
+        assertTrue(add.field.code);
+        add.field.save.accept("https://www.youtube.com/@b2y/videos");
+        add.field.save.accept("@A1X");
+        add.field.save.accept("not a channel");
+        s.page(HomeSettings.YT_ADD + Config.YOUTUBE_TOPICS).field.save.accept("  F1   highlights ");
+        s.page(HomeSettings.YT_LIST + Config.YOUTUBE_TOPICS).items.get(1).action.run();
+        item(s.page(HomeSettings.APP + YouTubeConnector.TIZENTUBE), Config.YOUTUBE_TRENDING).action.run();
+        assertEquals(Arrays.asList("youtube youtube_channels=[]", "youtube youtube_channels=[@a1x, @b2y]", "back",
+                "back", "back", "youtube youtube_topics=[Jazz, F1 highlights]", "back", "youtube youtube_topics=[]",
+                "set youtube_trending=false"), host.calls);
+
+        StringBuilder full = new StringBuilder("{\"youtube_topics\":[");
+        for (int i = 0; i < Config.MAX_YOUTUBE_TOPICS; i++) full.append(i == 0 ? "" : ",").append("\"t").append(i)
+                .append('"');
+        SettingsPage topics = youtube(full + "]}", new Recorder()).page(HomeSettings.YT_LIST + Config.YOUTUBE_TOPICS);
+        assertEquals(Config.MAX_YOUTUBE_TOPICS, topics.items.size());
+        for (SettingsItem i : topics.items) assertNull(i.target);
     }
 }
