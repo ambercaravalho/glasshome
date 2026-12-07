@@ -2,6 +2,14 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.4.5
+
+A softer picture behind Top Shelf cards.
+
+### Changed
+
+- **The picture behind Top Shelf cards is softened.** A title's full-screen picture now shows lightly blurred, so its colors and detail no longer collide with the cards in front of it. It also takes far less memory. See [Top Shelf content](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#home).
+
 ## v1.4.4
 
 Glass that changes with the background, and section titles that make room only when they need to.

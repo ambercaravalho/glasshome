@@ -20,15 +20,20 @@ import java.util.concurrent.Executors;
 
 /**
  * The full-screen picture behind Home. A focused app shows a backdrop painted from the colors of its own card art,
- * titled with its name; an app whose connector has content shows the focused card's backdrop instead, still titled
- * with the app's name. Pictures cross-fade, and each one's blurred copy becomes the backdrop of the Liquid Glass in
- * front of it.
+ * titled with its name; an app whose connector has content shows a softened copy of the focused card's backdrop
+ * instead, still titled with the app's name. Pictures cross-fade, and each one's blurred copy becomes the backdrop of
+ * the Liquid Glass in front of it.
  */
 final class TopShelf {
     /** How long focus rests on something before its picture loads, and how long the picture takes to fade in. */
     static final long SETTLE_MS = 260, FADE_MS = 650;
     /** The art is read at this size for its colors: enough to find a logo, cheap enough for the main thread. */
     private static final int SAMPLE_W = 48, SAMPLE_H = 27;
+    /**
+     * A card's backdrop is read at this fraction of the screen and blurred by {@link #SOFTEN_RADIUS} there, two
+     * passes each way: about 8 px at 1080p, enough to keep its colors from colliding with the cards.
+     */
+    private static final int CARD_BACKDROP_SOFTEN = 3, SOFTEN_RADIUS = 2;
 
     private final Context ctx;
     private final ImageView[] layers;
@@ -106,7 +111,7 @@ final class TopShelf {
             request(null, null, name);
         } else if (backdrop != null) {
             request(backdrop.key(), () -> {
-                Picture p = decode(ctx, backdrop, screenW, screenH);
+                Picture p = soften(ctx, backdrop, screenW, screenH);
                 return p != null ? p : backdrop(colorsOf(image));
             }, name);
         } else {
@@ -214,13 +219,34 @@ final class TopShelf {
         });
     }
 
-    private static Picture decode(Context ctx, ShelfImage source, int screenW, int screenH) {
-        Bitmap image = Bitmaps.decodeSampled(() -> source.open(ctx), screenW, screenH);
-        if (image == null) return null;
+    /**
+     * A card's backdrop, softened so its detail doesn't compete with the cards in front of it: read at a
+     * {@link #CARD_BACKDROP_SOFTEN}th of the screen, box-blurred, and scaled back up by the ImageView.
+     */
+    private static Picture soften(Context ctx, ShelfImage source, int screenW, int screenH) {
+        int tw = Math.max(1, screenW / CARD_BACKDROP_SOFTEN), th = Math.max(1, screenH / CARD_BACKDROP_SOFTEN);
+        Bitmap decoded = Bitmaps.decodeSampled(() -> source.open(ctx), tw, th);
+        if (decoded == null) return null;
+        Bitmap image = null;
         try {
+            float scale = Math.min(1f, Math.max(tw / (float) decoded.getWidth(), th / (float) decoded.getHeight()));
+            int w = Math.max(1, Math.round(decoded.getWidth() * scale));
+            int h = Math.max(1, Math.round(decoded.getHeight() * scale));
+            int[] px = new int[w * h];
+            Bitmap small = Bitmap.createScaledBitmap(decoded, w, h, true);
+            small.getPixels(px, 0, w, 0, 0, w, h);
+            if (small != decoded) small.recycle();
+            for (int pass = 0; pass < 2; pass++) {
+                px = GlassBackdrop.boxBlur(px, w, h, SOFTEN_RADIUS, true);
+                px = GlassBackdrop.boxBlur(px, w, h, SOFTEN_RADIUS, false);
+            }
+            image = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
             return new Picture(image, GlassBackdrop.make(image, screenW, screenH));
-        } catch (OutOfMemoryError e) {
+        } catch (RuntimeException | OutOfMemoryError e) {
+            if (image != null) image.recycle();
             return null;
+        } finally {
+            decoded.recycle();
         }
     }
 
