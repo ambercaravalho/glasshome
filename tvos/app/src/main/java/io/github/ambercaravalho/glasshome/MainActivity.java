@@ -11,6 +11,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
+import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -58,6 +59,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private View topBar, inputsPill, nowPlayingPill, timePill;
     private FocusTrap overlay;
     private NowPlaying nowPlaying;
+    private ImageView nowPlayingIcon;
+    private boolean nowPlayingMoving;
     /** The open Now Playing panel, or null. */
     private NowPlayingPanel nowPlayingPanel;
     private TopShelf shelf;
@@ -120,6 +123,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         topBar = findViewById(R.id.top_bar);
         inputsPill = findViewById(R.id.inputs_pill);
         nowPlayingPill = findViewById(R.id.now_playing_pill);
+        nowPlayingIcon = findViewById(R.id.now_playing_icon);
         timePill = findViewById(R.id.time_pill);
         overlay = findViewById(R.id.overlay);
         scrollEdge = findViewById(R.id.scroll_edge);
@@ -361,10 +365,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         nowPlayingPill.setPadding(m.px(9), 0, m.px(9), 0);
         timePill.setPadding(m.px(11), 0, m.px(4), 0);
         place(findViewById(R.id.inputs_icon), m.px(13), m.px(13), 0);
-        FrameLayout.LayoutParams nl = (FrameLayout.LayoutParams) findViewById(R.id.now_playing_icon).getLayoutParams();
+        FrameLayout.LayoutParams nl = (FrameLayout.LayoutParams) nowPlayingIcon.getLayoutParams();
         nl.width = m.px(14);
         nl.height = m.px(14);
-        findViewById(R.id.now_playing_icon).setLayoutParams(nl);
+        nowPlayingIcon.setLayoutParams(nl);
         place(HomeText.style((TextView) findViewById(R.id.inputs_label), HomeText.Role.SMALL, m),
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, m.px(5));
         HomeText.style((TextView) findViewById(R.id.clock), HomeText.Role.SMALL, m);
@@ -733,7 +737,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
 
     private void openNowPlaying() {
         if (nowPlaying.track() == null) return;
-        captureOverlay(HomeStyle.OVERLAY_SCRIM >>> 24);
+        captureOverlay(0);
         nowPlayingPanel = NowPlayingPanel.show(overlay, nowPlayingPill, m, nowPlaying, this::openNowPlayingApp);
     }
 
@@ -742,6 +746,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         boolean show = nowPlaying.track() != null;
         boolean panelOpen = nowPlayingPanel != null && nowPlayingPanel.isOpen();
         if (panelOpen && show) nowPlayingPanel.refresh();
+        syncNowPlayingIcon();
         boolean shown = nowPlayingPill.getVisibility() == View.VISIBLE;
         if (show == shown) return;
         boolean focused = nowPlayingPill.isFocused();
@@ -749,6 +754,18 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         nowPlayingPill.setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show && (focused || panelOpen)) timePill.requestFocus();
         if (resumed) scheduleHomeCapture(60);
+    }
+
+    /** The waveform moves while the song plays and Home is in front, and holds still otherwise. */
+    private void syncNowPlayingIcon() {
+        NowPlaying.Track t = nowPlaying.track();
+        boolean move = t != null && t.playing() && Motion.on() && resumed;
+        if (move == nowPlayingMoving) return;
+        nowPlayingMoving = move;
+        Drawable d = nowPlayingIcon.getDrawable();
+        if (d instanceof AnimatedVectorDrawable) ((AnimatedVectorDrawable) d).stop();
+        nowPlayingIcon.setImageResource(move ? R.drawable.ic_now_playing_playing : R.drawable.ic_now_playing);
+        if (move) ((AnimatedVectorDrawable) nowPlayingIcon.getDrawable()).start();
     }
 
     /** OK on the panel's song: the app's own Now Playing screen, else the app. */

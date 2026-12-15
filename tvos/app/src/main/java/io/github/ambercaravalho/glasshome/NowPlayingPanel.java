@@ -16,19 +16,18 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * tvOS's Now Playing: a glass panel that drops from the status pill's Now Playing segment, with the song (its cover,
+ * tvOS's Now Playing: a glass panel that drops under the status pill's Now Playing segment, as the Inputs menu does, with the song (its cover,
  * title and artist; OK opens the app), how far through it is, and previous, play/pause and next. It follows the
  * song while open and closes with Back or Home.
  */
 final class NowPlayingPanel {
     /** The cover's side, in reference dp. */
     static final int ART = 40;
-    private static final int WIDTH = 250, BUTTON = 36, BUTTON_ICON = 16;
+    private static final int WIDTH = 250, BUTTON = 36, BUTTON_ICON = 16, GAP = 8;
     private static final float DIMMED = 0.35f;
     private static final int TRACK = 0x33FFFFFF, TRACK_FILL = 0xE6FFFFFF;
 
     private final FocusTrap overlay;
-    private final View scrim;
     private final LinearLayout panel;
     private final View anchor;
     private final Runnable previousBack;
@@ -39,10 +38,9 @@ final class NowPlayingPanel {
     private View fill, previous, playPause, next;
     private final Runnable tick = this::tick;
 
-    private NowPlayingPanel(FocusTrap overlay, View scrim, LinearLayout panel, View anchor, GlassMorph morph,
+    private NowPlayingPanel(FocusTrap overlay, LinearLayout panel, View anchor, GlassMorph morph,
                             NowPlaying nowPlaying) {
         this.overlay = overlay;
-        this.scrim = scrim;
         this.panel = panel;
         this.anchor = anchor;
         this.morph = morph;
@@ -53,12 +51,6 @@ final class NowPlayingPanel {
     /** {@code openApp} runs when OK is pressed on the song, once the panel is closing. */
     static NowPlayingPanel show(FocusTrap overlay, View anchor, HomeMetrics m, NowPlaying nowPlaying, Runnable openApp) {
         Context ctx = overlay.getContext();
-        View scrim = new View(ctx);
-        scrim.setBackgroundColor(HomeStyle.OVERLAY_SCRIM);
-        scrim.setAlpha(0f);
-        overlay.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-
         LinearLayout panel = new LinearLayout(ctx);
         panel.setOrientation(LinearLayout.VERTICAL);
         int pad = m.px(10);
@@ -69,8 +61,8 @@ final class NowPlayingPanel {
         panel.setBackground(glass);
         panel.setElevation(m.px(16));
         panel.post(glass::adaptShadow);
-        GlassMorph morph = new GlassMorph(panel, glass, anchor, m.px(24)).setListener(scrim::setAlpha);
-        NowPlayingPanel p = new NowPlayingPanel(overlay, scrim, panel, anchor, morph, nowPlaying);
+        GlassMorph morph = new GlassMorph(panel, glass, anchor, m.px(24));
+        NowPlayingPanel p = new NowPlayingPanel(overlay, panel, anchor, morph, nowPlaying);
 
         View song = p.song(ctx, m);
         song.setOnClickListener(v -> {
@@ -82,10 +74,16 @@ final class NowPlayingPanel {
         p.buttons(ctx, m);
         p.refresh();
 
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(m.px(WIDTH), ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.END);
-        lp.topMargin = m.pillTop;
-        lp.rightMargin = m.pillRight;
+        // Under the segment, from its left edge, but never past the pill's right edge.
+        int w = m.px(WIDTH), gap = m.px(GAP);
+        int[] a = new int[2], o = new int[2];
+        anchor.getLocationOnScreen(a);
+        overlay.getLocationOnScreen(o);
+        int ax = a[0] - o[0], ay = a[1] - o[1];
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START);
+        lp.leftMargin = Math.max(gap, Math.min(ax, overlay.getWidth() - m.pillRight - w));
+        lp.topMargin = ay + anchor.getHeight() + gap;
         overlay.addView(panel, lp);
         overlay.setVisibility(View.VISIBLE);
         morph.open();
@@ -106,7 +104,6 @@ final class NowPlayingPanel {
         if (restoreFocus && anchor.isAttachedToWindow() && anchor.getVisibility() == View.VISIBLE) anchor.requestFocus();
         morph.close(() -> {
             overlay.removeView(panel);
-            overlay.removeView(scrim);
             if (overlay.getChildCount() == 0) overlay.setVisibility(View.GONE);
         });
     }

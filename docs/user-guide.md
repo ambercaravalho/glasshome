@@ -81,7 +81,7 @@ Select the time in the status pill to open Control Center, which grows out of it
 
 ## Now Playing
 
-While an app plays music or a video, a waveform shows in the status pill beside the time, as on an Apple TV. Select it to open Now Playing, which grows out of it:
+While an app plays music or a video, a waveform shows in the status pill beside the time, as on an Apple TV. It moves while the song plays and holds still while it's paused (or always, with Animations off). Select it to open Now Playing, which drops down under the pill like the Inputs menu:
 
 | Item | What it does |
 | --- | --- |

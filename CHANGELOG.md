@@ -2,6 +2,15 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.10.1
+
+Now Playing moves with the music, and opens under the pill.
+
+### Changed
+
+- **The waveform moves while something plays.** Now Playing's waveform in the status pill rises and falls while the song plays, and holds still while it's paused, or always with Animations off.
+- **Now Playing drops under the pill**, like the Inputs menu, instead of covering it, and Home stays undimmed behind it. See [Now Playing](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#now-playing).
+
 ## v1.10.0
 
 Now Playing in the status pill, as on Apple TV.
