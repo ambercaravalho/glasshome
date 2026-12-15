@@ -6,6 +6,7 @@ What each part of glasshome does, which remote buttons drive it, how to change i
 - [The remote](#the-remote)
 - [Home](#home)
 - [Control Center](#control-center)
+- [Now Playing](#now-playing)
 - [Home Settings](#home-settings)
   - [config.json keys](#configjson-keys)
 - [Arranging apps](#arranging-apps)
@@ -32,7 +33,7 @@ The first time glasshome starts on a TV, Home opens a short setup over it, in th
 | **Welcome** | **Set Up**, or **Not Now** to keep the defaults. |
 | **Top Shelf** | A switch for each app on Home that has a [Top Shelf connector](#home), and, for the ones switched on, the Stremio Account, ListenBrainz Username, and YouTube Channels, Topics and Show Trending. Only when such an app is installed. |
 | **Live TV** | The Live TV App (glasshome picks the TV's own when the one set isn't installed), its Top Shelf, and once that's on, Channel Access, ZIP or Postal Code and TV Provider. Only when the TV has a Live TV app. |
-| **Permissions** | **Wi-Fi Name**, the location permission Control Center needs to show the network's name (on Android 12 and newer, OK opens glasshome's page in the TV's Settings to allow it), and **Install Updates**, the TV's Install unknown apps switch for Software Update. Only the ones not allowed yet; the install script usually allows both. |
+| **Permissions** | **Now Playing Access**, which lets the [Now Playing](#now-playing) button read what's playing (OK opens the TV's notification access page, where it has one); **Wi-Fi Name**, the location permission Control Center needs to show the network's name (on Android 12 and newer, OK opens glasshome's page in the TV's Settings to allow it), and **Install Updates**, the TV's Install unknown apps switch for Software Update. Only the ones not allowed yet; the install script usually allows all three. |
 | **Screensaver** | Photo Source, Categories, an access key when the source needs one, and Start After. |
 | **Performance** | The preset, with what Automatic picked for this TV. |
 | **Software Update** | Automatic Updates. |
@@ -56,7 +57,7 @@ Once it is done, or you choose Not Now, it doesn't open by itself again. A glass
 - **Top Shelf content.** An app with a connector chosen in `shelf_connectors` gets a row of cards above the top row instead, in sections such as Continue Watching, each titled over its first card. The row fades in with the backdrop once focus rests on the app. Up from the app goes into the row, which opens out: the cards grow to fill the space above the app row, which stays where it is. Posters stand the full height of the row and wide cards are shorter, so about four fit across; in a row with both, they line up along the bottom. The focused card grows and its neighbours slide aside to make room, and the row scrolls just enough to keep it, and a glimpse of the next card, on screen. The focused card's name shows under it, and a softened copy of its title's full-screen picture fills the screen, so its colors don't collide with the cards, with the app's name still at the top left; a title without one gets a backdrop in the colors of its poster. OK opens it in that app, and Down or Back returns to the app and closes the row. While Home is on screen it keeps the top row's content fresh, so the cards are ready when you arrive and never change while you look at them. If it can't load, the app shows its backdrop. See [Stremio Top Shelf](#stremio-top-shelf), [YouTube Top Shelf](#youtube-top-shelf), [Music Top Shelf](#music-top-shelf-listenbrainz), [Live TV Top Shelf](#live-tv-top-shelf), [Play Store Top Shelf](#play-store-top-shelf) and [Settings Top Shelf](#settings-top-shelf).
 - **Glass platter.** The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. It doesn't tilt or sway, since a D-pad has no touch surface to drive that.
 - **More rows.** Down scrolls the next row up to the top and blurs the picture behind it. Below the top row, the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill.
-- **Status pill.** Top right: the time and, unless `inputs_pill` is false, **Inputs**. Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
+- **Status pill.** Top right: the time; unless `inputs_pill` is false, **Inputs**; and, while another app plays something, a waveform for [Now Playing](#now-playing). Inputs lists the HDMI ports under the names given in the TV's settings, AV, and Live TV. The pill turns light or dark with what is under it.
 
 Apps come in the order of `apps_order`, then alphabetically, and the ones in `hidden_apps` are left out. An app's card is 16:9, the shape of a TV banner, so the banner shows whole; an app without one shows its icon.
 
@@ -78,6 +79,20 @@ Select the time in the status pill to open Control Center, which grows out of it
 > [!NOTE]
 > The Wi-Fi network's name needs the location permission on Android 10 and newer, which the install script grants, or the setup's Wi-Fi Name row asks for. glasshome uses it for nothing else.
 
+## Now Playing
+
+While an app plays music or a video, a waveform shows in the status pill beside the time, as on an Apple TV. Select it to open Now Playing, which grows out of it:
+
+| Item | What it does |
+| --- | --- |
+| The song | Its cover, title and artist. OK opens the app, on its own Now Playing screen when it has one. |
+| Progress | How far through it is, with the time gone and the time left. |
+| **Previous**, **Play/Pause**, **Next** | Control the app. A button the app doesn't offer is dimmed. |
+
+Back closes it. When the music stops for good, the waveform goes, and Now Playing closes if it is open. A paused song stays until the app ends its session.
+
+Android shows another app's playback only to an app with notification access, so Now Playing needs it. The install script turns it on. Otherwise, choose **Now Playing Access** under Home Screen in Home Settings, or in the setup, and allow glasshome on the TV's notification access page; a TV without that page shows the ADB command instead. glasshome reads only what's playing, only while Home is on screen, and never your notifications.
+
 ## Home Settings
 
 Open **Home Settings** in Control Center. It fills the screen like the Settings app on an Apple TV: the page's picture and a description of the focused row on the left, the rows on the right. OK opens a row, and Back returns to the page before, then to Home. A change is saved at once, and Home shows it when you go back.
@@ -85,6 +100,7 @@ Open **Home Settings** in Control Center. It fills the screen like the Settings 
 | Page | Row | Key it changes |
 | --- | --- | --- |
 | **Home Screen** | Inputs Button | `inputs_pill` |
+| | Now Playing Access | none; Android's notification access |
 | | Dim Behind Apps | `grid_dim` |
 | **Screensaver** | Photo Source | `screensaver_source` |
 | | Categories | `screensaver_categories` |
@@ -304,6 +320,7 @@ Home Settings has a **Performance** page for TVs where Home feels slow. **Preset
 - **The Play Store Top Shelf shows Google Play's picks, not a chart.** Google Play offers no public list of trending TV apps without an API key, so it shows the rows Google Play's TV store features.
 - **TizenTube opens a card's video only once it's running.** Opened from a Top Shelf card while it isn't running, TizenTube starts on its home screen instead (a TizenTube bug, [issue 390](https://github.com/reisxd/TizenTubeCobalt/issues/390)). With TizenTube already running in the background, cards open their video.
 - **The Stremio Top Shelf shows the account's main profile.** Stremio Origin keeps its other profiles encrypted inside the account, and Stremio's service gives other apps no way to choose a Stremio Plus profile, so neither can be shown.
+- **Now Playing needs notification access and the app's help.** Without notification access it doesn't show. It shows only apps that publish a media session, which most music and video apps do; one that doesn't never appears. A cover the app gives only as a web address isn't shown, since Now Playing doesn't go online; the music note shows instead.
 - **The screensaver needs the internet the first time.** After that it shows the photos it already has when the TV is offline.
 - **No photos of your own.** The screensaver shows only the four photo sources; there is no way to push your own pictures.
 - **No search or voice.** Use the TV's own assistant button or app.

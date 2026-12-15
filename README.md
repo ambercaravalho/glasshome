@@ -29,7 +29,7 @@
 ## Why glasshome
 
 - **It looks like tvOS 27.** Glass that shows what is behind it and bends it at the edge, Apple's continuous corners, a full-screen Top Shelf, and focus that springs up with a shadow.
-- **Quiet on the network.** No analytics or background services. glasshome goes online only for the screensaver's photos while it shows, a Top Shelf connector's content while Home is on screen, and a once-a-day check for a new glasshome, all over https.
+- **Quiet on the network.** No analytics, and no background work: its one service is an empty notification listener that lets Now Playing see what's playing. glasshome goes online only for the screensaver's photos while it shows, a Top Shelf connector's content while Home is on screen, and a once-a-day check for a new glasshome, all over https.
 - **Safe to install.** The install script disables the stock launcher only once glasshome is confirmed as Home, and puts the stock one back if anything goes wrong.
 
 ## Quickstart
@@ -52,6 +52,7 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 | **Glass platter** | The top row sits on one clear glass platter. A focused app springs up to 1.2x with a shadow. Cards are 16:9, the shape of a TV banner, so banners show whole. |
 | **More rows** | Down scrolls the next row up to the top and blurs the picture behind it; the focused app's name shows under it, and the top of the screen fades back into the blur under the status pill. |
 | **Status pill** | Top right: the time and, unless `inputs_pill` is false, Inputs, which lists the HDMI ports under the names given in the TV's settings, AV and Live TV. OK on the time opens Control Center, which grows out of it. |
+| **Now Playing** | While an app plays something, a waveform in the status pill opens what's playing: the cover, title and artist (OK opens the app), how far through it is, and previous, play/pause and next. It reads the TV's media sessions only while Home is on screen. |
 | **Control Center** | Time and date, the network, Inputs, Picture, the screensaver, TV Settings, Home Settings and Edit Home Screen. |
 | **Setup** | On a new install, a few pages pick the Top Shelf for each of your apps, the TV's Live TV app and its listings, any missing permission, the screensaver, performance and updates. Set Up Again in Home Settings runs it once more. |
 | **Home Settings** | Full screen, like Settings on an Apple TV: every setting, app names and hidden apps, changed on the TV and in effect as soon as you go back to Home. |

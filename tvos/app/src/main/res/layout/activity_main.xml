@@ -115,6 +115,27 @@
                 android:text="@string/inputs" />
         </LinearLayout>
 
+        <!-- Now Playing: shown while another app plays something; opens NowPlayingPanel. -->
+        <FrameLayout
+            android:id="@+id/now_playing_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/now_playing"
+            android:focusable="true"
+            android:clickable="true"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/now_playing_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_now_playing"
+                android:tint="@color/glass_ink" />
+        </FrameLayout>
+
         <LinearLayout
             android:id="@+id/time_pill"
             android:layout_width="wrap_content"

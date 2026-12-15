@@ -91,6 +91,11 @@ public class HomeSettingsTest {
         }
 
         @Override
+        public void allowNowPlaying() {
+            calls.add("now playing");
+        }
+
+        @Override
         public void finishSetup() {
             calls.add("finish");
         }
@@ -231,6 +236,26 @@ public class HomeSettingsTest {
     private static SettingsItem item(SettingsPage page, String key) {
         for (SettingsItem i : page.items) if (key.equals(i.key)) return i;
         return null;
+    }
+
+    @Test
+    public void nowPlayingAccessSaysWhetherItIsAllowedAndHowToAllowIt() {
+        for (HomeSettings.LiveTvState.Access a : HomeSettings.LiveTvState.Access.values()) {
+            Recorder host = new Recorder();
+            HomeSettings s = new HomeSettings(new HomeSettings.State(Config.parse("{}", Config.defaults()),
+                    Collections.emptyMap(), new HashSet<>(), new HashSet<>(), Performance.Device.CAPABLE,
+                    Collections.emptyMap(), null, HomeSettings.UpdateState.NONE, HomeSettings.LiveTvState.NONE,
+                    HomeSettings.LiveTvState.Access.ALLOWED, a), STRINGS, host);
+            SettingsItem row = titled(s.page(HomeSettings.HOME_SCREEN), R.string.hs_now_playing_access + "[]");
+            assertNotNull(row);
+            boolean allowed = a == HomeSettings.LiveTvState.Access.ALLOWED;
+            assertEquals((allowed ? R.string.hs_lt_allowed : R.string.hs_lt_not_allowed) + "[]", row.value);
+            int about = a == HomeSettings.LiveTvState.Access.BLOCKED ? R.string.hs_now_playing_access_adb
+                    : R.string.hs_now_playing_access_about;
+            assertEquals(about + "[]", row.description);
+            row.action.run();
+            assertEquals(Collections.singletonList("now playing"), host.calls);
+        }
     }
 
     @Test

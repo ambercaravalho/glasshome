@@ -1,6 +1,8 @@
 package io.github.ambercaravalho.glasshome;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -36,7 +38,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Home: the Top Shelf, the app grid on its glass platter, and the status pill with the time and Inputs. */
+/** Home: the Top Shelf, the app grid on its glass platter, and the status pill with the time, Inputs and Now Playing. */
 public class MainActivity extends Activity implements ControlCenter.Host {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -53,8 +55,11 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     /** The Top Shelf's two cross-fading picture layers. */
     private ViewGroup shelfLayers;
     private ScrollEdge scrollEdge;
-    private View topBar, inputsPill, timePill;
+    private View topBar, inputsPill, nowPlayingPill, timePill;
     private FocusTrap overlay;
+    private NowPlaying nowPlaying;
+    /** The open Now Playing panel, or null. */
+    private NowPlayingPanel nowPlayingPanel;
     private TopShelf shelf;
     private ShelfRow shelfRow;
     private ShelfLoader shelfLoader;
@@ -114,6 +119,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         shelfLayers = findViewById(R.id.shelf);
         topBar = findViewById(R.id.top_bar);
         inputsPill = findViewById(R.id.inputs_pill);
+        nowPlayingPill = findViewById(R.id.now_playing_pill);
         timePill = findViewById(R.id.time_pill);
         overlay = findViewById(R.id.overlay);
         scrollEdge = findViewById(R.id.scroll_edge);
@@ -124,6 +130,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         });
 
         placeChrome();
+        nowPlaying = new NowPlaying(this, main, worker, m.px(NowPlayingPanel.ART), this::nowPlayingChanged);
         setUpGrid();
         shelf = new TopShelf(this, findViewById(R.id.shelf_a), findViewById(R.id.shelf_b), title, m.screenW, m.screenH,
                 HomeText.size(HomeText.Role.DISPLAY, m), m.px(32));
@@ -177,6 +184,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         String back = opened;
         opened = null;
         if (back != null) cameBackFrom(back);
+        nowPlaying.start();
         shelfLoader.start();
         armIdle();
         scheduleUpdateCheck();
@@ -280,6 +288,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         main.removeCallbacks(idle);
         main.removeCallbacks(updateCheck);
         shelfLoader.stop();
+        nowPlaying.stop();
     }
 
     @Override
@@ -349,8 +358,13 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         bl.height = m.pillH;
         topBar.setLayoutParams(bl);
         inputsPill.setPadding(m.px(9), 0, m.px(11), 0);
+        nowPlayingPill.setPadding(m.px(9), 0, m.px(9), 0);
         timePill.setPadding(m.px(11), 0, m.px(4), 0);
         place(findViewById(R.id.inputs_icon), m.px(13), m.px(13), 0);
+        FrameLayout.LayoutParams nl = (FrameLayout.LayoutParams) findViewById(R.id.now_playing_icon).getLayoutParams();
+        nl.width = m.px(14);
+        nl.height = m.px(14);
+        findViewById(R.id.now_playing_icon).setLayoutParams(nl);
         place(HomeText.style((TextView) findViewById(R.id.inputs_label), HomeText.Role.SMALL, m),
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, m.px(5));
         HomeText.style((TextView) findViewById(R.id.clock), HomeText.Role.SMALL, m);
@@ -364,11 +378,12 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         topBar.setElevation(m.px(3));
         // Siblings draw in Z order, so the overlay has to sit above the bar's elevation to cover the pills.
         overlay.setTranslationZ(m.px(8));
-        for (View pill : new View[] {inputsPill, timePill}) {
+        for (View pill : new View[] {inputsPill, nowPlayingPill, timePill}) {
             pill.setBackground(new VibrantFill(m.pillH / 2f, 0, HomeStyle.FILL_FOCUSED));
         }
         inputsPill.setVisibility(cfg.inputsPill ? View.VISIBLE : View.GONE);
         inputsPill.setOnClickListener(v -> showInputs(inputsPill));
+        nowPlayingPill.setOnClickListener(v -> openNowPlaying());
         timePill.setOnClickListener(v -> openControlCenter());
         View.OnKeyListener down = (v, code, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
@@ -382,6 +397,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
             return false;
         };
         inputsPill.setOnKeyListener(down);
+        nowPlayingPill.setOnKeyListener(down);
         timePill.setOnKeyListener(down);
         lowerBackdrop.setColorFilter(Color.argb(gridDim(), 0, 0, 0), PorterDuff.Mode.SRC_ATOP);
         HomeText.style(hint, HomeText.Role.LABEL, m);
@@ -404,7 +420,8 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     }
 
     private View firstPill() {
-        return inputsPill.getVisibility() == View.VISIBLE ? inputsPill : timePill;
+        if (inputsPill.getVisibility() == View.VISIBLE) return inputsPill;
+        return nowPlayingPill.getVisibility() == View.VISIBLE ? nowPlayingPill : timePill;
     }
 
     private void placeShelfRow() {
@@ -712,6 +729,53 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     void openControlCenter() {
         captureOverlay(HomeStyle.OVERLAY_SCRIM >>> 24);
         ControlCenter.show(overlay, timePill, m, this);
+    }
+
+    private void openNowPlaying() {
+        if (nowPlaying.track() == null) return;
+        captureOverlay(HomeStyle.OVERLAY_SCRIM >>> 24);
+        nowPlayingPanel = NowPlayingPanel.show(overlay, nowPlayingPill, m, nowPlaying, this::openNowPlayingApp);
+    }
+
+    /** The pill's segment shows while something plays; an open panel follows the song, and closes when it ends. */
+    private void nowPlayingChanged() {
+        boolean show = nowPlaying.track() != null;
+        boolean panelOpen = nowPlayingPanel != null && nowPlayingPanel.isOpen();
+        if (panelOpen && show) nowPlayingPanel.refresh();
+        boolean shown = nowPlayingPill.getVisibility() == View.VISIBLE;
+        if (show == shown) return;
+        boolean focused = nowPlayingPill.isFocused();
+        if (panelOpen) nowPlayingPanel.dismiss(false);
+        nowPlayingPill.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show && (focused || panelOpen)) timePill.requestFocus();
+        if (resumed) scheduleHomeCapture(60);
+    }
+
+    /** OK on the panel's song: the app's own Now Playing screen, else the app. */
+    private void openNowPlayingApp() {
+        NowPlaying.Track t = nowPlaying.track();
+        if (t == null) return;
+        PendingIntent screen = nowPlaying.sessionActivity();
+        if (screen != null) {
+            try {
+                Bundle options = null;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    options = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
+                }
+                screen.send(this, 0, null, null, null, null, options);
+                opened = t.pkg;
+                return;
+            } catch (PendingIntent.CanceledException ignored) {
+            }
+        }
+        for (Apps.App a : apps) {
+            if (a.pkg.equals(t.pkg) && Apps.launch(this, a)) {
+                opened = t.pkg;
+                return;
+            }
+        }
+        toast(R.string.not_available);
     }
 
     @Override

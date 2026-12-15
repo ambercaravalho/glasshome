@@ -41,7 +41,9 @@ alwaysApply: false
   fails for a key without a row. Settings are written on `HomeSettings.IO` through `Config.with`, which keeps the
   other keys; never write `config.json` another way.
 - Keep the manifest's Home filter (`HOME`, `COMMON_HOME`, `DEFAULT` and `com.heytap.tv.launcher.category.MODERN_HOME`)
-  and its permissions; `REQUEST_INSTALL_PACKAGES` is for the updater alone. No services, jobs, alarms or sync. Only
+  and its permissions; `REQUEST_INSTALL_PACKAGES` is for the updater alone. No jobs, alarms or sync, and no service
+  but `NowPlayingListener`, an empty notification listener that only lets `NowPlaying` read the TV's media sessions
+  between Home's `onResume` and `onPause`; it never reads notifications. Only
   four things touch the network, through `Http`: connectors, from `load` alone, which `ShelfLoader` calls only while
   Home is in front (on resume, on expiry by `ShelfSchedule`, or on focus with nothing cached); a connector's
   `ShelfAccount` sign-in, only while its sign-in page shows (a check every 5 seconds, at most 10 minutes); screensaver

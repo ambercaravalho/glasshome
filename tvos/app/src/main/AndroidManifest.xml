@@ -47,6 +47,13 @@
             <action android:name="android.settings.MANAGE_UNKNOWN_APP_SOURCES" />
             <data android:scheme="package" />
         </intent>
+        <!-- Now Playing Access opens the TV's notification access screen, where it has one. -->
+        <intent>
+            <action android:name="android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS" />
+        </intent>
     </queries>
 
     <application
@@ -101,5 +108,18 @@
             android:screenOrientation="landscape"
             android:windowSoftInputMode="adjustNothing|stateHidden"
             android:theme="@style/Theme.Home" />
+
+        <!-- Now Playing: Android shows Home the media sessions only once this listener is allowed. It does nothing
+             itself and never reads notifications; Home asks for the sessions only while it is in front.
+             Allowed with cmd notification allow_listener by build-and-install.sh, or from Now Playing Access. -->
+        <service
+            android:name=".NowPlayingListener"
+            android:exported="true"
+            android:label="@string/now_playing"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

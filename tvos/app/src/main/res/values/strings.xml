@@ -6,6 +6,11 @@
     <string name="no_inputs">No inputs found</string>
     <string name="not_available">Not available on this TV</string>
     <string name="control_center">Control Center</string>
+    <string name="now_playing">Now Playing</string>
+    <string name="np_play">Play</string>
+    <string name="np_pause">Pause</string>
+    <string name="np_previous">Previous</string>
+    <string name="np_next">Next</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wifi_off">Not connected</string>
     <string name="ethernet">Ethernet</string>
@@ -24,7 +29,7 @@
     <string name="home_settings">Home Settings</string>
     <string name="hs_root_about">How Home looks and behaves, and where the screensaver\'s photos come from.</string>
     <string name="hs_home_screen">Home Screen</string>
-    <string name="hs_home_screen_about">The Inputs button and the dimming behind the apps.</string>
+    <string name="hs_home_screen_about">The Inputs button, Now Playing, and the dimming behind the apps.</string>
     <string name="hs_screensaver_about">Where its photos come from, when it starts, and what starts it.</string>
     <string name="hs_inputs_about">The app that Live TV, HDMI and the tuner open in.</string>
     <string name="hs_apps">Apps</string>
@@ -37,6 +42,9 @@
     <string name="hs_cancel">Cancel</string>
     <string name="hs_inputs_pill">Inputs Button</string>
     <string name="hs_inputs_pill_about">An Inputs button beside the time at the top of Home. Control Center has Inputs either way.</string>
+    <string name="hs_now_playing_access">Now Playing Access</string>
+    <string name="hs_now_playing_access_about">Lets the Now Playing button at the top of Home show what another app is playing, with its controls. Android calls this notification access; glasshome reads only what\'s playing, only while Home is on screen, and never your notifications. Allow glasshome on the TV\'s notification access page; OK opens it.</string>
+    <string name="hs_now_playing_access_adb">This TV has no page to allow it. Over ADB: cmd notification allow_listener io.github.ambercaravalho.glasshome/io.github.ambercaravalho.glasshome.NowPlayingListener</string>
     <string name="hs_grid_dim">Dim Behind Apps</string>
     <string name="hs_grid_dim_about">How much darker the picture is behind the rows of apps below the top row.</string>
     <string name="hs_performance">Performance</string>

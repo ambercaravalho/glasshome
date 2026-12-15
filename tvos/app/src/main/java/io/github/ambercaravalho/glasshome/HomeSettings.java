@@ -69,6 +69,9 @@ final class HomeSettings {
         /** Asks Android to let glasshome see the Wi-Fi name, or opens its page in Settings once it won't ask. */
         void requestLocation();
 
+        /** Opens the TV's page that lets Now Playing read what's playing, or says how to allow it over ADB. */
+        void allowNowPlaying();
+
         /** Ends the first-run setup, which then doesn't open by itself again. */
         void finishSetup();
 
@@ -231,6 +234,11 @@ final class HomeSettings {
         final LiveTvState liveTv;
         /** Whether glasshome may see the Wi-Fi name, for Control Center. */
         final LiveTvState.Access location;
+        /**
+         * Whether Now Playing may read the TV's media sessions: allowed, allowed from the TV's notification access
+         * page (ASK), or only over ADB, the TV having no such page (BLOCKED).
+         */
+        final LiveTvState.Access nowPlaying;
 
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed) {
             this(cfg, names, hidden, keyed, Performance.Device.CAPABLE);
@@ -258,6 +266,13 @@ final class HomeSettings {
         State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
               Map<String, String> accounts, SignIn signIn, UpdateState update, LiveTvState liveTv,
               LiveTvState.Access location) {
+            this(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location,
+                    LiveTvState.Access.ALLOWED);
+        }
+
+        State(Config cfg, Map<String, String> names, Set<String> hidden, Set<String> keyed, Performance.Device device,
+              Map<String, String> accounts, SignIn signIn, UpdateState update, LiveTvState liveTv,
+              LiveTvState.Access location, LiveTvState.Access nowPlaying) {
             this.cfg = cfg;
             this.names = names;
             this.hidden = hidden;
@@ -268,22 +283,27 @@ final class HomeSettings {
             this.update = update;
             this.liveTv = liveTv;
             this.location = location;
+            this.nowPlaying = nowPlaying;
         }
 
         State withSignIn(SignIn signIn) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location, nowPlaying);
         }
 
         State withUpdate(UpdateState update) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location, nowPlaying);
         }
 
         State withLiveTv(LiveTvState liveTv) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location, nowPlaying);
         }
 
         State withLocation(LiveTvState.Access location) {
-            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location);
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location, nowPlaying);
+        }
+
+        State withNowPlaying(LiveTvState.Access nowPlaying) {
+            return new State(cfg, names, hidden, keyed, device, accounts, signIn, update, liveTv, location, nowPlaying);
         }
 
         /** The name Home shows for {@code pkg}: its label, else its own name, else the package. */
@@ -359,6 +379,7 @@ final class HomeSettings {
         Config c = s.cfg;
         List<SettingsItem> items = new ArrayList<>();
         items.add(toggle(Config.INPUTS_PILL, R.string.hs_inputs_pill, c.inputsPill, R.string.hs_inputs_pill_about));
+        items.add(nowPlayingRow());
         items.add(SettingsItem.choice(Config.GRID_DIM, str.get(R.string.hs_grid_dim), percent(c.gridDim),
                 CHOICE + Config.GRID_DIM, str.get(R.string.hs_grid_dim_about)));
         return new SettingsPage(HOME_SCREEN, str.get(R.string.hs_home_screen), R.drawable.ic_home_settings, null, items);
@@ -403,6 +424,16 @@ final class HomeSettings {
                 R.string.hs_screensaver_motion_about));
         return new SettingsPage(PERFORMANCE, str.get(R.string.hs_performance), R.drawable.ic_performance,
                 str.get(R.string.hs_performance_page_about), items);
+    }
+
+    /** Whether Now Playing may read what's playing; OK opens the TV's page to allow it. */
+    SettingsItem nowPlayingRow() {
+        boolean allowed = s.nowPlaying == LiveTvState.Access.ALLOWED;
+        int about = s.nowPlaying == LiveTvState.Access.BLOCKED ? R.string.hs_now_playing_access_adb
+                : R.string.hs_now_playing_access_about;
+        return SettingsItem.action(str.get(R.string.hs_now_playing_access),
+                str.get(allowed ? R.string.hs_lt_allowed : R.string.hs_lt_not_allowed), str.get(about),
+                host::allowNowPlaying);
     }
 
     /** The performance preset, which opens its choices. */

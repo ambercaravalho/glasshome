@@ -152,12 +152,13 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Map<String, String> accounts = accounts();
             HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
             boolean askedListings = asked(ASKED_TV_LISTINGS), askedLocation = asked(ASKED_LOCATION);
+            HomeSettings.LiveTvState.Access nowPlaying = nowPlayingAccess();
             main.post(() -> {
                 if (isDestroyed()) return;
                 names = n;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts, null,
                         update, HomeSettings.LiveTvState.NONE.withAccess(access(TvGuide.PERMISSION, askedListings)),
-                        access(LOCATION, askedLocation));
+                        access(LOCATION, askedLocation), nowPlaying);
                 if (app != null) focusStack.set(1, Math.max(0, appIndex(app)));
                 render(0, -1);
                 if (installing) installerStatus(getIntent());
@@ -605,9 +606,31 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
     private void showAccess() {
         HomeSettings.LiveTvState.Access listings = access(TvGuide.PERMISSION, asked(ASKED_TV_LISTINGS));
         HomeSettings.LiveTvState.Access location = access(LOCATION, asked(ASKED_LOCATION));
-        if (listings == state.liveTv.access && location == state.location) return;
-        state = state.withLiveTv(state.liveTv.withAccess(listings)).withLocation(location);
+        HomeSettings.LiveTvState.Access nowPlaying = nowPlayingAccess();
+        if (listings == state.liveTv.access && location == state.location && nowPlaying == state.nowPlaying) return;
+        state = state.withLiveTv(state.liveTv.withAccess(listings)).withLocation(location).withNowPlaying(nowPlaying);
         if (field == null) render(0, focusedIndex());
+    }
+
+    /** Allowed; else allowed from the TV's notification access page (ASK); else only over ADB (BLOCKED). */
+    private HomeSettings.LiveTvState.Access nowPlayingAccess() {
+        if (NowPlaying.allowed(this)) return HomeSettings.LiveTvState.Access.ALLOWED;
+        return NowPlaying.settingsIntent(this) != null ? HomeSettings.LiveTvState.Access.ASK
+                : HomeSettings.LiveTvState.Access.BLOCKED;
+    }
+
+    @Override
+    public void allowNowPlaying() {
+        if (state == null || state.nowPlaying == HomeSettings.LiveTvState.Access.ALLOWED) return;
+        Intent i = NowPlaying.settingsIntent(this);
+        if (i != null) {
+            try {
+                startActivity(i);
+                return;
+            } catch (ActivityNotFoundException | SecurityException ignored) {
+            }
+        }
+        Toast.makeText(this, R.string.hs_now_playing_access_adb, Toast.LENGTH_LONG).show();
     }
 
     /** Looks up the providers once when the TV Provider page shows and has none for its postal code. */
@@ -1157,6 +1180,7 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
             Map<String, String> accounts = accounts();
             HomeSettings.UpdateState update = updateState(HomeSettings.UpdateState.NONE);
             boolean askedListings = asked(ASKED_TV_LISTINGS), askedLocation = asked(ASKED_LOCATION);
+            HomeSettings.LiveTvState.Access nowPlaying = nowPlayingAccess();
             main.post(() -> {
                 if (isDestroyed()) return;
                 Performance.apply(this, cfg);
@@ -1164,7 +1188,8 @@ public class SettingsActivity extends Activity implements HomeSettings.Host, Hom
                 HomeSettings.LiveTvState liveTv = state != null ? state.liveTv : HomeSettings.LiveTvState.NONE;
                 state = new HomeSettings.State(cfg, names, hidden, keyed, Performance.device(this), accounts,
                         state != null ? state.signIn : null, update.with(now.status, now.percent, now.error),
-                        liveTv.withAccess(access(TvGuide.PERMISSION, askedListings)), access(LOCATION, askedLocation));
+                        liveTv.withAccess(access(TvGuide.PERMISSION, askedListings)), access(LOCATION, askedLocation),
+                        nowPlaying);
                 if (!ok) Toast.makeText(this, R.string.hs_save_failed, Toast.LENGTH_SHORT).show();
                 if (field == null) render(0, focusedIndex());
             });

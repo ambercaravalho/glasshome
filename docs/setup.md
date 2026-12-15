@@ -39,7 +39,7 @@ python3 -m venv tools/venv && tools/venv/bin/pip install -r tools/requirements.t
 
 ## 3. Install
 
-Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.sh). It installs the APK, starts glasshome, and only once glasshome is confirmed as Home does it disable the stock launcher. If Home ends up anywhere else, it puts the stock launcher back. It also grants the location permission for the Wi-Fi name in Control Center, and allows glasshome to install its own updates.
+Both routes go through [`tvos/build-and-install.sh`](../tvos/build-and-install.sh). It installs the APK, starts glasshome, and only once glasshome is confirmed as Home does it disable the stock launcher. If Home ends up anywhere else, it puts the stock launcher back. It also grants the location permission for the Wi-Fi name in Control Center, allows glasshome to install its own updates, and turns on the notification access that Now Playing needs to see what's playing.
 
 **From a release (recommended).** Download `glasshome-<version>.apk` from [Releases](https://github.com/ambercaravalho/glasshome/releases/latest), check it against the SHA-256 in the release notes if you like, then run:
 

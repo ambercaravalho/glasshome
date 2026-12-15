@@ -180,6 +180,7 @@ fi
 printf '%s\n' \
   "pm grant io.github.ambercaravalho.glasshome android.permission.ACCESS_FINE_LOCATION 2>/dev/null; echo location-granted" \
   "appops set io.github.ambercaravalho.glasshome REQUEST_INSTALL_PACKAGES allow 2>/dev/null; echo updates-allowed" \
+  "cmd notification allow_listener io.github.ambercaravalho.glasshome/io.github.ambercaravalho.glasshome.NowPlayingListener 2>/dev/null; echo now-playing-allowed" \
   "cmd package compile -m speed -f io.github.ambercaravalho.glasshome" \
   "$DISABLE_STOCK" \
   | "$PY" -I ../tools/tv.py --batch

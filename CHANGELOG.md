@@ -2,6 +2,19 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.10.0
+
+Now Playing in the status pill, as on Apple TV.
+
+### Added
+
+- **Now Playing.** While an app plays music or a video, a waveform shows in the status pill beside the time. Select it and Now Playing grows out of it, in glass: the cover, title and artist (OK opens the app), how far through it is with the time gone and left, and previous, play/pause and next. A button the app doesn't offer is dimmed. It goes away, and closes, when the app stops for good. See [Now Playing](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#now-playing).
+- **Now Playing Access.** Android shows what another app plays only to an app with notification access. The install script turns it on; otherwise the Now Playing Access row, under Home Screen in Home Settings and in the setup while it's off, opens the TV's notification access page, or shows the ADB command on a TV without one.
+
+### Changed
+
+- **One service.** glasshome now declares a notification listener, which does nothing itself. It only lets Home read what's playing, only while Home is on screen; it never reads your notifications and never goes online, and a cover an app gives only as a web address isn't fetched. No new permissions.
+
 ## v1.9.1
 
 A music Top Shelf for Aurral.

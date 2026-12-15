@@ -211,6 +211,25 @@ public class SetupTest {
     }
 
     @Test
+    public void nowPlayingAccessAloneBringsThePermissionsStep() {
+        HomeSettingsTest.Recorder host = new HomeSettingsTest.Recorder();
+        HomeSettings.State missing = new HomeSettings.State(Config.parse("{}", Config.defaults()), apps(),
+                new HashSet<>(), new HashSet<>(), Performance.Device.CAPABLE, Collections.emptyMap(), null,
+                installs(true, true), HomeSettings.LiveTvState.NONE, ALLOWED, ASK);
+        assertTrue(Setup.steps(missing).contains(Setup.ACCESS));
+        SettingsPage access = page(missing, host, Setup.ACCESS);
+        assertEquals(2, access.items.size());
+        SettingsItem row = titled(access, R.string.hs_now_playing_access);
+        assertEquals(R.string.hs_lt_not_allowed + "[]", row.value);
+        row.action.run();
+        assertEquals(Collections.singletonList("now playing"), host.calls);
+        assertNull(titled(access, R.string.st_location));
+
+        HomeSettings.State allowed = missing.withNowPlaying(ALLOWED);
+        assertFalse(Setup.steps(allowed).contains(Setup.ACCESS));
+    }
+
+    @Test
     public void theLaterStepsUseHomeSettingsRows() {
         HomeSettingsTest.Recorder host = new HomeSettingsTest.Recorder();
         HomeSettings.State s = everything("{}");

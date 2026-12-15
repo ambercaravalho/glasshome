@@ -21,7 +21,7 @@ gone; send people to the upstream project (https://github.com/Gathin23/cleanyour
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/` | The launcher, described below. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/connectors/` | The Top Shelf connectors, one class (or folder) each. |
 | `tvos/app/src/main/java/io/github/ambercaravalho/glasshome/screensaver/` | The screensaver's photo sources, one class each. |
-| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `SetupTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfLayoutTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `connectors/youtube/YouTubeParserTest`, `connectors/listenbrainz/ListenBrainzParserTest`, `connectors/listenbrainz/ListenBrainzConnectorTest`, `connectors/livetv/GracenoteParserTest`, `connectors/livetv/LiveTvConnectorTest`, `connectors/livetv/ChannelNumbersTest`, `connectors/play/PlayParserTest`, `connectors/SettingsConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
+| `tvos/app/src/test/` | JVM unit tests: `ConfigTest`, `HomeSettingsTest`, `SetupTest`, `PerformanceTest`, `OrderTest`, `GlassRecipeTest`, `SmoothCornerTest`, `LensTest`, `ShelfLayoutTest`, `ShelfContentTest`, `ConnectorsTest`, `ShelfScheduleTest`, `connectors/StremioConnectorTest`, `connectors/youtube/YouTubeParserTest`, `connectors/listenbrainz/ListenBrainzParserTest`, `connectors/listenbrainz/ListenBrainzConnectorTest`, `connectors/livetv/GracenoteParserTest`, `connectors/livetv/LiveTvConnectorTest`, `connectors/livetv/ChannelNumbersTest`, `connectors/play/PlayParserTest`, `connectors/SettingsConnectorTest`, `PhotoSourcesTest`, `PhotoCacheTest`, `AppColorsTest`, `BitmapsTest`, `NowPlayingTest`, `UpdatesTest`, `ReleaseNotesTest`, `QrCodeTest`, and `screensaver/SourceParsersTest`. |
 | `tools/tv.py` | The ADB client every script uses (`TV_HOST=<tv ip>`). |
 | `tools/b64push.py` | Copies a file to the TV over the ADB shell; `build-and-install.sh` installs the APK with it. |
 
@@ -58,6 +58,9 @@ These are the launcher classes:
   of the screen over lower rows.
 - `ControlCenter`, `GlassMenu` and `FocusTrap` are the overlays and their focus handling; `GlassMorph` opens them
   out of their control. `Motion` holds the easing, springs and activity fades, and says whether to animate.
+- `NowPlaying` is what another app is playing, from the TV's media sessions, which Android shows only to the allowed
+  `NowPlayingListener`; Home shows it as the status pill's Now Playing segment, and `NowPlayingPanel` is its panel
+  with the song, its progress and previous, play/pause and next.
 - `SettingsActivity` is Home Settings, full screen like tvOS Settings. `HomeSettings` builds its pages
   (`SettingsPage`, rows `SettingsItem`) and says what each row writes. `Setup` builds the first-run setup's pages
   in the same activity from Home Settings' rows, and keeps whether it has run; Home opens it on a fresh install,
@@ -101,6 +104,12 @@ These are the launcher classes:
   Gracenote's requests pass a Mozilla-compatible user agent naming glasshome as a header through `Http`, since
   Gracenote turns away the usual one; `Http` itself is unchanged. Nothing else in the launcher uses the network. Never analytics, background services, jobs, alarms or sync, and no
   polling beyond the ones above.
+- One service, and only this one: `NowPlayingListener`, the notification listener Android requires before it shows
+  the TV's media sessions. It does nothing itself, never reads, keeps or dismisses a notification, and never uses the
+  network. `NowPlaying` reads the sessions through it only while Home is in front (`onResume` to `onPause`), and
+  cover art comes only from the session's own picture or a `content:`/`android.resource:` URI, never a web address.
+  It is allowed by `build-and-install.sh` (`cmd notification allow_listener`) or by the owner from Now Playing
+  Access in Home Settings or Setup.
 - Access keys and account tokens go in the app's private `SharedPreferences`, never in `config.json` or in logs. No
   API keys or client secrets in the repo; a source that needs a key gets it from the owner in Home Settings.
 - Keep `minSdk` 26 and the launcher's permissions as they are (`INTERNET` included). `REQUEST_INSTALL_PACKAGES` is

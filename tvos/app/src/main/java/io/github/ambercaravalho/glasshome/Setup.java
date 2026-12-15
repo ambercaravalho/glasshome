@@ -50,7 +50,7 @@ final class Setup {
         for (String id : ORDER) {
             if (id.equals(SHELF) && shelfApps(s).isEmpty()) continue;
             if (id.equals(LIVE_TV) && liveTvApps(s.names.keySet()).isEmpty()) continue;
-            if (id.equals(ACCESS) && !locationMissing(s) && !installsMissing(s)) continue;
+            if (id.equals(ACCESS) && !locationMissing(s) && !installsMissing(s) && !nowPlayingMissing(s)) continue;
             out.add(id);
         }
         return out;
@@ -90,6 +90,10 @@ final class Setup {
 
     static boolean locationMissing(HomeSettings.State s) {
         return s.location != HomeSettings.LiveTvState.Access.ALLOWED;
+    }
+
+    static boolean nowPlayingMissing(HomeSettings.State s) {
+        return s.nowPlaying != HomeSettings.LiveTvState.Access.ALLOWED;
     }
 
     /** Installs aren't allowed yet, and the TV has the switch for them. */
@@ -157,10 +161,11 @@ final class Setup {
         return step(LIVE_TV, R.string.live_tv, R.drawable.ic_livetv, R.string.st_live_tv_about, items);
     }
 
-    /** What glasshome may not do yet: see the Wi-Fi name, install its updates. */
+    /** What glasshome may not do yet: see what's playing, see the Wi-Fi name, install its updates. */
     private SettingsPage access() {
         List<SettingsItem> items = new ArrayList<>();
         String notAllowed = str.get(R.string.hs_lt_not_allowed);
+        if (nowPlayingMissing(s)) items.add(rows.nowPlayingRow());
         if (locationMissing(s)) {
             items.add(SettingsItem.action(str.get(R.string.st_location), notAllowed,
                     str.get(s.location == HomeSettings.LiveTvState.Access.BLOCKED ? R.string.st_location_blocked
