@@ -134,6 +134,7 @@ public class ListenBrainzConnectorTest {
         assertTrue(c.serves(ListenBrainzConnector.SPOTIFY));
         assertTrue(c.serves(ListenBrainzConnector.YOUTUBE_MUSIC));
         assertTrue(c.serves(ListenBrainzConnector.DEEZER));
+        assertTrue(c.serves(ListenBrainzConnector.AURRAL));
         assertTrue(!c.serves("com.google.android.youtube.tv"));
         assertEquals(new HashSet<>(ListenBrainzConnector.PACKAGES).size(), ListenBrainzConnector.PACKAGES.size());
     }

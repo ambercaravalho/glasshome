@@ -133,7 +133,7 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 | `screensaver_categories` | each source's defaults | The chosen categories as `source/category`, such as `"nasa/aurora"`. A source with none listed uses its defaults. |
 | `grid_dim` | 45 | Percent of black over the blurred picture behind the lower rows. |
 | `inputs_pill` | true | Inputs in the status pill beside the time. Apple has none; Control Center has Inputs either way. |
-| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"`; Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora and Qobuz to `"listenbrainz"`; the Live TV apps (`com.vt.tv.tvcenter`, `com.mediatek.wwtv.tvcenter`, `com.google.android.tv`, `com.android.tv`) to `"livetv"`; the Play Store (`com.android.vending`) to `"play"`; TV Settings (`com.android.tv.settings`) to `"settings"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
+| `shelf_connectors` | both Stremio apps to `"stremio"`; TizenTube, YouTube, SmartTube and SmartTube Beta to `"youtube"`; Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora, Qobuz and Aurral to `"listenbrainz"`; the Live TV apps (`com.vt.tv.tvcenter`, `com.mediatek.wwtv.tvcenter`, `com.google.android.tv`, `com.android.tv`) to `"livetv"`; the Play Store (`com.android.vending`) to `"play"`; TV Settings (`com.android.tv.settings`) to `"settings"` | Package to the id of the connector that fills its Top Shelf, such as `"stremio"`. Listing the key replaces the default, so an app not listed, or with an unknown id, shows its backdrop. |
 | `youtube_channels` | none | The YouTube Top Shelf's channels, as `@handle`s or `UC…` channel ids, up to 10. |
 | `youtube_topics` | none | The YouTube Top Shelf's search topics, up to 5. |
 | `youtube_trending` | true | Trending on the YouTube Top Shelf. Adding the first channel or topic in Home Settings turns it off, and removing the last one turns it back on. |
@@ -185,14 +185,14 @@ glasshome reads YouTube the way youtube.com does, signed out and without a key, 
 
 ## Music Top Shelf (ListenBrainz)
 
-The Top Shelf of Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora and Qobuz shows music from [ListenBrainz](https://listenbrainz.org), a free, open record of what people listen to in any app. glasshome can't read your listening from the apps themselves: Android doesn't let a home screen see what another app plays, and Spotify's own API needs a sign-in the TV can't complete. ListenBrainz needs neither.
+The Top Shelf of Spotify, YouTube Music, Deezer, TIDAL, Amazon Music, Apple Music, SoundCloud, Pandora, Qobuz and Aurral shows music from [ListenBrainz](https://listenbrainz.org), a free, open record of what people listen to in any app. glasshome can't read your listening from the apps themselves: Android doesn't let a home screen see what another app plays, and Spotify's own API needs a sign-in the TV can't complete. ListenBrainz needs neither.
 
 - **Without a username** (to begin with), it shows **Top Albums This Week on ListenBrainz**, the albums its listeners played most this week.
 - **With your username**, it shows **Now Playing** while something plays, **Recently Played** (each song once, with how long ago), and your **Top Albums This Week**. A row with nothing in it is left out.
 
 To show your own listening:
 
-1. Make a free account on [listenbrainz.org](https://listenbrainz.org). To have Spotify counted, connect it under **Settings**, then **Connect services**; ListenBrainz then imports what you play on Spotify, on any device. Other apps send their listening through a scrobbler, such as the ListenBrainz app for Android, Pano Scrobbler, or the app's own support.
+1. Make a free account on [listenbrainz.org](https://listenbrainz.org). To have Spotify counted, connect it under **Settings**, then **Connect services**; ListenBrainz then imports what you play on Spotify, on any device. Other apps, Aurral included, send their listening through a scrobbler, such as the ListenBrainz app for Android, Pano Scrobbler, or the app's own support.
 2. Open Home Settings, then **Apps**, then a music app, then **ListenBrainz Username**, and type your username. Every music app shares it; choose **Clear Username** to go back to the week's top albums.
 
 Each card shows the album's cover from the [Cover Art Archive](https://coverartarchive.org), with the song or album and its artist; the cover fills the screen behind it. A song without a cover takes its album's cover from another listen when one has it, or gets a colored tile with a note. **OK** asks the app to find and play the song or album, as a voice search would, and opens the app if it doesn't take the request.

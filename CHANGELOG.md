@@ -2,6 +2,14 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.9.1
+
+A music Top Shelf for Aurral.
+
+### Added
+
+- **Aurral shows the music Top Shelf.** The Aurral app (`com.aurral.tv`) now fills its Top Shelf from ListenBrainz by default, like Spotify and the other music apps: Now Playing, Recently Played and your top albums with a ListenBrainz username, or ListenBrainz's top albums of the week without one. OK on a card opens Aurral. If you have already changed a Top Shelf choice in Home Settings, choose ListenBrainz on Aurral's page once. See [Music Top Shelf](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#music-top-shelf-listenbrainz).
+
 ## v1.9.0
 
 A first-run setup, so a new TV is ready in a minute.

@@ -36,11 +36,11 @@ import java.util.Map;
 public final class ListenBrainzConnector implements ShelfConnector {
     public static final String ID = "listenbrainz";
     public static final String SPOTIFY = "com.spotify.tv.android", YOUTUBE_MUSIC = "com.google.android.youtube.tvmusic",
-            DEEZER = "deezer.android.app";
+            DEEZER = "deezer.android.app", AURRAL = "com.aurral.tv";
     /** The music apps it is offered for, and is the Top Shelf of until the owner chooses otherwise. */
     public static final List<String> PACKAGES = Collections.unmodifiableList(Arrays.asList(SPOTIFY, YOUTUBE_MUSIC,
             DEEZER, "com.aspiro.tidal", "com.amazon.music.tv", "com.apple.android.music", "com.soundcloud.android",
-            "com.pandora.android.atv", "com.qobuz.music"));
+            "com.pandora.android.atv", "com.qobuz.music", AURRAL));
     static final String NOW_PLAYING = "Now Playing", RECENT = "Recently Played", TOP = "Top Albums This Week",
             SITEWIDE = "Top Albums This Week on ListenBrainz";
     static final int LISTENS = 30;
