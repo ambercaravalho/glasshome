@@ -30,6 +30,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -73,7 +74,6 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     private final Runnable pillInk = this::inkPills;
     private final AppsAdapter adapter = new AppsAdapter();
     private final List<Apps.App> apps = new ArrayList<>();
-    private int scrollY;
     private int row;
     private String focusedKey;
     private int loadGeneration;
@@ -563,11 +563,6 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         grid.setAdapter(adapter);
         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
-            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
-                scrollY += dy;
-            }
-
-            @Override
             public void onScrollStateChanged(@NonNull RecyclerView rv, int state) {
                 if (state == RecyclerView.SCROLL_STATE_IDLE) scheduleHomeCapture(120);
             }
@@ -689,7 +684,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
     /** Moves the grid so {@code target} sits where tvOS puts it; the lower rows get the blurred backdrop. */
     private void scrollToRow(int target, boolean animate) {
         row = target;
-        int dy = m.scrollFor(target) - scrollY;
+        int dy = m.scrollFor(target) - currentScroll();
         if (dy != 0) {
             if (animate && Motion.on()) grid.smoothScrollBy(0, dy, Motion.EASE, 480);
             else grid.scrollBy(0, dy);
@@ -702,6 +697,21 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         Motion.fade(scrollEdge, lower ? 1f : 0f, d);
         adapter.refreshLabels();
         scheduleHomeCapture(animate ? 560 : 60);
+    }
+
+    /**
+     * How far the grid is scrolled, read from where a card sits. The layout can move without reporting a scroll (it
+     * keeps a moved, focused card in place), so a running total of scroll deltas would drift.
+     */
+    private int currentScroll() {
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            View c = grid.getChildAt(i);
+            int pos = grid.getChildAdapterPosition(c);
+            if (pos != RecyclerView.NO_POSITION) {
+                return grid.getPaddingTop() + (pos / HomeMetrics.COLUMNS) * m.rowPitch - c.getTop();
+            }
+        }
+        return 0;
     }
 
     private void syncLowerBackdrop() {
@@ -867,6 +877,12 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         int pos = apps.indexOf(app);
         if (pos < 0) return;
         moving = pos;
+        if (Motion.on()) {
+            DefaultItemAnimator slide = new DefaultItemAnimator();
+            slide.setSupportsChangeAnimations(false);
+            slide.setMoveDuration(220);
+            grid.setItemAnimator(slide);
+        }
         Cell c = cellAt(pos);
         if (c != null) {
             c.itemView.requestFocus();
@@ -875,17 +891,22 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         showHint(getString(R.string.moving_hint, app.label));
     }
 
-    private void moveBy(int delta) {
-        int to = moving + delta;
-        if (to < 0 || to >= apps.size()) return;
+    /** Carries the app being moved one step, {@code dx} columns or {@code dy} rows, as a tvOS home screen does. */
+    private void moveBy(int dx, int dy) {
+        int to = Order.moveTarget(moving, dx, dy, apps.size(), HomeMetrics.COLUMNS);
+        if (to < 0) return;
+        int scroll = currentScroll();
         Apps.App a = apps.remove(moving);
         apps.add(to, a);
         adapter.notifyItemMoved(moving, to);
+        // The layout would otherwise keep the focused card where it was on screen and shift the whole grid with it.
+        ((GridLayoutManager) grid.getLayoutManager())
+                .scrollToPositionWithOffset(row * HomeMetrics.COLUMNS, row * m.rowPitch - scroll);
         moving = to;
         focusedKey = a.key;
         int r = to / HomeMetrics.COLUMNS;
-        if (r != row) scrollToRow(r, true);
         grid.post(() -> {
+            if (r != row) scrollToRow(r, true);
             Cell c = cellAt(moving);
             if (c != null && !c.itemView.isFocused()) c.itemView.requestFocus();
         });
@@ -895,6 +916,7 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         Cell c = cellAt(moving);
         if (c != null) c.card.setJiggle(false);
         moving = -1;
+        grid.setItemAnimator(null);
         List<String> keys = new ArrayList<>();
         for (Apps.App a : apps) keys.add(a.key);
         Order order = new Order(Order.dockKey(cfg.appsOrder), keys);
@@ -1090,10 +1112,10 @@ public class MainActivity extends Activity implements ControlCenter.Host {
         }
         if (moving >= 0) {
             switch (code) {
-                case KeyEvent.KEYCODE_DPAD_LEFT: moveBy(-1); return true;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: moveBy(1); return true;
-                case KeyEvent.KEYCODE_DPAD_UP: moveBy(-HomeMetrics.COLUMNS); return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN: moveBy(HomeMetrics.COLUMNS); return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT: moveBy(-1, 0); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: moveBy(1, 0); return true;
+                case KeyEvent.KEYCODE_DPAD_UP: moveBy(0, -1); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: moveBy(0, 1); return true;
                 default: return false;
             }
         }

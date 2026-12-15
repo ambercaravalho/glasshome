@@ -12,7 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-/** Plain JVM tests for the saved tile order: file format, dock_apps reset and the sort step. */
+/** Plain JVM tests for the saved tile order: file format, dock_apps reset, the sort step, and where Move goes. */
 public class OrderTest {
 
     private static final List<String> DOCK = Arrays.asList("com.plexapp.android", "com.netflix.ninja");
@@ -105,5 +105,46 @@ public class OrderTest {
             return c != 0 ? c : Integer.compare(usual.indexOf(x), usual.indexOf(y));
         });
         assertEquals(Arrays.asList("c/.C", "a/.A", "m/.M", "n/.N"), tiles);
+    }
+
+    // 14 apps in rows of 6: rows 0-5, 6-11 and a short last row 12-13.
+
+    @Test
+    public void moveGoesLeftAndRightWithinTheRow() {
+        assertEquals(3, Order.moveTarget(2, 1, 0, 14, 6));
+        assertEquals(1, Order.moveTarget(2, -1, 0, 14, 6));
+        assertEquals(-1, Order.moveTarget(0, -1, 0, 14, 6));
+        assertEquals(-1, Order.moveTarget(5, 1, 0, 14, 6));     // no wrap to the next row
+        assertEquals(-1, Order.moveTarget(6, -1, 0, 14, 6));    // no wrap to the row above
+        assertEquals(-1, Order.moveTarget(13, 1, 0, 14, 6));    // the last app
+    }
+
+    @Test
+    public void moveGoesUpAndDownInTheSameColumn() {
+        assertEquals(8, Order.moveTarget(2, 0, 1, 14, 6));
+        assertEquals(2, Order.moveTarget(8, 0, -1, 14, 6));
+        assertEquals(12, Order.moveTarget(6, 0, 1, 14, 6));
+        assertEquals(7, Order.moveTarget(13, 0, -1, 14, 6));
+    }
+
+    @Test
+    public void moveDownIntoAShorterLastRowLandsAtItsEnd() {
+        assertEquals(13, Order.moveTarget(10, 0, 1, 14, 6));
+        assertEquals(13, Order.moveTarget(11, 0, 1, 14, 6));
+    }
+
+    @Test
+    public void moveStopsAtTheTopAndBottomRows() {
+        assertEquals(-1, Order.moveTarget(3, 0, -1, 14, 6));
+        assertEquals(-1, Order.moveTarget(12, 0, 1, 14, 6));
+        assertEquals(-1, Order.moveTarget(13, 0, 1, 14, 6));
+    }
+
+    @Test
+    public void aSingleAppHasNowhereToMove() {
+        assertEquals(-1, Order.moveTarget(0, 1, 0, 1, 6));
+        assertEquals(-1, Order.moveTarget(0, -1, 0, 1, 6));
+        assertEquals(-1, Order.moveTarget(0, 0, 1, 1, 6));
+        assertEquals(-1, Order.moveTarget(0, 0, -1, 1, 6));
     }
 }

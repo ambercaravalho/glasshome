@@ -57,7 +57,7 @@ The [setup guide](docs/setup.md) covers every install route and what to do if so
 | **Setup** | On a new install, a few pages pick the Top Shelf for each of your apps, the TV's Live TV app and its listings, any missing permission, the screensaver, performance and updates. Set Up Again in Home Settings runs it once more. |
 | **Home Settings** | Full screen, like Settings on an Apple TV: every setting, app names and hidden apps, changed on the TV and in effect as soon as you go back to Home. |
 | **Software Update** | Under About in Home Settings: checks GitHub once a day while Home is on screen, then downloads, verifies and installs a new release when you choose. About also shows the version, a QR code of this project, and the licences. |
-| **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it, OK or Back puts it down), Hide from Home, Rename, App Info. |
+| **App menu** | Hold OK (or press Menu) on an app: Move (it jiggles; the arrows carry it up, down, left and right as the others slide aside, and OK or Back puts it down), Hide from Home, Rename, App Info. |
 | **Screensaver** | High-resolution photos from Wikimedia Commons featured pictures, Unsplash, the NASA Image Library or the Art Institute of Chicago, in the categories you choose, with a slow pan and zoom, a long cross-fade, each photo's title and credit, and the time. It starts after `idle_screensaver_minutes`, from Control Center, or with Back on Home. |
 
 For what glasshome doesn't do, see [Known limitations](docs/user-guide.md#known-limitations).

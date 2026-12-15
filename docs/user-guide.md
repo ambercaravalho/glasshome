@@ -166,7 +166,7 @@ Home Settings saves everything in a `config.json` in glasshome's private storage
 
 Hold OK, or press Menu, on an app:
 
-- **Move:** the app jiggles; the arrows carry it, and OK or Back puts it down.
+- **Move:** the app jiggles, and the arrows carry it up, down, left and right while the other apps slide aside. Left and right stay in its row; down into a shorter last row puts it at the end. OK or Back puts it down.
 - **Hide from Home:** the app leaves Home. To show it again, open Home Settings, then **Apps**, then the app, and turn on **Show on Home**.
 - **Rename:** opens the app's page in Home Settings, where you can change its name or show it again.
 - **App Info:** the TV's page for the app.

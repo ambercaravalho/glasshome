@@ -115,6 +115,27 @@ final class Order {
         return Integer.compare(a, b);
     }
 
+    /**
+     * Where Move carries the app at {@code from} in a grid of {@code size} apps, {@code columns} to a row, one step
+     * {@code dx} columns or {@code dy} rows, as on a tvOS home screen: left and right stay in the row, up and down keep
+     * the column, and down into a shorter last row lands at its end. -1 when there is nowhere to go.
+     */
+    static int moveTarget(int from, int dx, int dy, int size, int columns) {
+        if (from < 0 || from >= size) return -1;
+        int row = from / columns, col = from % columns, lastRow = (size - 1) / columns;
+        if (dx != 0) {
+            int c = col + Integer.signum(dx);
+            if (c < 0 || c >= columns || row * columns + c >= size) return -1;
+            return row * columns + c;
+        }
+        if (dy != 0) {
+            int r = row + Integer.signum(dy);
+            if (r < 0 || r > lastRow) return -1;
+            return Math.min(r * columns + col, size - 1);
+        }
+        return -1;
+    }
+
     // ---- file ------------------------------------------------------------------------------------
 
     static File file(Context ctx) {

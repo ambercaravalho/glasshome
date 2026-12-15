@@ -2,6 +2,18 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release; the release workflow fails if the tag has no section here.
 
+## v1.10.2
+
+Moving apps works like a tvOS home screen.
+
+### Fixed
+
+- **The dock keeps its place after a move.** Moving an app between rows, such as out of the top row, could leave the platter, the Top Shelf and the lower rows out of place until Home restarted. Home now reads where the grid really is, and holds it still while the app moves.
+
+### Changed
+
+- **Move goes in every direction.** The arrows carry the app up, down, left and right while the other apps slide aside. Left and right stay in its row, up and down keep its column, and down into a shorter last row puts it at the end. OK or Back puts it down. See [Arranging apps](https://github.com/ambercaravalho/glasshome/blob/main/docs/user-guide.md#arranging-apps).
+
 ## v1.10.1
 
 Now Playing moves with the music, and opens under the pill.
